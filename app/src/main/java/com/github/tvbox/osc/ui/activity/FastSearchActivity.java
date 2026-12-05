@@ -17,7 +17,6 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.BounceInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
@@ -82,8 +81,6 @@ public class FastSearchActivity extends BaseActivity {
     private static final int SEARCH_PUMP_SECONDS = 2;
     private static final int SEARCH_NEXT_BATCH_SECONDS = 3;
     private static final int SEARCH_SITE_TIMEOUT_SECONDS = 15;
-    private static final long POSTER_FOCUS_ANIM_DURATION = 300L;
-    private static final float POSTER_FOCUS_SCALE = 1.05f;
     private static final String SEARCH_ALL_NAME = "\u5168\u90e8";
     private View llLayout;
     private TextView mSearchTitle;
@@ -536,20 +533,6 @@ public class FastSearchActivity extends BaseActivity {
         }
     }
 
-    private void setPosterFocusScale(View itemView, boolean focused) {
-        if (itemView == null) return;
-        if (focused) {
-            itemView.bringToFront();
-        }
-        float scale = focused ? POSTER_FOCUS_SCALE : 1.0f;
-        itemView.animate()
-                .scaleX(scale)
-                .scaleY(scale)
-                .setDuration(POSTER_FOCUS_ANIM_DURATION)
-                .setInterpolator(new BounceInterpolator())
-                .start();
-    }
-
     private void initViewModel() {
         sourceViewModel = new ViewModelProvider(this).get(SourceViewModel.class);
         sourceViewModel.listResult.observe(this, new androidx.lifecycle.Observer<AbsXml>() {
@@ -716,18 +699,6 @@ public class FastSearchActivity extends BaseActivity {
         });
     }
 
-    private void requestWordListFirstFocus() {
-        if (mGridViewWord == null) return;
-        mGridViewWord.post(new Runnable() {
-            @Override
-            public void run() {
-                if (!isFinishing() && mGridViewWord != null) {
-                    mGridViewWord.scrollToPosition(0);
-                }
-            }
-        });
-    }
-
     private void addWordListDataIfAbsent(final String name) {
         if (TextUtils.isEmpty(name) || !wordListNames.add(name)) return;
         final int version = wordListVersion;
@@ -751,40 +722,6 @@ public class FastSearchActivity extends BaseActivity {
         quickSearchWord.addAll(SearchHelper.splitWords(searchTitle));
         List<String> words = new ArrayList<>(new LinkedHashSet<>(quickSearchWord));
         EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD, words));
-        // 分词
-//        OkGo.<String>get("http://api.pullword.com/get.php?source=" + URLEncoder.encode(searchTitle) + "&param1=0&param2=0&json=1")
-//                .tag("fenci")
-//                .execute(new AbsCallback<String>() {
-//                    @Override
-//                    public String convertResponse(okhttp3.Response response) throws Throwable {
-//                        if (response.body() != null) {
-//                            return response.body().string();
-//                        } else {
-//                            throw new IllegalStateException("网络请求错误");
-//                        }
-//                    }
-//
-//                    @Override
-//                    public void onSuccess(Response<String> response) {
-//                        String json = response.body();
-//                        quickSearchWord.clear();
-//                        try {
-//                            for (JsonElement je : new Gson().fromJson(json, JsonArray.class)) {
-//                                quickSearchWord.add(je.getAsJsonObject().get("t").getAsString());
-//                            }
-//                        } catch (Throwable th) {
-//                            th.printStackTrace();
-//                        }
-//                        quickSearchWord.addAll(SearchHelper.splitWords(searchTitle));
-//                        List<String> words = new ArrayList<>(new HashSet<>(quickSearchWord));
-//                        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD, words));
-//                    }
-//
-//                    @Override
-//                    public void onError(Response<String> response) {
-//                        super.onError(response);
-//                    }
-//                });
     }
 
     private void initData() {
@@ -880,15 +817,7 @@ public class FastSearchActivity extends BaseActivity {
 
     private void searchResult() {
         try {
-            if (searchExecutorService != null) {
-                searchExecutorService.shutdownNow();
-                searchExecutorService = null;
-                JsLoader.stopAll();
-            }
-            if (searchTimeoutExecutor != null) {
-                searchTimeoutExecutor.shutdownNow();
-                searchTimeoutExecutor = null;
-            }
+            shutdownSearchExecutors();
         } catch (Throwable th) {
             th.printStackTrace();
         } finally {
@@ -1242,15 +1171,7 @@ public class FastSearchActivity extends BaseActivity {
 
     private void pauseSearchTasks() {
         try {
-            if (searchExecutorService != null) {
-                searchExecutorService.shutdownNow();
-                searchExecutorService = null;
-                JsLoader.stopAll();
-            }
-            if (searchTimeoutExecutor != null) {
-                searchTimeoutExecutor.shutdownNow();
-                searchTimeoutExecutor = null;
-            }
+            shutdownSearchExecutors();
             searchPaused = allRunCount.get() > 0;
             if (searchPaused) {
                 cancel();
@@ -1315,6 +1236,19 @@ public class FastSearchActivity extends BaseActivity {
     private int getWaitingSearchCount() {
         synchronized (waitingSearchTasks) {
             return waitingSearchTasks.size();
+        }
+    }
+
+    /** 关停搜索线程池；已置空时直接跳过，重复调用安全 */
+    private void shutdownSearchExecutors() {
+        if (searchExecutorService != null) {
+            searchExecutorService.shutdownNow();
+            searchExecutorService = null;
+            JsLoader.stopAll();
+        }
+        if (searchTimeoutExecutor != null) {
+            searchTimeoutExecutor.shutdownNow();
+            searchTimeoutExecutor = null;
         }
     }
 
@@ -1436,15 +1370,7 @@ public class FastSearchActivity extends BaseActivity {
         super.onDestroy();
         cancel();
         try {
-            if (searchExecutorService != null) {
-                searchExecutorService.shutdownNow();
-                searchExecutorService = null;
-                JsLoader.stopAll();
-            }
-            if (searchTimeoutExecutor != null) {
-                searchTimeoutExecutor.shutdownNow();
-                searchTimeoutExecutor = null;
-            }
+            shutdownSearchExecutors();
         } catch (Throwable th) {
             th.printStackTrace();
         }

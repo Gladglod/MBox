@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.res.AssetManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.util.DisplayMetrics;
@@ -50,12 +49,6 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
             }
         }
     };
-    private final Runnable hideSysBarRunnable = new Runnable() {
-        @Override
-        public void run() {
-            hideSysBar();
-        }
-    };
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -73,7 +66,6 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
         setContentView(getLayoutResID());
         mContext = this;
         com.github.tvbox.osc.util.ThemeUtil.applySystemBars(this);
-        initSystemUiListener();
         CutoutUtil.adaptCutoutAboveAndroidP(mContext, true);//设置刘海
         AppManager.getInstance().addActivity(this);
         init();
@@ -82,34 +74,9 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
     @Override
     protected void onResume() {
         super.onResume();
-        hideSysBar();
         if (shouldRefreshAutoSize()) {
             refreshAutoSize();
             scheduleRefreshAutoSize();
-        }
-    }
-
-    /**
-     * 手机端：不再使用 TV 的沉浸式隐藏（会遮挡手势导航区）。
-     * 播放器等需要全屏的场景请单独实现，不要复用此方法。
-     */
-    public void hideSysBar() {
-        // no-op on phone
-    }
-
-    private void initSystemUiListener() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            final View decorView = getWindow().getDecorView();
-            decorView.setOnSystemUiVisibilityChangeListener(new View.OnSystemUiVisibilityChangeListener() {
-                @Override
-                public void onSystemUiVisibilityChange(int visibility) {
-                    int hiddenBars = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
-                    if ((visibility & hiddenBars) != hiddenBars) {
-                        decorView.removeCallbacks(hideSysBarRunnable);
-                        decorView.postDelayed(hideSysBarRunnable, 300);
-                    }
-                }
-            });
         }
     }
 
@@ -117,17 +84,13 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
     protected void onPause() {
         super.onPause();
         getWindow().getDecorView().removeCallbacks(refreshAutoSizeRunnable);
-        getWindow().getDecorView().removeCallbacks(hideSysBarRunnable);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            hideSysBar();
-            if (shouldRefreshAutoSize()) {
-                scheduleRefreshAutoSize();
-            }
+        if (hasFocus && shouldRefreshAutoSize()) {
+            scheduleRefreshAutoSize();
         }
     }
 

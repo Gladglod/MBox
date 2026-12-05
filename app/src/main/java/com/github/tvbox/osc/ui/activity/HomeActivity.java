@@ -60,11 +60,9 @@ import com.github.tvbox.osc.ui.widget.SourceSwitchPopup;
 import com.github.tvbox.osc.util.AppManager;
 import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
-import com.github.tvbox.osc.util.FileUtils;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.HomeTabConfig;
 import com.github.tvbox.osc.util.LOG;
-import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.UpdateChecker;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.google.android.material.tabs.TabLayout;
@@ -73,12 +71,9 @@ import com.orhanobut.hawk.Hawk;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
-import org.jetbrains.annotations.NotNull;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import com.github.tvbox.osc.util.GlassTip;
 public class HomeActivity extends BaseActivity {
@@ -1234,14 +1229,6 @@ public class HomeActivity extends BaseActivity {
 
     private void refreshHome() {
         refreshHome(true);
-    }
-
-    private void refreshHomeSort() {
-        SourceBean home = ApiConfig.get().getHomeSourceBean();
-        if (home != null) {
-            SourceViewModel.clearSortCache(home.getKey());
-        }
-        refreshHome(false);
     }
 
     private void refreshHome(final boolean restart) {

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.text.TextUtils;
-import android.util.Log;
 
 import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.bean.Movie;
@@ -19,7 +18,6 @@ import com.xunlei.downloadlib.parameter.XLTaskInfo;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ExecutorService;
@@ -374,7 +372,6 @@ public class Thunder {
 
 
     public static boolean isSupportUrl(String url) {
-//        return isMagnet(url) || isThunder(url) || isEd2k(url) || isFtp(url);
         return isMagnet(url) || isThunder(url) || isTorrent(url);
     }
 

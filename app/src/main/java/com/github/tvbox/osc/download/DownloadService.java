@@ -13,7 +13,6 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
 import com.github.tvbox.osc.R;
-import com.github.tvbox.osc.cache.DownloadRecord;
 import com.github.tvbox.osc.event.DownloadEvent;
 
 import org.greenrobot.eventbus.EventBus;

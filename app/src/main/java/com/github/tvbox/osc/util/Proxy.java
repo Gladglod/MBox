@@ -100,7 +100,6 @@ public class Proxy {
 
             OkHttpClient client = OkGoHelper.ItvClient;
             String redirectUrl = getRedirectedUrl(url);
-//                LOG.i("echo-url"+redirectUrl);
 
             Request request = new Request.Builder().url(redirectUrl).build();
             try (Response response = executeRequest(client, request)) {

@@ -2,9 +2,6 @@ package com.github.tvbox.osc.ui.dialog;
 
 import android.app.Activity;
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
 import android.view.View;
 import android.widget.EditText;
 
@@ -13,8 +10,6 @@ import androidx.annotation.NonNull;
 import com.github.tvbox.osc.R;
 
 import org.jetbrains.annotations.NotNull;
-
-
 
 /**
  * 描述

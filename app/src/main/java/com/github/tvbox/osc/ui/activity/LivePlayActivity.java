@@ -2,7 +2,6 @@ package com.github.tvbox.osc.ui.activity;
 
 import static xyz.doikki.videoplayer.util.PlayerUtils.safeTimeMs;
 
-import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.IntEvaluator;
@@ -19,7 +18,6 @@ import android.os.Handler;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Base64;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -43,7 +41,6 @@ import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.github.catvod.crawler.Spider;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
-import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.Epginfo;
 import com.github.tvbox.osc.bean.LiveChannelGroup;
@@ -60,7 +57,6 @@ import com.github.tvbox.osc.ui.adapter.LiveEpgAdapter;
 import com.github.tvbox.osc.ui.adapter.LiveEpgDateAdapter;
 import com.github.tvbox.osc.ui.adapter.LiveSettingGroupAdapter;
 import com.github.tvbox.osc.ui.adapter.LiveSettingItemAdapter;
-import com.github.tvbox.osc.ui.adapter.MyEpgAdapter;
 import com.github.tvbox.osc.ui.dialog.LivePasswordDialog;
 import com.github.tvbox.osc.ui.dialog.LiveEpgDialog;
 import com.github.tvbox.osc.ui.tv.widget.ViewObj;
@@ -103,7 +99,6 @@ import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.TimeZone;
 import java.util.concurrent.Callable;
@@ -159,7 +154,6 @@ public class LivePlayActivity extends BaseActivity {
     private static final long EPG_LOAD_DELAY = 1200L;
     private static final int RESOLUTION_INFO_MAX_RETRY = 10;
     private static final long RESOLUTION_INFO_RETRY_DELAY = 300L;
-    private static final long RESOLUTION_INFO_HIDE_DELAY = 3000L;
     /**
      * EPG 默认源（diyp JSON 格式）。用户可在设置里用 HawkConfig.EPG_URL 覆盖，
      * 或在配置里带 epg 字段指定。
@@ -196,8 +190,6 @@ public class LivePlayActivity extends BaseActivity {
     private static Hashtable<String, ArrayList<Epginfo>> hsEpg = new Hashtable<>();
 
     private CountDownTimer countDownTimer;
-//    private CountDownTimer countDownTimerRightTop;
-    private View ll_right_top_loading;
     private View ll_right_top_huikan;
     private View divLoadEpg;
     private View divLoadEpgDivider;
@@ -211,11 +203,7 @@ public class LivePlayActivity extends BaseActivity {
     TextView tv_srcinfo;
     TextView tv_curepg_left;
     TextView tv_nextepg_left;
-    private MyEpgAdapter myAdapter;
-    private TextView tv_right_top_tipnetspeed;
-    private TextView tv_right_top_channel_name;
     private TextView tv_right_top_epg_name;
-    private TextView tv_right_top_type;
     private ImageView iv_circle_bg;
     private TextView tv_shownum ;
     private TextView txtNoEpg ;
@@ -352,19 +340,11 @@ public class LivePlayActivity extends BaseActivity {
         tv_curepg_left = (TextView) findViewById(R.id.tv_current_program);//当前节目
         tv_nextepg_left= (TextView) findViewById(R.id.tv_next_program);//下一节目
         ll_epg = (RelativeLayout) findViewById(R.id.ll_epg);
-//        tv_right_top_tipnetspeed = (TextView)findViewById(R.id.tv_right_top_tipnetspeed);
-        tv_right_top_channel_name = (TextView)findViewById(R.id.tv_right_top_channel_name);
         tv_right_top_epg_name = (TextView)findViewById(R.id.tv_right_top_epg_name);
-//        tv_right_top_type = (TextView)findViewById(R.id.tv_right_top_type);
         iv_circle_bg = (ImageView) findViewById(R.id.iv_circle_bg);
         iv_back_bg = (ImageView) findViewById(R.id.iv_back_bg);
         tv_shownum = (TextView) findViewById(R.id.tv_shownum);
         txtNoEpg = (TextView) findViewById(R.id.txtNoEpg);
-        // 右上角「转圈图标 + 频道名」的加载提示已从布局里删除，
-        // 这里给个游离的空 view 兜底，免得下面那些老代码 setVisibility 时空指针
-        ll_right_top_loading = findViewById(R.id.ll_right_top_loading);
-        if (ll_right_top_loading == null) ll_right_top_loading = new View(this);
-        if (tv_right_top_channel_name == null) tv_right_top_channel_name = new TextView(this);
         ll_right_top_huikan = findViewById(R.id.ll_right_top_huikan);
         divLoadEpg = (View) findViewById(R.id.divLoadEpg);
         divLoadEpgDivider = findViewById(R.id.divLoadEpgDivider);
@@ -763,8 +743,6 @@ public class LivePlayActivity extends BaseActivity {
             return;
         }
         updateEpgPanelState(false);
-//        showEpg(date, new ArrayList<>());
-//        showBottomEpg();
     }
 
     private void onEpgRequestResponse(String paramString, Date date, String channelNameReal, String finalEpgTagName,
@@ -1127,14 +1105,12 @@ public class LivePlayActivity extends BaseActivity {
                 countDownTimer.cancel();
             }
             if(!tip_epg1.getText().equals("暂无信息")){
-                ll_right_top_loading.setVisibility(View.VISIBLE);
                 updateTopStatusVisibility();
                 setBottomEpgBarVisible(true);
                 countDownTimer = new CountDownTimer(postTimeout, 1000) {//底部epg隐藏时间设定
                     public void onTick(long j) {
                     }
                     public void onFinish() {
-                        ll_right_top_loading.setVisibility(View.GONE);
                         ll_right_top_huikan.setVisibility(View.GONE);
                         setBottomEpgBarVisible(false);
                         updateTopStatusVisibility();
@@ -1142,7 +1118,6 @@ public class LivePlayActivity extends BaseActivity {
                 };
                 countDownTimer.start();
             }else {
-                ll_right_top_loading.setVisibility(View.GONE);
                 ll_right_top_huikan.setVisibility(View.GONE);
                 setBottomEpgBarVisible(false);
                 updateTopStatusVisibility();
@@ -1152,7 +1127,6 @@ public class LivePlayActivity extends BaseActivity {
             } else {
                 ((TextView) findViewById(R.id.tv_source)).setText("线路" + (channel_Name.getSourceIndex() + 1) + "/" + channel_Name.getSourceNum());
             }
-            tv_right_top_channel_name.setText(channel_Name.getChannelName());
             tv_right_top_epg_name.setText(channel_Name.getChannelName());
             // 面板头部常显，不管控制层开没开都要同步
             syncLiveControlText();
@@ -1476,7 +1450,6 @@ public class LivePlayActivity extends BaseActivity {
     private void numericKeyDown(int digit) {
         selectedChannelNumber = selectedChannelNumber * 10 + digit;
         tvSelectedChannel.setText(Integer.toString(selectedChannelNumber));
-        ll_right_top_loading.setVisibility(View.GONE);
         ll_right_top_huikan.setVisibility(View.GONE);
         tvSelectedChannel.setVisibility(View.VISIBLE);
 
@@ -2034,10 +2007,6 @@ public class LivePlayActivity extends BaseActivity {
 
     /** 进横屏全屏：先收起底部抽屉，再转横屏（configChanges 已接管，不会重建页面） */
     private void enterFullscreen() {
-        if (tvLeftChannelListLayout.getVisibility() == View.VISIBLE) {
-            mHandler.removeCallbacks(mHideChannelListRun);
-            mHandler.post(mHideChannelListRun);
-        }
         if (tvRightSettingLayout.getVisibility() == View.VISIBLE) {
             mHandler.removeCallbacks(mHideSettingLayoutRun);
             mHandler.post(mHideSettingLayoutRun);
@@ -2309,51 +2278,6 @@ public class LivePlayActivity extends BaseActivity {
         }
     }
 
-    private int mLastChannelGroupIndex = -1;
-    private List<LiveChannelItem> mLastChannelList = new ArrayList<>();
-
-    private void refreshChannelList(int currentChannelGroupIndex) {
-        List<LiveChannelItem> newChannels = getLiveChannels(currentChannelGroupIndex);
-        // 2. 判断数据是否变化
-        if (currentChannelGroupIndex == mLastChannelGroupIndex
-                && isSameData(newChannels, mLastChannelList)) {
-            return; // 数据未变化，跳过刷新 解决部分直播频道过多时卡顿
-        }
-        if (currentLiveChannelIndex > -1){
-            mLiveChannelView.scrollToPosition(currentLiveChannelIndex);
-        }
-        mChannelGroupView.scrollToPosition(currentChannelGroupIndex);
-        mLastChannelGroupIndex = currentChannelGroupIndex;
-        mLastChannelList = new ArrayList<>(newChannels);
-        liveChannelItemAdapter.setNewData(newChannels);
-    }
-
-    // 对比两个列表内容是否相同
-    private boolean isSameData(List<LiveChannelItem> list1, List<LiveChannelItem> list2) {
-//        return list1.size() == list2.size();
-        if (list1 == list2) return true;
-        if (list1 == null || list2 == null || list1.size() != list2.size()) return false;
-        for (int i = 0; i < list1.size(); i++) {
-            if (!list1.get(i).equals(list2.get(i))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** 面板常驻，只需把当前频道滚到可见位置，不再做进出场动画 */
-    private Runnable mFocusCurrentChannelAndShowChannelList = new Runnable() {
-        @Override
-        public void run() {
-            if (isRvScrolling(mChannelGroupView) || isRvScrolling(mLiveChannelView)
-                    || mChannelGroupView.isComputingLayout() || mLiveChannelView.isComputingLayout()) {
-                mHandler.postDelayed(this, 100);
-            } else {
-                focusCurrentChannelInMenu();
-            }
-        }
-    };
-
     private boolean isFocusInView(View view) {
         View focused = getCurrentFocus();
         return focused != null && view != null && (focused == view || isChildOf(view, focused));
@@ -2377,22 +2301,6 @@ public class LivePlayActivity extends BaseActivity {
         if (recyclerView == null || position < 0) return;
         recyclerView.scrollToPosition(position);
         requestRecyclerItemFocus(recyclerView, position, 0);
-    }
-
-    private void focusCurrentGroupInMenu() {
-        if (currentChannelGroupIndex < 0) return;
-        mChannelGroupView.setVisibility(View.VISIBLE);
-        divEpg.setVisibility(View.GONE);
-        divLoadEpgleft.setVisibility(View.GONE);
-        divLoadEpg.setVisibility(epgListAdapter != null && epgListAdapter.getData() != null && !epgListAdapter.getData().isEmpty() ? View.VISIBLE : View.GONE);
-        liveChannelGroupAdapter.setSelectedGroupIndex(currentChannelGroupIndex);
-        liveChannelItemAdapter.setSelectedChannelIndex(currentLiveChannelIndex);
-        liveChannelGroupAdapter.setFocusedGroupIndex(currentChannelGroupIndex);
-        liveChannelItemAdapter.setFocusedChannelIndex(-1);
-        epgListAdapter.setFocusedEpgIndex(-1);
-        mLiveChannelView.clearFocus();
-        mRightEpgList.clearFocus();
-        focusRecyclerPosition(mChannelGroupView, currentChannelGroupIndex);
     }
 
     private void focusEpgPosition(int position) {
@@ -2426,8 +2334,6 @@ public class LivePlayActivity extends BaseActivity {
         if (liveChannelGroupAdapter.getSelectedGroupIndex() != currentChannelGroupIndex) {
             liveChannelGroupAdapter.setSelectedGroupIndex(currentChannelGroupIndex);
             liveChannelItemAdapter.setNewData(getLiveChannels(currentChannelGroupIndex));
-            mLastChannelGroupIndex = currentChannelGroupIndex;
-            mLastChannelList = new ArrayList<>(getLiveChannels(currentChannelGroupIndex));
         }
         liveChannelGroupAdapter.setFocusedGroupIndex(-1);
         liveChannelItemAdapter.setSelectedChannelIndex(currentLiveChannelIndex);
@@ -2435,70 +2341,10 @@ public class LivePlayActivity extends BaseActivity {
         focusRecyclerPosition(mLiveChannelView, currentLiveChannelIndex);
     }
 
-    private void focusChannelFromSelectedGroup() {
-        int groupIndex = liveChannelGroupAdapter.getSelectedGroupIndex();
-        if (groupIndex < 0) groupIndex = currentChannelGroupIndex;
-        if (groupIndex < 0 || groupIndex >= liveChannelGroupList.size()) return;
-        if (isNeedInputPassword(groupIndex)) {
-            showPasswordDialog(groupIndex, -1);
-            return;
-        }
-        if (mChannelGroupView.getVisibility() != View.VISIBLE) return;
-        int channelIndex = groupIndex == currentChannelGroupIndex && currentLiveChannelIndex >= 0 ? currentLiveChannelIndex : 0;
-        liveChannelItemAdapter.setNewData(getLiveChannels(groupIndex));
-        liveChannelGroupAdapter.setSelectedGroupIndex(groupIndex);
-        liveChannelGroupAdapter.setFocusedGroupIndex(-1);
-        liveChannelItemAdapter.setSelectedChannelIndex(groupIndex == currentChannelGroupIndex ? currentLiveChannelIndex : -1);
-        liveChannelItemAdapter.setFocusedChannelIndex(channelIndex);
-        focusRecyclerPosition(mLiveChannelView, channelIndex);
-    }
-
     private void focusCurrentEpgInMenu() {
         if (mRightEpgList == null || epgListAdapter == null || epgListAdapter.getData() == null || epgListAdapter.getData().isEmpty()) return;
         syncCurrentEpgSelection(true);
     }
-
-    /**
-     * 频道面板改成常驻之后，「一段时间没操作就自动收起」这套逻辑要作废。
-     *
-     * <p>代码里还有不少地方会 post 它（滚动、切台、回看…），保留一个空实现最省事，
-     * 也不会再有「刚点开列表几秒后自己消失」的怪现象。</p>
-     */
-    private Runnable mHideChannelListRun = new Runnable() {
-        @Override
-        public void run() {
-            // no-op：面板常驻
-        }
-    };
-
-    private void showChannelInfo() {
-        tvChannelInfo.setText(String.format(Locale.getDefault(), "%d %s %s(%d/%d)", currentLiveChannelItem.getChannelNum(),
-                currentLiveChannelItem.getChannelName(), currentLiveChannelItem.getSourceName(),
-                currentLiveChannelItem.getSourceIndex() + 1, currentLiveChannelItem.getSourceNum()));
-
-        FrameLayout.LayoutParams lParams = new FrameLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        if (tvRightSettingLayout.getVisibility() == View.VISIBLE) {
-            lParams.gravity = Gravity.LEFT;
-            lParams.leftMargin = 60;
-            lParams.topMargin = 30;
-        } else {
-            lParams.gravity = Gravity.RIGHT;
-            lParams.rightMargin = 60;
-            lParams.topMargin = 30;
-        }
-        tvChannelInfo.setLayoutParams(lParams);
-
-        tvChannelInfo.setVisibility(View.VISIBLE);
-        mHandler.removeCallbacks(mHideChannelInfoRun);
-        mHandler.postDelayed(mHideChannelInfoRun, 3000);
-    }
-
-    private Runnable mHideChannelInfoRun = new Runnable() {
-        @Override
-        public void run() {
-            tvChannelInfo.setVisibility(View.INVISIBLE);
-        }
-    };
 
     private JsonObject catchup=null;
     private String logoUrl=null;
@@ -2527,7 +2373,6 @@ public class LivePlayActivity extends BaseActivity {
 
             }else if(livesOBJ.has("api")){
                 py_jar=livesOBJ.has("api")?livesOBJ.get("api").getAsString():"";
-//                String ext = livesOBJ.has("ext")?livesOBJ.get("ext").getAsJsonObject().toString():"";
                 String ext="";
                 if(livesOBJ.has("ext") && (livesOBJ.get("ext").isJsonObject() || livesOBJ.get("ext").isJsonArray())){
                     ext=livesOBJ.get("ext").toString();
@@ -2701,7 +2546,6 @@ public class LivePlayActivity extends BaseActivity {
     private boolean playChannel(int channelGroupIndex, int liveChannelIndex, boolean changeSource) {
         if ((channelGroupIndex == currentChannelGroupIndex && liveChannelIndex == currentLiveChannelIndex && !changeSource)
                 || (changeSource && currentLiveChannelItem.getSourceNum() == 1)) {
-           // showChannelInfo();
             return true;
         }
         ArrayList<LiveChannelItem> groupChannels = getLiveChannels(channelGroupIndex);
@@ -2813,10 +2657,6 @@ public class LivePlayActivity extends BaseActivity {
 
     //显示设置列表
     private void showSettingGroup() {
-        if (tvLeftChannelListLayout.getVisibility() == View.VISIBLE) {
-            mHandler.removeCallbacks(mHideChannelListRun);
-            mHandler.post(mHideChannelListRun);
-        }
         if (tvRightSettingLayout.getVisibility() == View.INVISIBLE) {
             //重新载入默认状态
             ApiConfig.get().refreshLiveApiHistoryItems();
@@ -2903,14 +2743,6 @@ public class LivePlayActivity extends BaseActivity {
         epgListAdapter = new LiveEpgAdapter();
         mRightEpgList.setAdapter(epgListAdapter);
 
-        mRightEpgList.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                super.onScrollStateChanged(recyclerView, newState);
-                mHandler.removeCallbacks(mHideChannelListRun);
-                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-            }
-        });
         //手机/模拟器
         epgListAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @SuppressLint("NotifyDataSetChanged")
@@ -2944,8 +2776,6 @@ public class LivePlayActivity extends BaseActivity {
                 if (now.compareTo(selectedData.startdateTime) < 0) {
 
                 } else if (canCurrentChannelCatchup()) {
-                    mHandler.removeCallbacks(mHideChannelListRun);
-                    mHandler.postDelayed(mHideChannelListRun, 100);
                     mVideoView.release();
                     isSHIYI = true;
                     //mCanSeek=true;
@@ -2972,7 +2802,6 @@ public class LivePlayActivity extends BaseActivity {
                     sBar = (SeekBar) findViewById(R.id.pb_progressbar);
                     sBar.setMax(safeTimeMs((long) shiyi_time_c * 1000));
                     sBar.setProgress(safeTimeMs(mVideoView.getCurrentPosition()));
-                   // long dd = mVideoView.getDuration();
                     tv_currentpos.setText(durationToString(safeTimeMs(mVideoView.getCurrentPosition())));
                     tv_duration.setText(durationToString(safeTimeMs((long) shiyi_time_c * 1000)));
                     showProgressBars(true);
@@ -2984,16 +2813,6 @@ public class LivePlayActivity extends BaseActivity {
     //laoda 生成7天回放日期列表数据
     private void initDayList() {
         liveDayList.clear();
-//        Date firstday = new Date(nowday.getTime() - 2 * 24 * 60 * 60 * 1000);
-//        for (int i = 0; i < 1; i++) {
-//            LiveDayListGroup daylist = new LiveDayListGroup();
-//            Date newday= new Date(firstday.getTime() + i * 24 * 60 * 60 * 1000);
-//            String day = formatDate1.format(newday);
-//            LOG.i("echo-date"+day);
-//            daylist.setGroupIndex(i);
-//            daylist.setGroupName(day);
-//            liveDayList.add(daylist);
-//        }
 
         LiveDayListGroup daylist = new LiveDayListGroup();
         Date newday= new Date((nowday.getTime()));
@@ -3005,7 +2824,6 @@ public class LivePlayActivity extends BaseActivity {
     }
     //kens 7天回放数据绑定和展示
     private void initEpgDateView() {
-//        return;
         mEpgDateGridView.setHasFixedSize(true);
         mEpgDateGridView.setLayoutManager(new LinearLayoutManager(this.mContext));
         liveEpgDateAdapter = new LiveEpgDateAdapter();
@@ -3020,52 +2838,9 @@ public class LivePlayActivity extends BaseActivity {
             epgDate.setDatePresented(datePresentFormat.format(dateIns));
             epgDate.setDateParamVal(dateIns);
             liveEpgDateAdapter.addData(epgDate);
-//            calendar.add(Calendar.DAY_OF_MONTH, -1);
         }
         mEpgDateGridView.setAdapter(liveEpgDateAdapter);
-        mEpgDateGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                super.onScrollStateChanged(recyclerView, newState);
-                mHandler.removeCallbacks(mHideChannelListRun);
-                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-            }
-        });
 
-//        //电视
-//        mEpgDateGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
-//            @Override
-//            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
-//                liveEpgDateAdapter.setFocusedIndex(-1);
-//            }
-//
-//            @Override
-//            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
-//                mHandler.removeCallbacks(mHideChannelListRun);
-//                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-//                liveEpgDateAdapter.setFocusedIndex(position);
-//            }
-//
-//            @Override
-//            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-//                mHandler.removeCallbacks(mHideChannelListRun);
-//                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-//                liveEpgDateAdapter.setSelectedIndex(position);
-//                getEpg(liveEpgDateAdapter.getData().get(position).getDateParamVal());
-//            }
-//        });
-//
-//        //手机/模拟器
-//        liveEpgDateAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
-//            @Override
-//            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-//                FastClickCheckUtil.check(view);
-//                mHandler.removeCallbacks(mHideChannelListRun);
-//                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-//                liveEpgDateAdapter.setSelectedIndex(position);
-//                getEpg(liveEpgDateAdapter.getData().get(position).getDateParamVal());
-//            }
-//        });
         liveEpgDateAdapter.setSelectedIndex(0);
         mEpgDateGridView.setVisibility(View.GONE);
     }
@@ -3171,7 +2946,6 @@ public class LivePlayActivity extends BaseActivity {
             allowLiveSwitchPlayer = false;
             return false;
         }
-//        LOG.i("echo-liveAutoRetry switch player and replay current stream");
         allowLiveSwitchPlayer = false;
         String retryUrl = isSHIYI && !TextUtils.isEmpty(playUrl) ? playUrl : currentLiveChannelItem.getUrl();
         mVideoView.setUrl(retryUrl, liveChannelHeader());
@@ -3204,14 +2978,6 @@ public class LivePlayActivity extends BaseActivity {
 
         liveChannelGroupAdapter = new LiveChannelGroupAdapter();
         mChannelGroupView.setAdapter(liveChannelGroupAdapter);
-        mChannelGroupView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                super.onScrollStateChanged(recyclerView, newState);
-                mHandler.removeCallbacks(mHideChannelListRun);
-                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-            }
-        });
 
         //手机/模拟器
         liveChannelGroupAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
@@ -3225,7 +2991,6 @@ public class LivePlayActivity extends BaseActivity {
 
     private void selectChannelGroup(int groupIndex, boolean focus, int liveChannelIndex) {
         if (focus && tvLeftChannelListLayout.getVisibility() != View.VISIBLE) return;
-        mLastChannelGroupIndex=groupIndex;
         if (focus) {
             liveChannelGroupAdapter.setFocusedGroupIndex(groupIndex);
             clearFocusedChannelInMenu();
@@ -3241,10 +3006,6 @@ public class LivePlayActivity extends BaseActivity {
             } else {
                 loadChannelGroupDataAndPlay(groupIndex, liveChannelIndex);
             }
-        }
-        if (tvLeftChannelListLayout.getVisibility() == View.VISIBLE) {
-            mHandler.removeCallbacks(mHideChannelListRun);
-            mHandler.postDelayed(mHideChannelListRun, postTimeout);
         }
     }
 
@@ -3276,14 +3037,6 @@ public class LivePlayActivity extends BaseActivity {
             }
         });
         mLiveChannelView.setAdapter(liveChannelItemAdapter);
-        mLiveChannelView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                super.onScrollStateChanged(recyclerView, newState);
-                mHandler.removeCallbacks(mHideChannelListRun);
-                mHandler.postDelayed(mHideChannelListRun, postTimeout);
-            }
-        });
 
         //手机/模拟器
         liveChannelItemAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
@@ -3297,10 +3050,6 @@ public class LivePlayActivity extends BaseActivity {
     }
 
     private void clickLiveChannel(int position) {
-        if (tvLeftChannelListLayout.getVisibility() == View.VISIBLE) {
-            mHandler.removeCallbacks(mHideChannelListRun);
-            mHandler.postDelayed(mHideChannelListRun, postTimeout);
-        }
         playChannel(liveChannelGroupAdapter.getSelectedGroupIndex(), position, false);
     }
 
@@ -3667,7 +3416,6 @@ public class LivePlayActivity extends BaseActivity {
                         public String call() {
                             Spider sp = ApiConfig.get().getLiveCSP(finalUrl);
                             String json=sp.liveContent(finalUrl);
-//                            LOG.i("echo--loadProxyLives-json--"+json);
                             return json;
                         }
                     });
@@ -3968,21 +3716,6 @@ public class LivePlayActivity extends BaseActivity {
         mHandler.postDelayed(mUpdateResolutionInfoRun, RESOLUTION_INFO_RETRY_DELAY);
     }
 
-    private void showResolutionSetting() {
-        mHandler.removeCallbacks(mHideResolutionInfoRun);
-        mHandler.removeCallbacks(mUpdateResolutionInfoRun);
-        if (Hawk.get(HawkConfig.LIVE_SHOW_RESOLUTION, false)) {
-            resolutionInfoPending = true;
-            resolutionInfoRetryCount = 0;
-            if (tvResolution != null) {
-                tvResolution.setVisibility(View.GONE);
-                mHandler.postDelayed(mUpdateResolutionInfoRun, RESOLUTION_INFO_RETRY_DELAY);
-            }
-        } else {
-            showResolutionAfterChannelSwitch();
-        }
-    }
-
     private final Runnable mHideResolutionInfoRun = new Runnable() {
         @Override
         public void run() {
@@ -4049,7 +3782,6 @@ public class LivePlayActivity extends BaseActivity {
     };
 
     private void showNetSpeed() {
-//        tv_right_top_tipnetspeed.setVisibility(View.VISIBLE);
         mHandler.removeCallbacks(mUpdateNetSpeedRun);
         if (Hawk.get(HawkConfig.LIVE_SHOW_NET_SPEED, false) && !isTopStatusObstructed()) {
             mHandler.post(mUpdateNetSpeedRun);
@@ -4083,14 +3815,11 @@ public class LivePlayActivity extends BaseActivity {
             if (mVideoView == null) return;
             String speed = PlayerHelper.getDisplaySpeedBps(mVideoView.getTcpSpeed(), true);
             tvNetSpeed.setText(speed);
-//            tv_right_top_tipnetspeed.setText(speed);
             mHandler.postDelayed(this, 1000);
         }
     };
 
     private void showPasswordDialog(int groupIndex, int liveChannelIndex) {
-        if (tvLeftChannelListLayout.getVisibility() == View.VISIBLE)
-            mHandler.removeCallbacks(mHideChannelListRun);
 
         LivePasswordDialog dialog = new LivePasswordDialog(this);
         dialog.setOnListener(new LivePasswordDialog.OnListener() {
@@ -4103,8 +3832,6 @@ public class LivePlayActivity extends BaseActivity {
                     GlassTip.show(LivePlayActivity.this, "密码错误");
                 }
 
-                if (tvLeftChannelListLayout.getVisibility() == View.VISIBLE)
-                    mHandler.postDelayed(mHideChannelListRun, postTimeout);
             }
 
             @Override
@@ -4456,6 +4183,5 @@ public class LivePlayActivity extends BaseActivity {
 
     private void setEmptyLiveChannelList(boolean releasePlayer) {
         clearLiveChannelList(releasePlayer);
-//        GlassTip.show(LivePlayActivity.this, "源异常,请切换到其他源");
     }
 }

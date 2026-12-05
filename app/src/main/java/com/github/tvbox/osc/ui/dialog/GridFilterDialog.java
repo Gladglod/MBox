@@ -109,7 +109,6 @@ public class GridFilterDialog extends BaseDialog {
         layoutParams.dimAmount = 0f;
         getWindow().getDecorView().setPadding(0, 0, 0, 0);
         getWindow().setAttributes(layoutParams);
-//        requestFirstFilterFocus();
     }
 
     private void bindOutsideTouchDismiss() {

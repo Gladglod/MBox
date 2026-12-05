@@ -38,8 +38,6 @@ public class SwipeActionLayout extends FrameLayout {
 
     /** 越出两端时的橡皮筋阻力系数（越界部分只按 25% 跟手） */
     private static final float OVER_DRAG_RESIST = 0.25f;
-    /** 正向（往右推）的最大弹性余量 */
-    private static final float MAX_OVER_PULL_DP = 40f;
     /** 收摊阈值：露出到一半多一点就算打开 */
     private static final float SETTLE_THRESHOLD = 0.55f;
     /** 快速滑动“甩开”的最小速度（px/s） */

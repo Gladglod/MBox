@@ -23,7 +23,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
-import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -47,7 +46,6 @@ import androidx.recyclerview.widget.DiffUtil;
 import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
-import com.github.tvbox.osc.api.DanmakuApi;
 import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.bean.IJKCode;
 import com.github.tvbox.osc.bean.ParseBean;
@@ -86,7 +84,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.xwalk.core.XWalkView;
 
-import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -182,7 +179,7 @@ public class VodController extends BaseController {
                         break;
                     }
                     case 1002: { // 显示底部菜单
-                        updateDanmuSearchUiBtn();
+                        updatePlayLabelVisibility();
                         hidePauseRoot();
                         mPlayTitle.setVisibility(GONE);
                         mBottomRoot.setVisibility(VISIBLE);
@@ -909,8 +906,7 @@ public class VodController extends BaseController {
         bindMainControlButtons();
         bindDrawer();
         bindTimerSettings();
-        updateDanmuBtn();
-        updateDanmuSearchUiBtn();
+        updatePlayLabelVisibility();
         backBtn.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1903,48 +1899,6 @@ public class VodController extends BaseController {
         }
     }
 
-    private void showScaleDialog() {
-        try {
-            int scaleType = mPlayerConfig.getInt("sc");
-            ArrayList<Integer> scales = new ArrayList<>();
-            for (int i = 0; i <= 5; i++) scales.add(i);
-            SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
-            dialog.setTip("请选择画面尺寸");
-            dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<Integer>() {
-                @Override
-                public void click(Integer value, int pos) {
-                    try {
-                        dialog.cancel();
-                        mPlayerConfig.put("sc", value);
-                        updatePlayerCfgView();
-                        listener.updatePlayerCfg();
-                        mControlWrapper.setScreenScaleType(value);
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                }
-
-                @Override
-                public String getDisplay(Integer value) {
-                    return PlayerHelper.getScaleName(value);
-                }
-            }, new DiffUtil.ItemCallback<Integer>() {
-                @Override
-                public boolean areItemsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
-                    return oldItem.intValue() == newItem.intValue();
-                }
-
-                @Override
-                public boolean areContentsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
-                    return oldItem.intValue() == newItem.intValue();
-                }
-            }, scales, scaleType);
-            dialog.show();
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
-    }
-
     private void hideLiveAboutBtn() {
         refreshControlBarVisibility();
     }
@@ -2004,8 +1958,7 @@ public class VodController extends BaseController {
             mPlayerTimeStartEndText.setVisibility(GONE);
             mCastBtn.setVisibility(Build.VERSION.SDK_INT < 30 ? GONE : VISIBLE);
             if (mPlayerConfig != null) updatePlayerCfgView();
-            updateDanmuBtn();
-            updateDanmuSearchUiBtn();
+            updatePlayLabelVisibility();
             updateFullScreenIcon(false);
             return;
         }
@@ -2021,8 +1974,7 @@ public class VodController extends BaseController {
         mScreenDisplay.setVisibility(VISIBLE);
         mCastBtn.setVisibility(Build.VERSION.SDK_INT < 30 ? GONE : VISIBLE);
         if (mPlayerConfig != null) updatePlayerCfgView();
-        updateDanmuBtn();
-        updateDanmuSearchUiBtn();
+        updatePlayLabelVisibility();
         updateFullScreenIcon(true);
     }
 
@@ -3301,10 +3253,6 @@ public class VodController extends BaseController {
         mPlayTitle1.setText(playTitleInfo);
     }
 
-    public void setUrlTitle(String playTitleInfo) {
-        mPlayTitle.setText(playTitleInfo);
-    }
-
     public void resetSpeed() {
         skipEnd = true;
         mHandler.removeMessages(1004);
@@ -3313,16 +3261,6 @@ public class VodController extends BaseController {
 
     public void setHasDanmu(boolean hasDanmu) {
         this.hasDanmu = hasDanmu;
-        updateDanmuBtn();
-    }
-
-    /** 抽屉里的弹幕按钮已移除（弹幕开关/齿轮仍在播放条上），保留方法兼容外部调用 */
-    public void updateDanmuBtn() {
-        updatePlayLabelVisibility();
-    }
-
-    /** 抽屉里的搜弹幕按钮已移除，保留方法兼容外部调用 */
-    public void updateDanmuSearchUiBtn() {
         updatePlayLabelVisibility();
     }
 
@@ -4018,20 +3956,6 @@ public class VodController extends BaseController {
     }
 
 
-    //尝试去bom
-    public String getWebPlayUrlIfNeeded(String webPlayUrl) {
-        if (webPlayUrl != null && !webPlayUrl.contains("127.0.0.1:9978") &&  webPlayUrl.contains(".m3u8")) {
-            try {
-                String urlEncode = URLEncoder.encode(webPlayUrl, "UTF-8");
-                LOG.i("echo-BOM-------");
-                return ControlManager.get().getAddress(true) + "proxy?go=bom&url=" + urlEncode;
-            } catch (UnsupportedEncodingException e) {
-                e.printStackTrace();
-            }
-        }
-        return webPlayUrl;
-    }
-
     public String encodeUrl(String url) {
         try {
             return URLEncoder.encode(url, "UTF-8");
@@ -4219,7 +4143,6 @@ public class VodController extends BaseController {
             }
             // 构造点击的 JS 代码
             String js = selector;
-//            if(!selector.contains("click()"))js+=".click();";
             LOG.i("echo-javascript:" + js);
             if(web_view!=null){
                 //4.4以上才支持这种写法

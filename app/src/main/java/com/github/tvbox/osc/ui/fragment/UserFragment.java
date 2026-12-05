@@ -50,7 +50,6 @@ public class UserFragment extends BaseLazyFragment {
     private static final int ACTION_SECTION = 1;  // 打开 MineSettingActivity 的某个分组
     private static final int ACTION_HISTORY = 2;  // 播放历史
     private static final int ACTION_COLLECT = 3;  // 收藏
-    private static final int ACTION_BACKUP = 4;   // 备份与同步
     private static final int ACTION_DOWNLOAD = 5; // 离线缓存
 
     private static final class MenuEntry {
@@ -103,7 +102,8 @@ public class UserFragment extends BaseLazyFragment {
     }
 
     /**
-     * 兼容旧调用（首页「站点推荐」列表已不再使用，参数忽略）。
+     * 首页「推荐」页仍在用这个入口传推荐列表，但 Fragment 内部目前不消费该参数，
+     * 保留签名以免调用方改动（{@link com.github.tvbox.osc.ui.activity.HomeActivity}）。
      */
     public static UserFragment newInstance(List<Movie.Video> recVod) {
         return new UserFragment();

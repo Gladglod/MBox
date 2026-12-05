@@ -94,7 +94,6 @@ public class DanmakuApi {
 
     public static void search(String name, String episode, SearchCallback callback) {
         String apiUrl = getApiUrl();
-//        LOG.i("echo-danmaku search apiUrl: " + apiUrl);
         if (TextUtils.isEmpty(apiUrl) || callback == null) return;
         try {
             OkHttp.cancel(TAG);
@@ -253,7 +252,6 @@ public class DanmakuApi {
         final String episodeQuery = getEpisodeQuery(simpleEpisode, queryMode);
         final String searchUrl = baseUrl + "/api/v2/search/episodes?anime=" + encode(simpleName)
                 + (TextUtils.isEmpty(episodeQuery) ? "" : "&episode=" + encode(episodeQuery));
-//        LOG.i("echo-danmaku builtin search episodes: " + searchUrl + ", retry=" + retry + ", mode=" + queryMode);
         OkHttp.newCall(OkHttp.client(BUILTIN_TIMEOUT), searchUrl, TAG).enqueue(new Callback() {
             @Override
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
@@ -302,7 +300,6 @@ public class DanmakuApi {
     private static boolean tryNextEpisodeQuery(String apiUrl, String name, String episode, SearchCallback callback, int seq, int queryMode) {
         int nextMode = getNextEpisodeQueryMode(Trans.t2s(episode == null ? "" : episode), queryMode);
         if (nextMode < 0) return false;
-//        LOG.i("echo-danmaku builtin retry episodes query mode: " + queryMode + " -> " + nextMode);
         searchBuiltin(apiUrl, name, episode, callback, 0, seq, nextMode);
         return true;
     }
@@ -339,7 +336,6 @@ public class DanmakuApi {
 
     private static void loadBuiltinBangumi(String baseUrl, String animeId, String episode, SearchCallback callback, int seq) {
         final String bangumiUrl = baseUrl + "/api/v2/bangumi/" + animeId;
-//        LOG.i("echo-danmaku builtin bangumi: " + bangumiUrl);
         OkHttp.newCall(OkHttp.client(BUILTIN_TIMEOUT), bangumiUrl, TAG).enqueue(new Callback() {
             @Override
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
@@ -602,11 +598,6 @@ public class DanmakuApi {
             LOG.i("echo-danmaku episodes movie fallback episode: " + safeLog(movieFallback.title) + ", episodeId: " + movieFallback.id);
         }
         return movieFallback;
-    }
-
-    private static JSONArray findEpisodes(JSONObject object) {
-        EpisodeList episodeList = findEpisodeList(object, null);
-        return episodeList == null ? null : episodeList.episodes;
     }
 
     /** name 非空时，在同系列多部剧里先按剧名/季数挑最贴近搜索词的一部再取其剧集 */

@@ -2,7 +2,6 @@ package com.github.tvbox.osc.ui.adapter;
 
 import android.annotation.SuppressLint;
 import android.graphics.Color;
-import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 
@@ -15,7 +14,6 @@ import com.github.tvbox.osc.bean.Epginfo;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 
 public class LiveEpgAdapter extends BaseQuickAdapter<Epginfo, BaseViewHolder> {
     private int selectedEpgIndex = -1;
@@ -25,7 +23,6 @@ public class LiveEpgAdapter extends BaseQuickAdapter<Epginfo, BaseViewHolder> {
     private boolean ShiyiSelection = false;
     private String shiyiDate = null;
     private final String currentEpgDate = null;
-    private final int focusSelection = -1;
     private boolean source_include_back = false;
 
     SimpleDateFormat timeFormat = new SimpleDateFormat("yyyy-MM-dd");
@@ -68,9 +65,6 @@ public class LiveEpgAdapter extends BaseQuickAdapter<Epginfo, BaseViewHolder> {
             shiyi.setText("回看");
         } else if (new Date().compareTo(value.startdateTime) < 0) {
             shiyi.setVisibility(View.GONE);
-//            shiyi.setBackgroundColor(Color.GRAY);
-//            shiyi.setTextColor(Color.BLACK);
-//            shiyi.setText("");
         } else {
             shiyi.setVisibility(View.GONE);
         }

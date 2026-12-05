@@ -47,7 +47,6 @@ import org.greenrobot.eventbus.EventBus;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-
 import java.io.IOException;
 
 import java.io.UnsupportedEncodingException;
@@ -59,7 +58,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -243,7 +241,6 @@ public class SourceViewModel extends ViewModel {
                         public String call() throws Exception {
                             Spider sp = ApiConfig.get().getCSP(sourceBean);
                             String json = sp.homeContent(true);
-//                            LOG.i("echo--getSort :" + json);
                             return json;
                         }
                     });
@@ -482,7 +479,6 @@ public class SourceViewModel extends ViewModel {
                     String json = null;
                     try {
                         json = future.get(sourceBean.getPlayTimeoutSeconds(), TimeUnit.SECONDS);
-//                        LOG.i("echo-categoryContent:"+json);
                     } catch (TimeoutException e) {
                         LOG.i("echo--getList-timeout--" + sourceBean.getKey());
                         e.printStackTrace();
@@ -581,7 +577,6 @@ public class SourceViewModel extends ViewModel {
                         @Override
                         public void onSuccess(Response<String> response) {
                             String json = response.body();
-//                            LOG.i("echo-list: " + json);
                             json(listResult, json, sourceBean.getKey());
                         }
 
@@ -620,7 +615,6 @@ public class SourceViewModel extends ViewModel {
                     String json = null;
                     try {
                         json = future.get(sourceBean.getPlayTimeoutSeconds(), TimeUnit.SECONDS);
-//                        LOG.i("echo-getfoderList:"+json);
                     } catch (Throwable ignored) {
                         future.cancel(true);
                     } finally {
@@ -707,7 +701,6 @@ public class SourceViewModel extends ViewModel {
                         public String call() throws Exception {
                             Spider sp = ApiConfig.get().getCSP(sourceBean);
                             String json = sp.homeVideoContent();
-//                            LOG.i("echo--getHomeRecList :" + json);
                             return json;
                         }
                     });
@@ -824,7 +817,6 @@ public class SourceViewModel extends ViewModel {
                             List<String> ids = new ArrayList<>();
                             ids.add(id);
                             try {
-//                                LOG.i("echo--getDetail--id: " + id);
                                 return sp.detailContent(ids);
                             } catch (Exception e) {
                                 LOG.i("echo--getDetail--error: " + e.getMessage());
@@ -836,7 +828,6 @@ public class SourceViewModel extends ViewModel {
                     String json = null;
                     try {
                         json = future.get(fallback ? 6 : 30, TimeUnit.SECONDS);
-//                        LOG.i("echo--getDetail--result:" + json);
                     } catch (TimeoutException e) {
                         LOG.i("echo--getDetail--timeout");
                         future.cancel(true);
@@ -955,7 +946,6 @@ public class SourceViewModel extends ViewModel {
             try {
                 Spider sp = ApiConfig.get().getCSP(sourceBean);
                 String search = sp.searchContent(wd, false);
-//                LOG.i("echo--searchContent--result:" + search);
                 if(!TextUtils.isEmpty(search)){
                     json(result, search, sourceBean.getKey(), searchToken);
                 } else {
@@ -1034,7 +1024,6 @@ public class SourceViewModel extends ViewModel {
                     @Override
                     public void onSuccess(Response<String> response) {
                             String json = response.body();
-//                            LOG.i("echo-t4 search onSuccess"+json);
                             json(result, json, sourceBean.getKey(), searchToken);
                     }
 
@@ -1632,15 +1621,6 @@ public class SourceViewModel extends ViewModel {
                             str = new String[]{urlInfo.urls};
                         }
                         List<Movie.Video.UrlBean.UrlInfo.InfoBean> infoBeanList = new ArrayList<>();
-//                        for (String s : str) {
-//                            if (s.contains("$")) {
-//                                String[] ss = s.split("\\$");
-//                                if (ss.length >= 2) {
-//                                    infoBeanList.add(new Movie.Video.UrlBean.UrlInfo.InfoBean(ss[0], ss[1]));
-//                                }
-//                                //infoBeanList.add(new Movie.Video.UrlBean.UrlInfo.InfoBean(s.substring(0, s.indexOf("$")), s.substring(s.indexOf("$") + 1)));
-//                            }
-//                        }
                         for (String s : str) {
                             String[] ss = s.split("\\$", 2);
                             if (ss.length > 0) {

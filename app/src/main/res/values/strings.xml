@@ -66,6 +66,5 @@
     <string name="http">http://</string>
     <string name="_00_00_00">00:00:00</string>
     <string name="_0kb_s">0Kb/s</string>
-    <string name="_more_">更 多</string>
     <string name="_00_00">00:00</string>
 </resources>

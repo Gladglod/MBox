@@ -219,7 +219,6 @@ public class ApiConfig {
             @Override
             public void success(String json) {
                 try {
-//                            LOG.longI("echo-ConfigJson", json);
                     if (switchApiCollectionIfNeeded(apiUrl, json)) {
                         FileUtils.saveCache(cache,json);
                         loadConfig(false, callback, activity);
@@ -1506,7 +1505,6 @@ public class ApiConfig {
                         warmedSearchSpiderKeys.add(warmKey);
                     }
                     try {
-//                        LOG.i("echo-warm-spider load:" + warmKey);
                         getCSP(source);
                     } catch (Throwable th) {
                         LOG.e("echo-warm-search-spider-error " + source.getKey() + ":" + th.getMessage());

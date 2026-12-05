@@ -5,11 +5,8 @@ import android.view.MotionEvent;
 import android.widget.ProgressBar;
 
 import com.github.tvbox.osc.R;
-import com.github.tvbox.osc.base.App;
 
 import org.jetbrains.annotations.NotNull;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * 直播控制器

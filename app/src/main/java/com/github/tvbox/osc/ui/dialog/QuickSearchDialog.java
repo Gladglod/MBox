@@ -66,8 +66,7 @@ public class QuickSearchDialog extends BaseDialog {
         // lite
         mGridView.setLayoutManager(new V7LinearLayoutManager(getContext(), 1, false));
         // with preview
-        // mGridView.setLayoutManager(new V7GridLayoutManager(getContext(), 3));
-        mGridView.setAdapter(searchAdapter);
+                mGridView.setAdapter(searchAdapter);
         searchAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {

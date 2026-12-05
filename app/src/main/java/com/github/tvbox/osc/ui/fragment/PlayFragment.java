@@ -5,7 +5,6 @@ import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -203,8 +202,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
     private IntroSkipHelper introSkipHelper;
     private final List<Cue> exoCues = new ArrayList<>();
     private boolean exoInternalSubtitle;
-
-    private final long videoDuration = -1;
 
     @Override
     protected int getLayoutResID() {
@@ -3182,7 +3179,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
     }
 
     private static final int GONE_STATE = View.GONE;
-    private static final int VISIBLE_STATE = View.VISIBLE;
 
     @Override
     public void onFloatRecall(boolean releasePlayer) {
@@ -3420,7 +3416,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
                             } catch (Throwable e) {
                                 e.printStackTrace();
                                 errorWithRetry("解析错误", false);
-//                                setTip("解析错误", false, true);
                             }
                         }
 
@@ -3428,7 +3423,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
                         public void onError(Response<String> response) {
                             super.onError(response);
                             errorWithRetry("解析错误", false);
-//                            setTip("解析错误", false, true);
                         }
                     });
         } else if (pb.getType() == 2) { // json 扩展
@@ -3445,7 +3439,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
                 public void run() {
                     JSONObject rs = ApiConfig.get().jsonExt(pb.getUrl(), jxs, webUrl);
                     if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
-//                        errorWithRetry("解析错误", false);
                         setTip("解析错误", false, true);
                     } else {
                         HashMap<String, String> headers = getHeaders(rs);
@@ -3535,7 +3528,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
                 }else {
                     JSONObject rs = ApiConfig.get().jsonExtMix(parseFlag + "111", pb.getUrl(), finalExtendName, jxs, webUrl);
                     if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
-//                        errorWithRetry("解析错误", false);
                         setTip("解析错误", false, true);
                     } else {
                         if (rs.has("parse") && rs.optInt("parse", 0) == 1) {
@@ -3681,7 +3673,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
                     if(webUserAgent != null) {
                         mXwalkWebView.getSettings().setUserAgentString(webUserAgent);
                     }
-                    //mXwalkWebView.clearCache(true);
                     if(webHeaderMap != null){
                         mXwalkWebView.loadUrl(url,webHeaderMap);
                     }else {
@@ -3693,7 +3684,6 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
                     if(webUserAgent != null) {
                         mSysWebView.getSettings().setUserAgentString(webUserAgent);
                     }
-                    //mSysWebView.clearCache(true);
                     if(webHeaderMap != null){
                         mSysWebView.loadUrl(url,webHeaderMap);
                     }else {
@@ -3831,13 +3821,11 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
-//        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         /* 添加webView配置 */
         //设置编码
         settings.setDefaultTextEncodingName("utf-8");
         settings.setUserAgentString(webView.getSettings().getUserAgentString());
-//         settings.setUserAgentString(ANDROID_UA);
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -4014,9 +4002,7 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
         settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(true);
         settings.setSupportZoom(false);
-//        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        // settings.setUserAgentString(ANDROID_UA);
 
         webView.setBackgroundColor(Color.BLACK);
         webView.setUIClient(new XWalkUIClient(webView) {

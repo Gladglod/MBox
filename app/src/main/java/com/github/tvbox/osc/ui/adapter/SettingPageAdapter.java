@@ -48,8 +48,7 @@ public class SettingPageAdapter extends FragmentPagerAdapter {
 
     @Override
     public void destroyItem(ViewGroup container, int position, Object object) {
-        // super.destroyItem(container, position, object);
-        Fragment fragment = list.get(position);
+                Fragment fragment = list.get(position);
         fragmentManager.beginTransaction().hide(fragment).commitAllowingStateLoss();
     }
 }

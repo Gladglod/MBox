@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Outline;
-import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -59,7 +58,6 @@ import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.GlassTip;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LOG;
-import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.MotionCompat;
 import com.github.tvbox.osc.util.SearchHelper;
 import com.github.tvbox.osc.util.SourceSpeedTester;
@@ -89,8 +87,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import me.jessyan.autosize.utils.AutoSizeUtils;
 
 import android.graphics.Paint;
 
@@ -988,8 +984,6 @@ public class DetailActivity extends BaseActivity {
         mCheckSources = SearchHelper.getSourcesForSearch();
     }
 
-    private List<Runnable> pauseRunnable = null;
-
     private void jumpToPlay() {
         if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
             preFlag = vodInfo.playFlag;
@@ -998,9 +992,7 @@ public class DetailActivity extends BaseActivity {
             Bundle bundle = new Bundle();
             //保存历史
             insertVod(firstsourceKey, vodInfo);
-        //   insertVod(sourceKey, vodInfo);
             bundle.putString("sourceKey", sourceKey);
-//            bundle.putSerializable("VodInfo", vodInfo);
             App.getInstance().setVodInfo(vodInfo);
             if (showPreview) {
                 ensurePlayFragment();
@@ -1060,7 +1052,6 @@ public class DetailActivity extends BaseActivity {
         }
 
         Paint pFont = new Paint();
-//        pFont.setTypeface(Typeface.DEFAULT );
         Rect rect = new Rect();
 
         List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
@@ -1128,7 +1119,6 @@ public class DetailActivity extends BaseActivity {
                 else
                     seriesGroupOptions.add(String.format("%d - %d", optionSize * GroupCount + 1, optionSize * GroupCount + remainedOptionSize));
             }
-//            if(vodInfo.reverseSort) Collections.reverse(seriesGroupOptions);
 
             selectedSeriesGroupPosition = Math.max(0, Math.min(vodInfo.playIndex / GroupCount, seriesGroupOptions.size() - 1));
             seriesGroupAdapter.notifyDataSetChanged();
@@ -1444,7 +1434,6 @@ public class DetailActivity extends BaseActivity {
                             llPlayerFragmentContainerBlock.setVisibility(View.VISIBLE);
                             toggleSubtitleTextSize();
                         }
-                        // startQuickSearch();
                     } else {
                         mGridViewFlag.setVisibility(View.GONE);
                         mGridView.setVisibility(View.GONE);
@@ -2301,7 +2290,6 @@ public class DetailActivity extends BaseActivity {
     }
 
     private String searchTitle = "";
-    private boolean hadQuickStart = false;
     private final List<Movie.Video> quickSearchData = new ArrayList<>();
     private final List<String> quickSearchWord = new ArrayList<>();
     private ExecutorService searchExecutorService = null;
@@ -2347,50 +2335,6 @@ public class DetailActivity extends BaseActivity {
         OkGo.getInstance().cancelTag("quick_search");
         quickSearchData.clear();
         searchTitle = word;
-        searchResult();
-    }
-
-    private void startQuickSearch() {
-        initCheckedSourcesForSearch();
-        if (hadQuickStart)
-            return;
-        hadQuickStart = true;
-        OkGo.getInstance().cancelTag("quick_search");
-        quickSearchWord.clear();
-        searchTitle = mVideo.name;
-        quickSearchData.clear();
-        quickSearchWord.addAll(SearchHelper.splitWords(searchTitle));
-        // 分词
-//        OkGo.<String>get("http://api.pullword.com/get.php?source=" + URLEncoder.encode(searchTitle) + "&param1=0&param2=0&json=1")
-//                .tag("fenci")
-//                .execute(new AbsCallback<String>() {
-//                    @Override
-//                    public String convertResponse(okhttp3.Response response) throws Throwable {
-//                        if (response.body() != null) {
-//                            return response.body().string();
-//                        } else {
-//                            throw new IllegalStateException("网络请求错误");
-//                        }
-//                    }
-//
-//                    @Override
-//                    public void onSuccess(Response<String> response) {
-//                        String json = response.body();
-//                        try {
-//                            for (JsonElement je : new Gson().fromJson(json, JsonArray.class)) {
-//                                quickSearchWord.add(je.getAsJsonObject().get("t").getAsString());
-//                            }
-//                        } catch (Throwable th) {
-//                            th.printStackTrace();
-//                        }
-//                        List<String> words = new ArrayList<>(new HashSet<>(quickSearchWord));
-//                        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD, words));
-//                    }
-//
-//                    @Override
-//                    public void onError(Response<String> response) {super.onError(response);}
-//                });
-
         searchResult();
     }
 
@@ -2970,7 +2914,7 @@ public class DetailActivity extends BaseActivity {
 
     /**
      * 全屏播放时隐藏状态栏和导航栏（沉浸式），退出全屏恢复。
-     * BaseActivity.hideSysBar() 在手机端是 no-op，所以这里单独实现。
+     * 基类不做沉浸式处理，全屏场景由本页自行实现。
      * 只用 SYSTEM_UI_FLAG_* 一套：targetSdk 28 下在 Android 11+ 依然有效，
      * 也避免低版本设备加载 API 30 的类时出现 VerifyError。
      */
