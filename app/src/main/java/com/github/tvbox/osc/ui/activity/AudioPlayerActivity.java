@@ -114,12 +114,19 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int PAGE_ADD_FROM_RECENT = 8;
     private static final int PAGE_BATCH_SELECT = 9;
     private static final int PAGE_PLAYLIST_BATCH = 10;
+    private static final int PAGE_SEARCH = 11;
+    private static final int PAGE_CUSTOM_PLAYLIST = 12;
+    private static final int SEARCH_SCOPE_GLOBAL = 0;
+    private static final int SEARCH_SCOPE_FAVORITE = 1;
+    private static final int SEARCH_SCOPE_PLAYLIST = 2;
     private static final String PREF_FAV_SORT = "music_fav_sort";
     private static final String PREF_FAV = "music_favorites";
     private static final String PREF_RECENT = "music_recent";
     private static final String PREF_CUSTOM_PLAYLISTS = "music_custom_playlists";
     private static final String PREF_LAST_PLAY = "music_last_play";
     private static final String PREF_LYRIC_CONFIG = "music_lyric_config";
+    private static final String PREF_SEARCH_HISTORY = "music_search_history";
+    private static final String PREF_PL_SORT = "music_playlist_sort";
     private static final String KEY_TRACKS = "tracks";
     private static final int REQUEST_PICK_SOURCE = 0x51;
 
@@ -265,7 +272,6 @@ public class AudioPlayerActivity extends BaseActivity {
     private View favoritePage;
     private MusicCoverView ivFavBigCover;
     private TextView tvFavCountLine;
-    private EditText etFavFilter;
     private LinearLayout favTrackList;
 
     private View recentPage;
@@ -304,6 +310,38 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvPlaylistBatchSelected;
     private TextView tvPlaylistBatchEmpty;
     private final List<CustomPlaylist> playlistBatchSelected = new ArrayList<>();
+
+    // 独立搜索页
+    private View searchPage;
+    private EditText etPageSearch;
+    private View searchHistoryBlock;
+    private LinearLayout historyCollapsedPanel;
+    private LinearLayout historyExpandedPanel;
+    private View historyEditButton;
+    private View historyClearButton;
+    private View historyDoneButton;
+    private View historyExpandButton;
+    private View searchResultBlock;
+    private LinearLayout searchResultList;
+    private final List<String> searchHistory = new ArrayList<>();
+    private boolean historyExpanded;
+    private boolean historyEditMode;
+    private final Handler pageSearchHandler = new Handler(Looper.getMainLooper());
+    private int pageSearchToken;
+    private int searchScope = SEARCH_SCOPE_GLOBAL;
+    private String searchPlaylistId = "";
+    private int searchOriginPage = PAGE_HOME;
+
+    // 自建歌单独立页
+    private View playlistDetailPage;
+    private MusicCoverView ivPltBigCover;
+    private TextView tvPltCountLine;
+    private TextView tvPltTitle;
+    private LinearLayout pltTrackList;
+    private String currentPlaylistId = "";
+    private int playlistOriginPage = PAGE_MINE;
+    private int addRecentOrigin = PAGE_FAVORITE;
+    private String addRecentPlaylistId = "";
 
     // 歌单面板
     private View panelScrim;
@@ -368,6 +406,8 @@ public class AudioPlayerActivity extends BaseActivity {
         initSettings();
         initMine();
         initCollectionPages();
+        initSearchPage();
+        initPlaylistDetailPage();
         updateQualityLabel();
         updateModeLabel();
         updateLyricLabels();
@@ -400,7 +440,7 @@ public class AudioPlayerActivity extends BaseActivity {
         findViewById(R.id.musicSearchBox).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                etSearch.requestFocus();
+                openSearchPage(SEARCH_SCOPE_GLOBAL, "", "");
             }
         });
         btnMusicHome = findViewById(R.id.btnMusicHome);
@@ -491,7 +531,6 @@ public class AudioPlayerActivity extends BaseActivity {
         favoritePage = findViewById(R.id.musicFavoritePage);
         ivFavBigCover = findViewById(R.id.ivFavBigCover);
         tvFavCountLine = findViewById(R.id.tvFavCountLine);
-        etFavFilter = findViewById(R.id.etFavFilter);
         favTrackList = findViewById(R.id.favTrackList);
 
         recentPage = findViewById(R.id.musicRecentPage);
@@ -519,6 +558,24 @@ public class AudioPlayerActivity extends BaseActivity {
         playlistBatchList = findViewById(R.id.playlistBatchList);
         tvPlaylistBatchSelected = findViewById(R.id.tvPlaylistBatchSelected);
         tvPlaylistBatchEmpty = findViewById(R.id.tvPlaylistBatchEmpty);
+
+        searchPage = findViewById(R.id.musicSearchPage);
+        etPageSearch = findViewById(R.id.etPageSearch);
+        searchHistoryBlock = findViewById(R.id.searchHistoryBlock);
+        historyCollapsedPanel = findViewById(R.id.historyCollapsedPanel);
+        historyExpandedPanel = findViewById(R.id.historyExpandedPanel);
+        historyEditButton = findViewById(R.id.btnHistoryEdit);
+        historyClearButton = findViewById(R.id.btnHistoryClear);
+        historyDoneButton = findViewById(R.id.btnHistoryDone);
+        historyExpandButton = findViewById(R.id.btnHistoryExpand);
+        searchResultBlock = findViewById(R.id.searchResultBlock);
+        searchResultList = findViewById(R.id.searchResultList);
+
+        playlistDetailPage = findViewById(R.id.musicPlaylistDetailPage);
+        ivPltBigCover = findViewById(R.id.ivPltBigCover);
+        tvPltCountLine = findViewById(R.id.tvPltCountLine);
+        tvPltTitle = findViewById(R.id.tvPltTitle);
+        pltTrackList = findViewById(R.id.pltTrackList);
 
         panelScrim = findViewById(R.id.panelScrim);
         panelContainer = findViewById(R.id.panelContainer);
@@ -1054,12 +1111,26 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private void hideKeyboard() {
+        hideKeyboard(etSearch);
+    }
+
+    private void hideKeyboard(View input) {
         try {
             InputMethodManager manager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-            if (manager != null && etSearch != null) {
-                manager.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
+            if (manager != null && input != null) {
+                manager.hideSoftInputFromWindow(input.getWindowToken(), 0);
             }
-            if (etSearch != null) etSearch.clearFocus();
+            if (input != null) input.clearFocus();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void showKeyboard(View input) {
+        try {
+            InputMethodManager manager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (manager != null && input != null) {
+                manager.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -1096,17 +1167,16 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private void renderSearch(String keyword, List<PlatformApi.PlatformResult> results) {
-        listContainer.removeAllViews();
+        renderSearchInto(listContainer, keyword, results);
+    }
+
+    /** 搜索结果渲染抽成公共方法：首页旧列表面板和独立搜索页共用 */
+    private void renderSearchInto(LinearLayout container, String keyword,
+                                  List<PlatformApi.PlatformResult> results) {
+        container.removeAllViews();
 
         // 本地曲目顺手也搜一遍，没网的时候不至于整页空
-        List<MusicTrack> localHits = new ArrayList<>();
-        String lower = keyword.toLowerCase(Locale.ROOT);
-        for (MusicTrack track : allTracks) {
-            if (matches(track.title, lower) || matches(track.artist, lower)
-                    || matches(track.album, lower)) {
-                localHits.add(track);
-            }
-        }
+        List<MusicTrack> localHits = filterTracks(allTracks, keyword);
 
         int total = localHits.size();
         for (PlatformApi.PlatformResult result : results) total += result.songs.size();
@@ -1118,51 +1188,67 @@ public class AudioPlayerActivity extends BaseActivity {
                 if (result.error == null) allFailed = false;
                 else if (reason.length() == 0) reason.append(result.error);
             }
-            listContainer.addView(buildEmptyHint(getString(R.string.music_search_none, keyword)));
-            listContainer.addView(buildEmptyHint(allFailed && reason.length() > 0
+            container.addView(buildEmptyHint(getString(R.string.music_search_none, keyword)));
+            container.addView(buildEmptyHint(allFailed && reason.length() > 0
                     ? getString(R.string.music_search_failed, reason.toString())
                     : getString(R.string.music_search_none_hint)));
             return;
         }
 
+        addResultCount(container, total);
+
+        if (!localHits.isEmpty()) {
+            addSearchSection(container, getString(R.string.music_search_group_local));
+            addTrackSection(container, localHits, keyword);
+        }
+        for (PlatformApi.PlatformResult result : results) {
+            if (result.songs.isEmpty()) continue;
+            addSearchSection(container, PlatformApi.displayName(result.platform)
+                    + " · " + result.songs.size());
+            addTrackSection(container, result.songs, keyword);
+        }
+    }
+
+    private void addResultCount(LinearLayout container, int total) {
         TextView count = new TextView(this);
         count.setText(getString(R.string.music_search_count, total));
         count.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
         count.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
         count.setPadding(dp(4), dp(4), 0, dp(6));
-        listContainer.addView(count);
-
-        if (!localHits.isEmpty()) {
-            addSearchSection(getString(R.string.music_search_group_local));
-            addTrackSection(localHits, keyword);
-        }
-        for (PlatformApi.PlatformResult result : results) {
-            if (result.songs.isEmpty()) continue;
-            addSearchSection(PlatformApi.displayName(result.platform)
-                    + " · " + result.songs.size());
-            addTrackSection(result.songs, keyword);
-        }
+        container.addView(count);
     }
 
-    private void addTrackSection(final List<MusicTrack> songs, String keyword) {
+    private List<MusicTrack> filterTracks(List<MusicTrack> source, String keyword) {
+        List<MusicTrack> hits = new ArrayList<>();
+        if (source == null || TextUtils.isEmpty(keyword)) return hits;
+        String lower = keyword.toLowerCase(Locale.ROOT);
+        for (MusicTrack track : source) {
+            if (matches(track.title, lower) || matches(track.artist, lower)
+                    || matches(track.album, lower)) hits.add(track);
+        }
+        return hits;
+    }
+
+    private void addTrackSection(LinearLayout container, final List<MusicTrack> songs,
+                                 String keyword) {
         for (int i = 0; i < songs.size(); i++) {
             final int index = i;
-            View row = inflateTrackRow(listContainer, songs.get(i), keyword);
+            View row = inflateTrackRow(container, songs.get(i), keyword);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     playCollection(songs, index);
                 }
             });
-            listContainer.addView(row);
+            container.addView(row);
         }
     }
 
-    private void addSearchSection(String title) {
+    private void addSearchSection(LinearLayout container, String title) {
         View header = getLayoutInflater().inflate(R.layout.item_music_section_header,
-                listContainer, false);
+                container, false);
         ((TextView) header.findViewById(R.id.tvSectionTitle)).setText(title);
-        listContainer.addView(header);
+        container.addView(header);
     }
 
     private View inflateTrackRow(LinearLayout parent, MusicTrack track, String keyword) {
@@ -1200,6 +1286,274 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private static boolean matches(String text, String lowerKeyword) {
         return text != null && text.toLowerCase(Locale.ROOT).contains(lowerKeyword);
+    }
+
+    // ------------------------------------------------------------------ 独立搜索页
+
+    private void initSearchPage() {
+        loadSearchHistory();
+        historyEditButton.setOnClickListener(v -> {
+            etPageSearch.setText("");
+            historyEditMode = true;
+            historyExpanded = true;
+            buildSearchPage();
+        });
+        historyClearButton.setOnClickListener(v -> {
+            searchHistory.clear();
+            saveSearchHistory();
+            buildSearchPage();
+            toast(getString(R.string.music_search_history_cleared));
+        });
+        historyDoneButton.setOnClickListener(v -> {
+            historyEditMode = false;
+            historyExpanded = false;
+            buildSearchPage();
+        });
+        historyExpandButton.setOnClickListener(v -> {
+            historyExpanded = !historyExpanded;
+            buildSearchPage();
+        });
+        findViewById(R.id.btnSearchCancel).setOnClickListener(v -> closeSearchPage());
+        etPageSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable e) {
+                String keyword = e == null ? "" : e.toString().trim();
+                if (TextUtils.isEmpty(keyword)) {
+                    pageSearchHandler.removeCallbacksAndMessages(null);
+                    pageSearchToken++;
+                    searchResultBlock.setVisibility(View.GONE);
+                    searchHistoryBlock.setVisibility(View.VISIBLE);
+                    return;
+                }
+                searchHistoryBlock.setVisibility(View.GONE);
+                searchResultBlock.setVisibility(View.VISIBLE);
+                schedulePageSearch(keyword);
+            }
+        });
+        etPageSearch.setOnEditorActionListener((v, actionId, event) -> {
+            commitPageSearch();
+            return true;
+        });
+    }
+
+    private void openSearchPage(int scope, String playlistId, String keyword) {
+        searchScope = scope;
+        searchPlaylistId = playlistId == null ? "" : playlistId;
+        searchOriginPage = currentPage;
+        historyExpanded = false;
+        historyEditMode = false;
+        String text = keyword == null ? "" : keyword;
+        etPageSearch.setText(text);
+        etPageSearch.setHint(searchPageHint());
+        if (!TextUtils.isEmpty(text)) etPageSearch.setSelection(text.length());
+        showPage(PAGE_SEARCH, true);
+        buildSearchPage();
+        etPageSearch.post(() -> {
+            etPageSearch.requestFocus();
+            showKeyboard(etPageSearch);
+        });
+    }
+
+    private String searchPageHint() {
+        if (searchScope == SEARCH_SCOPE_FAVORITE) {
+            return getString(R.string.music_search_placeholder_favorite);
+        }
+        if (searchScope == SEARCH_SCOPE_PLAYLIST) {
+            CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), searchPlaylistId);
+            String name = playlist == null ? getString(R.string.music_title) : playlist.name;
+            return getString(R.string.music_search_placeholder_scope, name);
+        }
+        return getString(R.string.music_search_placeholder);
+    }
+
+    private void closeSearchPage() {
+        pageSearchHandler.removeCallbacksAndMessages(null);
+        pageSearchToken++;
+        hideKeyboard(etPageSearch);
+        showPage(searchOriginPage, true);
+    }
+
+    private void commitPageSearch() {
+        String keyword = etPageSearch.getText() == null
+                ? "" : etPageSearch.getText().toString().trim();
+        if (TextUtils.isEmpty(keyword)) return;
+        addSearchHistory(keyword);
+        hideKeyboard(etPageSearch);
+        schedulePageSearch(keyword);
+    }
+
+    private void schedulePageSearch(String keyword) {
+        pageSearchHandler.removeCallbacksAndMessages(null);
+        final int token = ++pageSearchToken;
+        searchResultList.removeAllViews();
+        searchResultList.addView(buildLoadingHint());
+        searchResultBlock.setVisibility(View.VISIBLE);
+        pageSearchHandler.postDelayed(() -> {
+            if (token != pageSearchToken || currentPage != PAGE_SEARCH) return;
+            if (searchScope == SEARCH_SCOPE_GLOBAL) runGlobalPageSearch(keyword, token);
+            else runScopedPageSearch(keyword, token);
+        }, 350);
+    }
+
+    private void runGlobalPageSearch(String keyword, int token) {
+        List<String> platforms = browsePlatforms();
+        if (platforms.isEmpty()) {
+            searchResultList.removeAllViews();
+            searchResultList.addView(buildEmptyHint(getString(R.string.music_search_no_source)));
+            return;
+        }
+        PlatformApi.searchAll(platforms, keyword, new PlatformApi.AllCallback() {
+            @Override
+            public void onResult(List<PlatformApi.PlatformResult> results) {
+                if (token != pageSearchToken || currentPage != PAGE_SEARCH) return;
+                renderSearchInto(searchResultList, keyword, results);
+            }
+        });
+    }
+
+    private void runScopedPageSearch(String keyword, int token) {
+        List<MusicTrack> source;
+        if (searchScope == SEARCH_SCOPE_FAVORITE) {
+            source = favoriteTracks();
+        } else {
+            CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), searchPlaylistId);
+            source = playlist == null ? new ArrayList<>() : new ArrayList<>(playlist.tracks);
+        }
+        List<MusicTrack> hits = filterTracks(source, keyword);
+        if (token != pageSearchToken || currentPage != PAGE_SEARCH) return;
+        searchResultList.removeAllViews();
+        if (hits.isEmpty()) {
+            searchResultList.addView(buildEmptyHint(getString(R.string.music_search_none, keyword)));
+            searchResultList.addView(buildEmptyHint(getString(R.string.music_search_none_hint)));
+            return;
+        }
+        addResultCount(searchResultList, hits.size());
+        addSearchSection(searchResultList, getString(R.string.music_search_group_track));
+        addTrackSection(searchResultList, hits, keyword);
+    }
+
+    private void buildSearchPage() {
+        boolean searching = !TextUtils.isEmpty(etPageSearch.getText());
+        searchHistoryBlock.setVisibility(searching ? View.GONE : View.VISIBLE);
+        searchResultBlock.setVisibility(searching ? View.VISIBLE : View.GONE);
+        if (searching) return;
+
+        historyEditButton.setVisibility(historyEditMode ? View.GONE : View.VISIBLE);
+        historyClearButton.setVisibility(historyEditMode ? View.VISIBLE : View.GONE);
+        historyDoneButton.setVisibility(historyEditMode ? View.VISIBLE : View.GONE);
+
+        historyCollapsedPanel.removeAllViews();
+        historyExpandedPanel.removeAllViews();
+        if (searchHistory.isEmpty()) {
+            TextView empty = buildEmptyHint(getString(R.string.music_search_history_empty));
+            empty.setPadding(0, dp(16), 0, dp(16));
+            historyExpandedPanel.addView(empty);
+            historyExpandedPanel.setVisibility(View.VISIBLE);
+            historyCollapsedPanel.setVisibility(View.GONE);
+            return;
+        }
+
+        int collapsed = Math.min(4, searchHistory.size());
+        for (int i = 0; i < collapsed; i++) {
+            historyCollapsedPanel.addView(buildHistoryChip(searchHistory.get(i), false));
+        }
+        boolean showExpand = !historyEditMode && searchHistory.size() > collapsed;
+        historyExpandButton.setVisibility(showExpand ? View.VISIBLE : View.GONE);
+        if (showExpand) historyCollapsedPanel.addView(historyExpandButton);
+        historyCollapsedPanel.setVisibility(historyExpanded ? View.GONE : View.VISIBLE);
+
+        LinearLayout row = null;
+        for (int i = 0; i < searchHistory.size(); i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                historyExpandedPanel.addView(row);
+            }
+            row.addView(buildHistoryChip(searchHistory.get(i), historyEditMode));
+        }
+        historyExpandedPanel.setVisibility(historyExpanded ? View.VISIBLE : View.GONE);
+    }
+
+    private TextView buildHistoryChip(final String word, boolean editMode) {
+        TextView chip = new TextView(this);
+        chip.setText(word);
+        chip.setBackgroundResource(R.drawable.bg_chip);
+        chip.setTextColor(ContextCompat.getColor(this, R.color.ui_text_primary));
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setSingleLine(true);
+        chip.setEllipsize(TextUtils.TruncateAt.END);
+        chip.setMaxWidth(dp(260));
+        int pad = dp(14);
+        chip.setPadding(pad, 0, editMode ? dp(8) : pad, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        lp.setMargins(0, 0, dp(10), dp(10));
+        chip.setLayoutParams(lp);
+        if (editMode) {
+            chip.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_music_chip_delete, 0);
+            chip.setCompoundDrawablePadding(dp(6));
+            chip.setOnClickListener(v -> removeSearchHistory(word));
+        } else {
+            chip.setOnClickListener(v -> {
+                etPageSearch.setText(word);
+                commitPageSearch();
+            });
+        }
+        return chip;
+    }
+
+    private void removeSearchHistory(String word) {
+        Iterator<String> iterator = searchHistory.iterator();
+        while (iterator.hasNext()) {
+            if (word.equals(iterator.next())) iterator.remove();
+        }
+        saveSearchHistory();
+        buildSearchPage();
+    }
+
+    private void loadSearchHistory() {
+        searchHistory.clear();
+        try {
+            String raw = getSharedPreferences(PREF_SEARCH_HISTORY, MODE_PRIVATE)
+                    .getString("words", "");
+            if (TextUtils.isEmpty(raw)) return;
+            JSONArray array = new JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                String word = array.optString(i).trim();
+                if (!TextUtils.isEmpty(word)) searchHistory.add(word);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void saveSearchHistory() {
+        try {
+            JSONArray array = new JSONArray();
+            for (String word : searchHistory) array.put(word);
+            getSharedPreferences(PREF_SEARCH_HISTORY, MODE_PRIVATE)
+                    .edit().putString("words", array.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void addSearchHistory(String word) {
+        String value = word.trim();
+        if (TextUtils.isEmpty(value)) return;
+        Iterator<String> iterator = searchHistory.iterator();
+        while (iterator.hasNext()) {
+            if (value.equalsIgnoreCase(iterator.next())) iterator.remove();
+        }
+        searchHistory.add(0, value);
+        if (searchHistory.size() > 20) {
+            List<String> trimmed = new ArrayList<>(searchHistory.subList(0, 20));
+            searchHistory.clear();
+            searchHistory.addAll(trimmed);
+        }
+        saveSearchHistory();
     }
 
     private void playCollection(List<MusicTrack> tracks, int index) {
@@ -1298,8 +1652,7 @@ public class AudioPlayerActivity extends BaseActivity {
         btnPlayerSearch.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showPage(PAGE_HOME, true);
-                etSearch.requestFocus();
+                openSearchPage(SEARCH_SCOPE_GLOBAL, "", "");
             }
         });
         btnFav.setOnClickListener(new View.OnClickListener() {
@@ -1789,11 +2142,12 @@ public class AudioPlayerActivity extends BaseActivity {
         minePlaylistContainer.getChildAt(minePlaylistContainer.getChildCount() - 1)
                 .setOnClickListener(v -> showCreatePlaylistSheet(null));
         for (CustomPlaylist playlist : playlists) {
-            addMinePlaylistRow(playlist.name, playlist.tracks, playlist.name);
+            addMinePlaylistRow(playlist.name, playlist.tracks, playlist.name, playlist.id);
         }
     }
 
-    private void addMinePlaylistRow(String name, final List<MusicTrack> tracks, String coverLabel) {
+    private void addMinePlaylistRow(String name, final List<MusicTrack> tracks,
+                                    String coverLabel, final String playlistId) {
         View row = getLayoutInflater().inflate(R.layout.item_music_playlist_row,
                 minePlaylistContainer, false);
         ((TextView) row.findViewById(R.id.tvPlaylistName)).setText(name);
@@ -1805,7 +2159,7 @@ public class AudioPlayerActivity extends BaseActivity {
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openStoredList(name, tracks);
+                openCustomPlaylistPage(playlistId);
             }
         });
         minePlaylistContainer.addView(row);
@@ -1820,6 +2174,148 @@ public class AudioPlayerActivity extends BaseActivity {
         showPage(PAGE_HOME, false);
         showListPanel(title);
         renderTrackList(new ArrayList<>(tracks));
+    }
+
+    // ------------------------------------------------------------------ 自建歌单独立页
+
+    private void initPlaylistDetailPage() {
+        findViewById(R.id.btnPltBack).setOnClickListener(v -> showPage(playlistOriginPage, true));
+        findViewById(R.id.btnPltShare).setOnClickListener(v ->
+                toast(getString(R.string.mine_toast_soon)));
+        findViewById(R.id.btnPltSearch).setOnClickListener(v ->
+                openSearchPage(SEARCH_SCOPE_PLAYLIST, currentPlaylistId, ""));
+        findViewById(R.id.btnPltMenu).setOnClickListener(v -> showPlaylistMenuSheet());
+        findViewById(R.id.btnPltPlay).setOnClickListener(v -> {
+            List<MusicTrack> tracks = playlistTracks(currentPlaylistId);
+            if (tracks.isEmpty()) toast(getString(R.string.music_playlist_empty));
+            else playCollection(tracks, 0);
+        });
+        findViewById(R.id.btnPltBatch).setOnClickListener(v -> {
+            CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), currentPlaylistId);
+            if (playlist == null) return;
+            openBatchPage(PAGE_CUSTOM_PLAYLIST, playlistTracks(currentPlaylistId),
+                    playlist.name, currentPlaylistId);
+        });
+    }
+
+    private void openCustomPlaylistPage(String id) {
+        CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), id);
+        if (playlist == null) {
+            toast(getString(R.string.music_playlist_empty));
+            return;
+        }
+        currentPlaylistId = id;
+        playlistOriginPage = currentPage == PAGE_CUSTOM_PLAYLIST ? PAGE_MINE : currentPage;
+        showPage(PAGE_CUSTOM_PLAYLIST, true);
+        buildPlaylistDetailPage();
+    }
+
+    private List<MusicTrack> playlistTracks(String id) {
+        CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), id);
+        List<MusicTrack> tracks = playlist == null
+                ? new ArrayList<>() : new ArrayList<>(playlist.tracks);
+        boolean byName = getSharedPreferences(PREF_PL_SORT, MODE_PRIVATE).getInt(id, 0) == 1;
+        if (byName) Collections.sort(tracks, (a, b) -> a.title.compareTo(b.title));
+        return tracks;
+    }
+
+    private void buildPlaylistDetailPage() {
+        CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), currentPlaylistId);
+        if (playlist == null) return;
+        tvPltTitle.setText(playlist.name);
+        tvPltCountLine.setText(getString(R.string.music_playlist_track_count, playlist.tracks.size()));
+        ivPltBigCover.setLabel(playlist.name);
+        ivPltBigCover.setCornerRadiusDp(20);
+        if (TextUtils.isEmpty(playlist.cover)) ivPltBigCover.setCover(null);
+        else ivPltBigCover.setCoverUrl(playlist.cover);
+
+        List<MusicTrack> tracks = playlistTracks(currentPlaylistId);
+        pltTrackList.removeAllViews();
+        if (tracks.isEmpty()) {
+            pltTrackList.addView(buildEmptyHint(getString(R.string.music_playlist_empty)));
+            return;
+        }
+        for (int i = 0; i < tracks.size(); i++) {
+            pltTrackList.addView(inflateCollectionRow(pltTrackList, tracks.get(i), i,
+                    tracks, PAGE_CUSTOM_PLAYLIST, currentPlaylistId));
+        }
+    }
+
+    private void showPlaylistMenuSheet() {
+        final Dialog dialog = showBottomSheet(R.layout.music_playlist_menu_sheet);
+        CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), currentPlaylistId);
+        if (playlist == null) {
+            dialog.dismiss();
+            return;
+        }
+        ((TextView) dialog.findViewById(R.id.tvPltMenuTitle)).setText(playlist.name);
+        final TextView sort = dialog.findViewById(R.id.btnPltMenuSort);
+        final boolean byName = getSharedPreferences(PREF_PL_SORT, MODE_PRIVATE)
+                .getInt(currentPlaylistId, 0) == 1;
+        sort.setText(byName ? R.string.music_menu_sort_default : R.string.music_menu_sort_name);
+        dialog.findViewById(R.id.pltMenuScrim).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.btnPltMenuClose).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.btnPltMenuAddRecent).setOnClickListener(v -> {
+            dialog.dismiss();
+            openAddFromRecentPage(PAGE_CUSTOM_PLAYLIST, currentPlaylistId);
+        });
+        sort.setOnClickListener(v -> {
+            getSharedPreferences(PREF_PL_SORT, MODE_PRIVATE).edit()
+                    .putInt(currentPlaylistId, byName ? 0 : 1).apply();
+            dialog.dismiss();
+            buildPlaylistDetailPage();
+        });
+        dialog.findViewById(R.id.btnPltMenuRename).setOnClickListener(v -> {
+            dialog.dismiss();
+            showRenamePlaylistDialog();
+        });
+        dialog.findViewById(R.id.btnPltMenuDelete).setOnClickListener(v -> {
+            dialog.dismiss();
+            showDeletePlaylistDialog();
+        });
+    }
+
+    private void showRenamePlaylistDialog() {
+        CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), currentPlaylistId);
+        if (playlist == null) return;
+        final EditText input = new EditText(this);
+        input.setHint(R.string.music_playlist_rename_hint);
+        input.setText(playlist.name);
+        input.setPadding(dp(20), dp(12), dp(20), dp(12));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.music_playlist_rename)
+                .setView(input)
+                .setPositiveButton(R.string.music_confirm, (dialog, which) -> {
+                    String name = input.getText() == null ? "" : input.getText().toString().trim();
+                    if (TextUtils.isEmpty(name)) return;
+                    List<CustomPlaylist> all = loadCustomPlaylists();
+                    CustomPlaylist target = findCustomPlaylist(all, currentPlaylistId);
+                    if (target == null) return;
+                    target.name = name;
+                    saveCustomPlaylists(all);
+                    buildMinePage();
+                    buildPlaylistDetailPage();
+                })
+                .setNegativeButton(R.string.music_cancel, null)
+                .show();
+    }
+
+    private void showDeletePlaylistDialog() {
+        CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), currentPlaylistId);
+        if (playlist == null) return;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.music_playlist_delete)
+                .setMessage(getString(R.string.music_playlist_delete_confirm, playlist.name))
+                .setPositiveButton(R.string.music_confirm, (dialog, which) -> {
+                    List<CustomPlaylist> all = loadCustomPlaylists();
+                    CustomPlaylist target = findCustomPlaylist(all, currentPlaylistId);
+                    if (target != null) all.remove(target);
+                    saveCustomPlaylists(all);
+                    buildMinePage();
+                    showPage(PAGE_MINE, true);
+                })
+                .setNegativeButton(R.string.music_cancel, null)
+                .show();
     }
 
     // ------------------------------------------------------------------ 收藏 / 最近
@@ -2007,17 +2503,8 @@ public class AudioPlayerActivity extends BaseActivity {
                 playCollection(favoriteTracks(), 0));
         findViewById(R.id.btnFavShare).setOnClickListener(v ->
                 toast(getString(R.string.mine_toast_soon)));
-        findViewById(R.id.btnFavSearch).setOnClickListener(v -> {
-            int next = etFavFilter.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE;
-            etFavFilter.setVisibility(next);
-            if (next == View.GONE) etFavFilter.setText("");
-            else etFavFilter.requestFocus();
-        });
-        etFavFilter.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(Editable e) { buildFavoritePage(); }
-        });
+        findViewById(R.id.btnFavSearch).setOnClickListener(v ->
+                openSearchPage(SEARCH_SCOPE_FAVORITE, "", ""));
         findViewById(R.id.btnFavBatch).setOnClickListener(v ->
                 openBatchPage(PAGE_FAVORITE, favoriteTracks(),
                         getString(R.string.music_fav_title), ""));
@@ -2092,8 +2579,6 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void buildFavoritePage() {
         List<MusicTrack> all = favoriteTracks();
-        String filter = etFavFilter.getText() == null ? "" : etFavFilter.getText().toString().trim();
-        String lower = filter.toLowerCase(Locale.ROOT);
 
         ivFavBigCover.setLabel(all.isEmpty() ? "♥" : all.get(0).title);
         ivFavBigCover.setCornerRadiusDp(20);
@@ -2105,11 +2590,9 @@ public class AudioPlayerActivity extends BaseActivity {
         tvFavCountLine.setText(getString(R.string.music_fav_count_line, all.size()));
 
         favTrackList.removeAllViews();
-        for (MusicTrack track : all) {
-            if (!TextUtils.isEmpty(filter) && !matches(track.title, lower)
-                    && !matches(track.artist, lower)) continue;
-            favTrackList.addView(inflateCollectionRow(favTrackList, track,
-                    all.indexOf(track), all, PAGE_FAVORITE));
+        for (int i = 0; i < all.size(); i++) {
+            favTrackList.addView(inflateCollectionRow(favTrackList, all.get(i),
+                    i, all, PAGE_FAVORITE));
         }
     }
 
@@ -2141,9 +2624,15 @@ public class AudioPlayerActivity extends BaseActivity {
         }
     }
 
-    /** 三个页面共用的歌曲行 */
+    /** 喜欢 / 最近 / 本地 / 自建歌单共用的歌曲行 */
     private View inflateCollectionRow(LinearLayout parent, final MusicTrack track,
                                       final int index, final List<MusicTrack> source, final int page) {
+        return inflateCollectionRow(parent, track, index, source, page, "");
+    }
+
+    private View inflateCollectionRow(LinearLayout parent, final MusicTrack track,
+                                      final int index, final List<MusicTrack> source, final int page,
+                                      final String playlistId) {
         View row = getLayoutInflater().inflate(R.layout.item_music_collection_track, parent, false);
         MusicCoverView cover = row.findViewById(R.id.ivCollectionCover);
         cover.setLabel(track.title);
@@ -2155,7 +2644,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
         row.setOnClickListener(v -> playCollection(source, index));
         row.findViewById(R.id.btnCollectionMore).setOnClickListener(v ->
-                showTrackActionSheet(track, page, ""));
+                showTrackActionSheet(track, page, playlistId));
         return row;
     }
 
@@ -2192,6 +2681,12 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private void openAddFromRecentPage() {
+        openAddFromRecentPage(PAGE_FAVORITE, "");
+    }
+
+    private void openAddFromRecentPage(int origin, String playlistId) {
+        addRecentOrigin = origin;
+        addRecentPlaylistId = playlistId == null ? "" : playlistId;
         addRecentSelected.clear();
         etAddRecentFilter.setText("");
         showPage(PAGE_ADD_FROM_RECENT, true);
@@ -2252,10 +2747,15 @@ public class AudioPlayerActivity extends BaseActivity {
             toast(getString(R.string.music_pick_song_first));
             return;
         }
-        addTracksToFavorites(new ArrayList<>(addRecentSelected));
+        List<MusicTrack> picked = new ArrayList<>(addRecentSelected);
+        if (addRecentOrigin == PAGE_CUSTOM_PLAYLIST && !TextUtils.isEmpty(addRecentPlaylistId)) {
+            addTracksToCustomPlaylist(addRecentPlaylistId, picked);
+        } else {
+            addTracksToFavorites(picked);
+        }
         addRecentSelected.clear();
-        showPage(PAGE_FAVORITE, true);
-        buildFavoritePage();
+        showPage(addRecentOrigin, true);
+        refreshCollectionPage(addRecentOrigin);
     }
 
     /** 批量管理改成独立页：来源可以是喜欢 / 最近 / 自建歌单 */
@@ -2400,9 +2900,8 @@ public class AudioPlayerActivity extends BaseActivity {
         artist.setText(getString(R.string.music_artist_prefix) + track.artist);
         artist.setOnClickListener(v -> {
             dialog.dismiss();
-            showPage(PAGE_HOME, true);
-            showListPanel(getString(R.string.music_search_title, track.artist));
-            scheduleSearch(track.artist);
+            openSearchPage(SEARCH_SCOPE_GLOBAL, "", track.artist);
+            commitPageSearch();
         });
     }
 
@@ -2447,6 +2946,7 @@ public class AudioPlayerActivity extends BaseActivity {
         if (origin == PAGE_FAVORITE) buildFavoritePage();
         else if (origin == PAGE_RECENT) buildRecentPage();
         else if (origin == PAGE_LOCAL) buildLocalPage();
+        else if (origin == PAGE_CUSTOM_PLAYLIST) buildPlaylistDetailPage();
         else if (currentPage == PAGE_FAVORITE) buildFavoritePage();
         else if (currentPage == PAGE_RECENT) buildRecentPage();
     }
@@ -2544,6 +3044,9 @@ public class AudioPlayerActivity extends BaseActivity {
         }
         saveCustomPlaylists(all);
         buildMinePage();
+        if (currentPage == PAGE_CUSTOM_PLAYLIST && currentPlaylistId.equals(id)) {
+            buildPlaylistDetailPage();
+        }
         toast(getString(R.string.music_playlist_added, playlist.name));
     }
 
@@ -3014,7 +3517,9 @@ public class AudioPlayerActivity extends BaseActivity {
                 : page == PAGE_LOCAL ? localPage
                 : page == PAGE_ADD_FROM_RECENT ? addFromRecentPage
                 : page == PAGE_BATCH_SELECT ? batchPage
-                : page == PAGE_PLAYLIST_BATCH ? playlistBatchPage : lyricPage;
+                : page == PAGE_PLAYLIST_BATCH ? playlistBatchPage
+                : page == PAGE_SEARCH ? searchPage
+                : page == PAGE_CUSTOM_PLAYLIST ? playlistDetailPage : lyricPage;
         if (target == null) return;
         boolean changed = currentPage != page;
         currentPage = page;
@@ -3030,6 +3535,8 @@ public class AudioPlayerActivity extends BaseActivity {
         setPageVisible(addFromRecentPage, page == PAGE_ADD_FROM_RECENT);
         setPageVisible(batchPage, page == PAGE_BATCH_SELECT);
         setPageVisible(playlistBatchPage, page == PAGE_PLAYLIST_BATCH);
+        setPageVisible(searchPage, page == PAGE_SEARCH);
+        setPageVisible(playlistDetailPage, page == PAGE_CUSTOM_PLAYLIST);
         // 播放页、歌词页和新增的独立页都是整屏页，把底栏收起来
         if (bottomBar != null) {
             bottomBar.setVisibility(page == PAGE_NOW_PLAYING || page == PAGE_LYRIC
@@ -3477,8 +3984,17 @@ public class AudioPlayerActivity extends BaseActivity {
             showPage(PAGE_NOW_PLAYING, true);
             return;
         }
+        if (currentPage == PAGE_SEARCH) {
+            closeSearchPage();
+            return;
+        }
+        if (currentPage == PAGE_CUSTOM_PLAYLIST) {
+            showPage(playlistOriginPage, true);
+            return;
+        }
         if (currentPage == PAGE_ADD_FROM_RECENT) {
-            showPage(PAGE_FAVORITE, true);
+            showPage(addRecentOrigin, true);
+            refreshCollectionPage(addRecentOrigin);
             return;
         }
         if (currentPage == PAGE_BATCH_SELECT) {

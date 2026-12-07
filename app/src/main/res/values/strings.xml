@@ -306,4 +306,17 @@
     <string name="music_source_builtin_tag">内置</string>
     <string name="music_source_remote_tag">远程</string>
     <string name="music_source_local_tag">本地</string>
+    <!-- 独立搜索页 / 自建歌单页 -->
+    <string name="music_search_placeholder">茶汤 郁可唯</string>
+    <string name="music_search_placeholder_favorite">在喜欢中搜索</string>
+    <string name="music_search_placeholder_scope">在「%1$s」中搜索</string>
+    <string name="music_search_history">历史记录</string>
+    <string name="music_search_history_empty">暂无搜索历史</string>
+    <string name="music_search_history_clear">全部删除</string>
+    <string name="music_search_history_done">完成</string>
+    <string name="music_search_history_cleared">搜索历史已清空</string>
+    <string name="music_playlist_rename">重命名歌单</string>
+    <string name="music_playlist_rename_hint">给歌单起个名字</string>
+    <string name="music_playlist_delete">删除歌单</string>
+    <string name="music_playlist_delete_confirm">确定删除「%1$s」吗？</string>
 </resources>

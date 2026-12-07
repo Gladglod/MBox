@@ -142,7 +142,7 @@
                     android:focusable="true"
                     android:padding="7dp"
                     android:src="@drawable/ic_music_search"
-                    android:tint="@color/music_search_icon" />
+                    android:tint="@android:color/black" />
 
                 <ImageView
                     android:id="@+id/btnFavBatch"
@@ -156,22 +156,6 @@
                 android:src="@drawable/ic_music_batch"
                 android:tint="@color/ui_text_tertiary" />
             </LinearLayout>
-
-            <EditText
-                android:id="@+id/etFavFilter"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/vs_100"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_music_search"
-                android:hint="@string/music_search_hint_full"
-                android:importantForAutofill="no"
-                android:paddingStart="12dp"
-                android:paddingLeft="12dp"
-                android:singleLine="true"
-                android:textColor="@color/ui_text_primary"
-                android:textColorHint="@color/ui_text_hint"
-                android:textSize="@dimen/ts_16"
-                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/favBatchBar"
