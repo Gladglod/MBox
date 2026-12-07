@@ -142,14 +142,17 @@
                 android:paddingBottom="@dimen/music_page_bottom_pad">
 
                 <HorizontalScrollView
+                    android:id="@+id/recommendScroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:clipToPadding="false"
+                    android:overScrollMode="never"
                     android:paddingStart="16dp"
                     android:paddingLeft="16dp"
                     android:paddingEnd="4dp"
                     android:paddingRight="4dp"
+                    android:saveEnabled="false"
                     android:scrollbars="none">
 
                     <LinearLayout
@@ -167,14 +170,17 @@
                     android:orientation="vertical" />
 
                 <HorizontalScrollView
+                    android:id="@+id/singleScroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:clipToPadding="false"
+                    android:overScrollMode="never"
                     android:paddingStart="16dp"
                     android:paddingLeft="16dp"
                     android:paddingEnd="4dp"
                     android:paddingRight="4dp"
+                    android:saveEnabled="false"
                     android:scrollbars="none">
 
                     <LinearLayout
@@ -192,13 +198,16 @@
                     android:orientation="vertical" />
 
                 <HorizontalScrollView
+                    android:id="@+id/playlistScroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:clipToPadding="false"
+                    android:overScrollMode="never"
                     android:paddingStart="16dp"
                     android:paddingLeft="16dp"
                     android:paddingEnd="4dp"
                     android:paddingRight="4dp"
+                    android:saveEnabled="false"
                     android:scrollbars="none">
 
                     <LinearLayout

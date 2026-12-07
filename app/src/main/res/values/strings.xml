@@ -135,6 +135,10 @@
     <string name="music_lyric_config_title">歌词设置</string>
     <string name="music_lyric_font">字体</string>
     <string name="music_lyric_blur">歌词模糊</string>
+    <string name="music_lyric_word">逐字歌词</string>
+    <string name="music_lyric_word_hint_real">当前歌曲有平台逐字数据</string>
+    <string name="music_lyric_word_hint_guess">没有逐字数据，按字数估算时间</string>
+    <string name="music_lyric_word_hint_off">已关闭，只按行高亮</string>
     <string name="music_sheet_outside_hint">点击面板外关闭</string>
     <string name="music_lyric_toggle">显示歌词</string>
     <string name="music_lyric_size">歌词字号</string>
@@ -227,6 +231,14 @@
     <string name="music_refreshed">已换一批</string>
     <string name="music_playlist_track_count">%1$d 首</string>
     <string name="music_playlist_empty">这个歌单还没有歌曲</string>
+    <string name="music_playlist_all">全部歌单</string>
+    <string name="music_playlist_all_count">共 %1$d 个歌单，来自 %2$d 个平台</string>
+    <string name="music_playlist_all_loading">正在从各平台拉取歌单…</string>
+    <string name="music_playlist_all_empty">暂时没有拉到歌单，返回再进一次试试</string>
+    <string name="music_playlist_search_hint">搜索本页歌单</string>
+    <string name="music_playlist_search_none">没有匹配「%1$s」的歌单</string>
+    <string name="music_clear">清除</string>
+    <string name="audio_fallback_source">本平台播不了，已切到「%1$s」播放</string>
 
     <!-- 搜索 -->
     <string name="music_search_hint_full">搜索歌曲、歌手或歌单</string>
@@ -236,6 +248,8 @@
     <string name="music_search_group_track">单曲</string>
     <string name="music_search_group_playlist">歌单</string>
     <string name="music_search_group_library">风格</string>
+    <string name="music_search_group_collapse">折叠来源</string>
+    <string name="music_play_all_short">播放全部</string>
 
     <!-- 乐库分组 -->
     <string name="music_lib_pop">流行</string>

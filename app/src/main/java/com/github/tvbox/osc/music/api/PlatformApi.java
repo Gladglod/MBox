@@ -17,6 +17,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -68,6 +69,27 @@ public final class PlatformApi {
         void onError(String message);
     }
 
+    /** 歌词结果：lrc 一定有，yrc 只有平台提供逐字歌词时才有 */
+    public static class LyricResult {
+        public final String lrc;
+        public final String yrc;
+
+        LyricResult(String lrc, String yrc) {
+            this.lrc = lrc == null ? "" : lrc;
+            this.yrc = yrc == null ? "" : yrc;
+        }
+
+        public boolean hasWords() {
+            return !yrc.isEmpty();
+        }
+    }
+
+    public interface LyricRichCallback {
+        void onResult(LyricResult result);
+
+        void onError(String message);
+    }
+
     public static final String KG = "kg";
     public static final String KW = "kw";
     public static final String TX = "tx";
@@ -81,6 +103,9 @@ public final class PlatformApi {
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) "
                     + "Chrome/120.0.0.0 Mobile Safari/537.36";
     private static final int PAGE_SIZE = 30;
+    /** 搜索每页取 100 条，并继续翻页，不再只返回 30 条 */
+    private static final int SEARCH_PAGE_SIZE = 100;
+    private static final int SEARCH_MAX_PAGES = 5;
 
     private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
@@ -99,11 +124,11 @@ public final class PlatformApi {
     }
 
     public static String displayName(String platform) {
-        if (KG.equals(platform)) return "酷狗音乐";
-        if (KW.equals(platform)) return "酷我音乐";
-        if (TX.equals(platform)) return "QQ 音乐";
-        if (WY.equals(platform)) return "网易云音乐";
-        if (MG.equals(platform)) return "咪咕音乐";
+        if (KG.equals(platform)) return "狗音乐";
+        if (KW.equals(platform)) return "我音乐";
+        if (TX.equals(platform)) return "Q音乐";
+        if (WY.equals(platform)) return "网音乐";
+        if (MG.equals(platform)) return "咪音乐";
         return platform;
     }
 
@@ -167,7 +192,7 @@ public final class PlatformApi {
         final String word = keyword.trim();
         if (KG.equals(platform)) {
             get("http://mobilecdn.kugou.com/api/v3/search/song?format=json&showtype=1&page="
-                            + Math.max(1, page) + "&pagesize=" + PAGE_SIZE + "&keyword=" + encode(word),
+                            + Math.max(1, page) + "&pagesize=" + SEARCH_PAGE_SIZE + "&keyword=" + encode(word),
                     null, new Parser() {
                         @Override
                         public List<MusicTrack> parse(String text) throws Exception {
@@ -176,7 +201,7 @@ public final class PlatformApi {
                     }, callback);
         } else if (KW.equals(platform)) {
             get("http://search.kuwo.cn/r.s?ft=music&itemset=web_2013&client=kt&rformat=json&encoding=utf8"
-                            + "&pn=" + Math.max(0, page - 1) + "&rn=" + PAGE_SIZE + "&all=" + encode(word),
+                            + "&pn=" + Math.max(0, page - 1) + "&rn=" + SEARCH_PAGE_SIZE + "&all=" + encode(word),
                     null, new Parser() {
                         @Override
                         public List<MusicTrack> parse(String text) throws Exception {
@@ -186,7 +211,7 @@ public final class PlatformApi {
                     }, callback);
         } else if (TX.equals(platform)) {
             get("https://c.y.qq.com/soso/fcgi-bin/search_for_qq_cp?format=json&platform=yqq.json"
-                            + "&needNewCode=0&p=" + Math.max(1, page) + "&n=" + PAGE_SIZE + "&w=" + encode(word),
+                            + "&needNewCode=0&p=" + Math.max(1, page) + "&n=" + SEARCH_PAGE_SIZE + "&w=" + encode(word),
                     "https://y.qq.com/", new Parser() {
                         @Override
                         public List<MusicTrack> parse(String text) throws Exception {
@@ -196,8 +221,8 @@ public final class PlatformApi {
                         }
                     }, callback);
         } else if (WY.equals(platform)) {
-            get("https://music.163.com/api/search/get?s=" + encode(word) + "&type=1&limit=" + PAGE_SIZE
-                            + "&offset=" + Math.max(0, page - 1) * PAGE_SIZE,
+            get("https://music.163.com/api/search/get?s=" + encode(word) + "&type=1&limit=" + SEARCH_PAGE_SIZE
+                            + "&offset=" + Math.max(0, page - 1) * SEARCH_PAGE_SIZE,
                     "https://music.163.com/", new Parser() {
                         @Override
                         public List<MusicTrack> parse(String text) throws Exception {
@@ -222,7 +247,7 @@ public final class PlatformApi {
                             + "&searchSwitch=%7B%22song%22%3A1%2C%22album%22%3A0%2C%22singer%22%3A0"
                             + "%2C%22tagSong%22%3A1%2C%22mvSong%22%3A0%2C%22bestShow%22%3A1"
                             + "%2C%22songlist%22%3A0%2C%22lyricSong%22%3A0%7D"
-                            + "&pageSize=" + PAGE_SIZE + "&text=" + encode(word)
+                            + "&pageSize=" + SEARCH_PAGE_SIZE + "&text=" + encode(word)
                             + "&pageNo=" + Math.max(1, page) + "&sort=0&sid=USS",
                     null, headers, new Parser() {
                         @Override
@@ -238,7 +263,7 @@ public final class PlatformApi {
         }
     }
 
-    /** 并发搜所有平台，全部回来（或失败）后一次性回调 */
+    /** 并发搜所有平台；每个平台内部继续翻页，直到取完或到安全上限 */
     public static void searchAll(final List<String> platforms, String keyword, final AllCallback callback) {
         if (platforms == null || platforms.isEmpty()) {
             if (callback != null) callback.onResult(new ArrayList<PlatformResult>());
@@ -249,7 +274,7 @@ public final class PlatformApi {
         for (int i = 0; i < platforms.size(); i++) {
             final int index = i;
             final String platform = platforms.get(i);
-            search(platform, keyword, 1, new SongCallback() {
+            searchPaged(platform, keyword, 1, new ArrayList<MusicTrack>(), new SongCallback() {
                 @Override
                 public void onResult(List<MusicTrack> songs) {
                     slots[index] = new PlatformResult(platform, songs, null);
@@ -279,6 +304,41 @@ public final class PlatformApi {
         }
     }
 
+    private static void searchPaged(final String platform, final String keyword, final int page,
+                                    final List<MusicTrack> acc, final SongCallback callback) {
+        search(platform, keyword, page, new SongCallback() {
+            @Override
+            public void onResult(List<MusicTrack> songs) {
+                if (songs != null) {
+                    for (MusicTrack track : songs) {
+                        if (!containsTrack(acc, track)) acc.add(track);
+                    }
+                }
+                if (songs != null && songs.size() >= SEARCH_PAGE_SIZE && page < SEARCH_MAX_PAGES) {
+                    searchPaged(platform, keyword, page + 1, acc, callback);
+                } else {
+                    callback.onResult(acc);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (acc.isEmpty()) callback.onError(message);
+                else callback.onResult(acc);
+            }
+        });
+    }
+
+    private static boolean containsTrack(List<MusicTrack> list, MusicTrack track) {
+        if (track == null) return true;
+        for (MusicTrack item : list) {
+            if (item != null && track.source.equals(item.source) && track.id.equals(item.id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ 歌词
 
     /** LRC 原文解析器 */
@@ -288,10 +348,30 @@ public final class PlatformApi {
 
     /**
      * 拿 LRC 原文。和 LX Music 一样：歌词是播放器调平台接口取的，
-     * 音源脚本只管播放地址。酷狗返回加密 KRC，暂时不支持。
+     * 音源脚本只管播放地址。
      */
     public static void lyric(String platform, final String songId, final LyricCallback callback) {
-        if (TextUtils.isEmpty(platform) || TextUtils.isEmpty(songId) || callback == null) return;
+        lyric(platform, songId, "", "", callback);
+    }
+
+    /**
+     * 带歌名/歌手的版本：酷狗和咪咕的歌词接口不吃 songId，只能靠歌名搜。
+     */
+    public static void lyric(String platform, final String songId, String title, String artist,
+                             final LyricCallback callback) {
+        if (TextUtils.isEmpty(platform) || callback == null) return;
+        if (KG.equals(platform)) {
+            if (TextUtils.isEmpty(title)) {
+                MAIN.post(() -> callback.onError("没有找到歌词"));
+                return;
+            }
+            kgLyricByKeyword(title, artist, callback);
+            return;
+        }
+        if (TextUtils.isEmpty(songId)) {
+            MAIN.post(() -> callback.onError("没有找到歌词"));
+            return;
+        }
         if (WY.equals(platform)) {
             getLyric("https://music.163.com/api/song/lyric?id=" + encode(songId) + "&lv=1&kv=1&tv=-1",
                     "https://music.163.com/", text -> {
@@ -342,6 +422,10 @@ public final class PlatformApi {
                         }
                         return lrc.toString();
                     }, callback);
+        } else if (MG.equals(platform)) {
+            // 咪咕没有按 id 查歌词的公开接口，歌词 URL 只挂在搜索结果里，
+            // 所以拿歌名搜一次，再从结果里按 id 找回这一条。
+            mgLyricById(title, artist, songId, callback);
         } else {
             MAIN.post(() -> {
                 if (callback != null) callback.onError("该平台暂不支持歌词");
@@ -349,10 +433,348 @@ public final class PlatformApi {
         }
     }
 
+    /**
+     * 咪咕：按歌名搜一次（songId 就是搜索结果的 id），
+     * 优先取 id 对上的那条，对不上就取同名同歌手的，再下载 lrcUrl 纯文本。
+     */
+    private static void mgLyricById(String title, String artist, final String songId,
+                                    final LyricCallback callback) {
+        String keyword = TextUtils.isEmpty(artist) ? title : title + " " + artist;
+        if (TextUtils.isEmpty(keyword)) {
+            MAIN.post(() -> {
+                if (callback != null) callback.onError("没有找到歌词");
+            });
+            return;
+        }
+        mgSearchRaw(keyword, 10, new TextParser() {
+            @Override
+            public String parse(String text) {
+                return text;
+            }
+        }, new LyricCallback() {
+            @Override
+            public void onResult(String text) {
+                String byIdUrl = "";
+                String byNameUrl = "";
+                try {
+                    JSONObject body = new JSONObject(text);
+                    JSONObject result = body.optJSONObject("songResultData");
+                    JSONArray array = result == null ? null : result.optJSONArray("resultList");
+                    if (array != null) {
+                        // resultList 里可能又套一层数组（搜索结果按分组返回），要摊平
+                        List<JSONObject> items = new ArrayList<>();
+                        for (int i = 0; i < array.length(); i++) {
+                            Object value = array.opt(i);
+                            if (value instanceof JSONArray) {
+                                JSONArray group = (JSONArray) value;
+                                for (int j = 0; j < group.length(); j++) {
+                                    JSONObject item = group.optJSONObject(j);
+                                    if (item != null) items.add(item);
+                                }
+                            } else if (value instanceof JSONObject) {
+                                items.add((JSONObject) value);
+                            }
+                        }
+                        for (JSONObject item : items) {
+                            String url = item.optString("lrcUrl");
+                            if (TextUtils.isEmpty(url)) url = item.optString("lyricUrl");
+                            if (TextUtils.isEmpty(url)) continue;
+                            if (!TextUtils.isEmpty(songId) && (songId.equals(item.optString("id"))
+                                    || songId.equals(item.optString("songId")))) {
+                                byIdUrl = url;
+                                break;
+                            }
+                            if (TextUtils.isEmpty(byNameUrl)
+                                    && similarSong(item.optString("name"), title)) {
+                                byNameUrl = url;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+                String lrcUrl = TextUtils.isEmpty(byIdUrl) ? byNameUrl : byIdUrl;
+                if (TextUtils.isEmpty(lrcUrl)) {                    if (callback != null) callback.onError("没有找到歌词");
+                    return;
+                }
+                getLyric(lrcUrl, "https://app.c.nf.migu.cn/", new TextParser() {
+                    @Override
+                    public String parse(String body) {
+                        return body;
+                    }
+                }, callback);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (callback != null) callback.onError(message);
+            }
+        });
+    }
+
+    /** 咪咕 v3 搜索的裸请求：带签名头，结果原样交给 parser */
+    private static void mgSearchRaw(final String keyword, int pageSize,
+                                    final TextParser parser, final LyricCallback callback) {
+        String time = String.valueOf(System.currentTimeMillis());
+        String sign = md5(keyword + "6cdc72a439cef99a3418d2a78aa28c73"
+                + "yyapp2d16148780a1dcc7408e06336b98cfd50"
+                + "963B7AA0D21511ED807EE5846EC87D20" + time);
+        Map<String, String> headers = new HashMap<>();
+        headers.put("uiVersion", "A_music_3.6.1");
+        headers.put("deviceId", "963B7AA0D21511ED807EE5846EC87D20");
+        headers.put("timestamp", time);
+        headers.put("sign", sign);
+        headers.put("channel", "0146921");
+        headers.put("User-Agent", UA);
+        getLyric("https://jadeite.migu.cn/music_search/v3/search/searchAll?isCorrect=0&isCopyright=1"
+                        + "&searchSwitch=%7B%22song%22%3A1%2C%22album%22%3A0%2C%22singer%22%3A0"
+                        + "%2C%22tagSong%22%3A1%2C%22mvSong%22%3A0%2C%22bestShow%22%3A1"
+                        + "%2C%22songlist%22%3A0%2C%22lyricSong%22%3A0%7D"
+                        + "&pageSize=" + Math.max(1, pageSize) + "&text=" + encode(keyword)
+                        + "&pageNo=1&sort=0&sid=USS",
+                null, headers, parser, callback);
+    }
+
+    /**
+     * 跨平台歌词：当前平台没歌词时，按「歌名 歌手」到其它平台搜一遍，
+     * 命中同名同歌手（歌手任一方包含即可）就取那家的歌词。
+     * 逐平台串行尝试，找到就停，找不到再报错。
+     */
+    public static void lyricFallback(final String title, final String artist,
+                                     final List<String> platforms, final String skipPlatform,
+                                     final LyricCallback callback) {
+        if (callback == null) return;
+        final List<String> order = new ArrayList<>();
+        if (platforms != null) {
+            for (String platform : platforms) {
+                if (TextUtils.equals(platform, skipPlatform)) continue;
+                if (!order.contains(platform)) order.add(platform);
+            }
+        }
+        if (order.isEmpty()) {
+            MAIN.post(() -> callback.onError("没有找到歌词"));
+            return;
+        }
+        tryLyricNext(title, artist, order, 0, callback);
+    }
+
+    private static void tryLyricNext(final String title, final String artist,
+                                     final List<String> order, final int index,
+                                     final LyricCallback callback) {
+        if (index >= order.size()) {
+            MAIN.post(() -> callback.onError("没有找到歌词"));
+            return;
+        }
+        final String platform = order.get(index);
+        String keyword = TextUtils.isEmpty(artist) ? title : title + " " + artist;
+        search(platform, keyword, 1, new SongCallback() {
+            @Override
+            public void onResult(List<MusicTrack> songs) {
+                MusicTrack hit = pickSameSong(songs, title, artist);
+                if (hit == null) {
+                    tryLyricNext(title, artist, order, index + 1, callback);
+                    return;
+                }
+                lyric(platform, hit.id, title, artist, new LyricCallback() {
+                    @Override
+                    public void onResult(String lrc) {
+                        callback.onResult(lrc);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        tryLyricNext(title, artist, order, index + 1, callback);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                tryLyricNext(title, artist, order, index + 1, callback);
+            }
+        });
+    }
+
+    /** 酷狗歌词：先 krcs 搜候选，再按 accesskey 下载 lrc 文本 */
+    private static void kgLyricByKeyword(final String title, final String artist,
+                                         final LyricCallback callback) {
+        String keyword = TextUtils.isEmpty(artist) ? title : title + " " + artist;
+        getLyric("https://krcs.kugou.com/search?ver=1&man=yes&client=mobi&keyword="
+                        + encode(keyword) + "&duration=&hash=",
+                null, new TextParser() {
+                    @Override
+                    public String parse(String text) {
+                        return text;
+                    }
+                }, new LyricCallback() {
+                    @Override
+                    public void onResult(String text) {
+                        String id = "";
+                        String accessKey = "";
+                        String looseId = "";
+                        String looseKey = "";
+                        try {
+                            JSONArray candidates = new JSONObject(text).optJSONArray("candidates");
+                            if (candidates != null) {
+                                for (int i = 0; i < candidates.length(); i++) {
+                                    JSONObject item = candidates.optJSONObject(i);
+                                    if (item == null) continue;
+                                    if (!similarSong(item.optString("song"), title)) continue;
+                                    String singer = item.optString("singer");
+                                    boolean artistMatch = TextUtils.isEmpty(artist)
+                                            || TextUtils.isEmpty(singer)
+                                            || singer.contains(artist) || artist.contains(singer);
+                                    if (artistMatch) {
+                                        id = item.optString("id");
+                                        accessKey = item.optString("accesskey");
+                                        break;
+                                    }
+                                    // 歌手对不上先记着，后面没有更好的再用
+                                    if (TextUtils.isEmpty(looseId)) {
+                                        looseId = item.optString("id");
+                                        looseKey = item.optString("accesskey");
+                                    }
+                                }
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        if (TextUtils.isEmpty(id)) {
+                            id = looseId;
+                            accessKey = looseKey;
+                        }
+                        if (TextUtils.isEmpty(id) || TextUtils.isEmpty(accessKey)) {
+                            if (callback != null) callback.onError("没有找到歌词");
+                            return;
+                        }
+                        kgDownloadLyric(id, accessKey, callback);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (callback != null) callback.onError(message);
+                    }
+                });
+    }
+
+    private static void kgDownloadLyric(String id, String accessKey, final LyricCallback callback) {
+        getLyric("https://krcs.kugou.com/download?ver=1&client=mobi&id=" + encode(id)
+                        + "&accesskey=" + encode(accessKey) + "&fmt=lrc&charset=utf8",
+                null, new TextParser() {
+                    @Override
+                    public String parse(String text) {
+                        try {
+                            String content = new JSONObject(text).optString("content");
+                            if (TextUtils.isEmpty(content)) return "";
+                            return new String(Base64.decode(content, Base64.DEFAULT), "UTF-8");
+                        } catch (Throwable ignored) {
+                            return "";
+                        }
+                    }
+                }, callback);
+    }
+
+    /** 在搜索结果里挑同名（或高度相似）且歌手对得上的那首 */
+    private static MusicTrack pickSameSong(List<MusicTrack> songs, String title, String artist) {
+        if (songs == null || songs.isEmpty()) return null;
+        MusicTrack loose = null;
+        for (MusicTrack song : songs) {
+            if (!similarSong(song.title, title)) continue;
+            if (TextUtils.isEmpty(artist) || TextUtils.isEmpty(song.artist)) {
+                if (loose == null) loose = song;
+                continue;
+            }
+            if (song.artist.contains(artist) || artist.contains(song.artist)) return song;
+            if (loose == null) loose = song;
+        }
+        return loose;
+    }
+
+    /** 去掉括号内容与空白后做包含比较，避免「晴天 (Live)」这类对不上 */
+    private static boolean similarSong(String a, String b) {
+        if (TextUtils.isEmpty(a) || TextUtils.isEmpty(b)) return false;
+        String left = normalizeSongName(a);
+        String right = normalizeSongName(b);
+        if (TextUtils.isEmpty(left) || TextUtils.isEmpty(right)) return false;
+        return left.contains(right) || right.contains(left);
+    }
+
+    private static String normalizeSongName(String name) {
+        if (name == null) return "";
+        String value = name.replaceAll("[\\(（\\[【].*?[\\)）\\]】]", "");
+        value = value.replaceAll("[\\s\\-_/·.]+", "");
+        return value.toLowerCase(Locale.ROOT);
+    }
+
     private static void getLyric(String url, String referer, final TextParser parser,
                                  final LyricCallback callback) {
+        getLyric(url, referer, null, parser, callback);
+    }
+
+    private interface RawCallback {
+        void onResult(String body);
+
+        void onError(String message);
+    }
+
+    /** 只要原始响应体的请求，给需要自己解析多段内容的接口用 */
+    private static void getRaw(String url, String referer, Map<String, String> headers,
+                               final RawCallback callback) {
         Request.Builder builder = new Request.Builder().url(url).header("User-Agent", UA);
         if (!TextUtils.isEmpty(referer)) builder.header("Referer", referer);
+        if (headers != null) {
+            for (Map.Entry<String, String> entry : headers.entrySet()) {
+                builder.header(entry.getKey(), entry.getValue());
+            }
+        }
+        Call call;
+        try {
+            call = CLIENT.newCall(builder.build());
+        } catch (Throwable th) {
+            MAIN.post(() -> {
+                if (callback != null) callback.onError(th.getMessage());
+            });
+            return;
+        }
+        call.enqueue(new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                MAIN.post(() -> {
+                    if (callback != null) callback.onError(e == null ? "网络错误" : e.getMessage());
+                });
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try (Response closeable = response) {
+                    if (!closeable.isSuccessful() || closeable.body() == null) {
+                        final String error = "HTTP " + closeable.code();
+                        MAIN.post(() -> {
+                            if (callback != null) callback.onError(error);
+                        });
+                        return;
+                    }
+                    final String body = closeable.body().string();
+                    MAIN.post(() -> {
+                        if (callback != null) callback.onResult(body);
+                    });
+                } catch (Throwable th) {
+                    final String message = th.getMessage();
+                    MAIN.post(() -> {
+                        if (callback != null) callback.onError(message);
+                    });
+                }
+            }
+        });
+    }
+
+    private static void getLyric(String url, String referer, Map<String, String> headers,
+                                 final TextParser parser, final LyricCallback callback) {
+        Request.Builder builder = new Request.Builder().url(url).header("User-Agent", UA);
+        if (!TextUtils.isEmpty(referer)) builder.header("Referer", referer);
+        if (headers != null) {
+            for (Map.Entry<String, String> entry : headers.entrySet()) {
+                builder.header(entry.getKey(), entry.getValue());
+            }
+        }
         Call call;
         try {
             call = CLIENT.newCall(builder.build());
@@ -386,6 +808,119 @@ public final class PlatformApi {
                     final String message = th.getMessage();
                     MAIN.post(() -> { if (callback != null) callback.onError(message); });
                 }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ 榜单
+
+    /**
+     * 拿「行级 + 逐字」两种歌词。
+     * 目前只有网易云公开接口会给逐字（yrc），其它平台只能拿行级 LRC，
+     * 上层会按行时长和字数补一份逐字时间，保证逐字效果对每首歌都能开。
+     */
+    public static void lyricRich(String platform, String songId, String title, String artist,
+                                 final LyricRichCallback callback) {
+        if (callback == null) return;
+        if (WY.equals(platform) && !TextUtils.isEmpty(songId)) {
+            getRaw("https://music.163.com/api/song/lyric?id=" + encode(songId)
+                            + "&lv=-1&kv=-1&tv=-1&yv=-1",
+                    "https://music.163.com/", null, new RawCallback() {
+                        @Override
+                        public void onResult(String body) {
+                            String lrc = "";
+                            String yrc = "";
+                            try {
+                                JSONObject root = new JSONObject(body);
+                                JSONObject lrcObj = root.optJSONObject("lrc");
+                                if (lrcObj != null) lrc = lrcObj.optString("lyric");
+                                JSONObject yrcObj = root.optJSONObject("yrc");
+                                if (yrcObj != null) yrc = yrcObj.optString("lyric");
+                            } catch (Throwable ignored) {
+                            }
+                            if (TextUtils.isEmpty(lrc) && TextUtils.isEmpty(yrc)) {
+                                callback.onError("没有找到歌词");
+                                return;
+                            }
+                            if (TextUtils.isEmpty(lrc)) lrc = yrc;
+                            callback.onResult(new LyricResult(lrc, yrc));
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            callback.onError(message);
+                        }
+                    });
+            return;
+        }
+        lyric(platform, songId, title, artist, new LyricCallback() {
+            @Override
+            public void onResult(String lrc) {
+                callback.onResult(new LyricResult(lrc, ""));
+            }
+
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        });
+    }
+
+    /**
+     * 跨平台找歌词（含逐字）：按歌名 + 歌手逐平台搜索，匹配到同款再取歌词。
+     * 找到哪家就用哪家的，找不到再报错。
+     */
+    public static void lyricRichFallback(final String title, final String artist,
+                                         final List<String> platforms, final String skipPlatform,
+                                         final LyricRichCallback callback) {
+        if (callback == null) return;
+        final List<String> order = new ArrayList<>();
+        if (platforms != null) {
+            for (String platform : platforms) {
+                if (TextUtils.equals(platform, skipPlatform)) continue;
+                if (!order.contains(platform)) order.add(platform);
+            }
+        }
+        if (order.isEmpty()) {
+            MAIN.post(() -> callback.onError("没有找到歌词"));
+            return;
+        }
+        tryRichNext(title, artist, order, 0, callback);
+    }
+
+    private static void tryRichNext(final String title, final String artist,
+                                    final List<String> order, final int index,
+                                    final LyricRichCallback callback) {
+        if (index >= order.size()) {
+            MAIN.post(() -> callback.onError("没有找到歌词"));
+            return;
+        }
+        final String platform = order.get(index);
+        String keyword = TextUtils.isEmpty(artist) ? title : title + " " + artist;
+        search(platform, keyword, 1, new SongCallback() {
+            @Override
+            public void onResult(List<MusicTrack> songs) {
+                MusicTrack hit = pickSameSong(songs, title, artist);
+                if (hit == null) {
+                    tryRichNext(title, artist, order, index + 1, callback);
+                    return;
+                }
+                lyricRich(platform, hit.id, title, artist, new LyricRichCallback() {
+                    @Override
+                    public void onResult(LyricResult result) {
+                        callback.onResult(result);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        tryRichNext(title, artist, order, index + 1, callback);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                tryRichNext(title, artist, order, index + 1, callback);
             }
         });
     }
@@ -483,9 +1018,23 @@ public final class PlatformApi {
 
     /** 各平台推荐歌单：URL 与字段取自 lx-music-mobile 的 songList.js */
     public static void playlists(String platform, final PlaylistCallback callback) {
+        playlists(platform, 1, 36, callback);
+    }
+
+    /**
+     * 拉某一平台的歌单。
+     *
+     * @param page 页码，从 1 开始（部分平台用 offset，这里统一换算）
+     * @param size 本页期望条数
+     */
+    public static void playlists(String platform, int page, int size,
+                                 final PlaylistCallback callback) {
         if (callback == null) return;
+        final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, size);
         if (KG.equals(platform)) {
-            getJson("http://www2.kugou.kugou.com/yueku/v9/special/getSpecial?is_ajax=1&cdn=cdn&t=5&c=&p=1",
+            getJson("http://www2.kugou.kugou.com/yueku/v9/special/getSpecial?is_ajax=1&cdn=cdn&t=5&c=&p="
+                            + safePage,
                     null, text -> {
                         List<MusicPlaylist> out = new ArrayList<>();
                         JSONArray array = new JSONObject(text).optJSONArray("special_db");
@@ -503,7 +1052,7 @@ public final class PlatformApi {
                     }, callback);
         } else if (KW.equals(platform)) {
             getJson("http://wapi.kuwo.cn/api/pc/classify/playlist/getRcmPlayList?loginUid=0&loginSid=0"
-                            + "&appUid=76039576&&pn=1&rn=36&order=hot",
+                            + "&appUid=76039576&&pn=" + safePage + "&rn=" + safeSize + "&order=hot",
                     null, text -> {
                         List<MusicPlaylist> out = new ArrayList<>();
                         JSONObject data = new JSONObject(text).optJSONObject("data");
@@ -532,8 +1081,8 @@ public final class PlatformApi {
             JSONObject pl = new JSONObject();
             JSONObject root = new JSONObject();
             try {
-                feedReq.put("From", 0);
-                feedReq.put("Size", 36);
+                feedReq.put("From", (safePage - 1) * safeSize);
+                feedReq.put("Size", safeSize);
                 param.put("IsReqFeed", true);
                 param.put("FeedReq", feedReq);
                 pl.put("module", "music.playlist.PlaylistSquare");
@@ -575,7 +1124,8 @@ public final class PlatformApi {
                     }, callback);
         } else if (WY.equals(platform)) {
             getJson("https://music.163.com/api/playlist/list?cat=" + encode("全部")
-                            + "&order=hot&limit=30&offset=0",
+                            + "&order=hot&limit=" + safeSize
+                            + "&offset=" + (safePage - 1) * safeSize,
                     "https://music.163.com/", text -> {
                         List<MusicPlaylist> out = new ArrayList<>();
                         JSONArray array = new JSONObject(text).optJSONArray("playlists");
@@ -595,7 +1145,7 @@ public final class PlatformApi {
                     }, callback);
         } else if (MG.equals(platform)) {
             getJson("https://app.c.nf.migu.cn/pc/bmw/page-data/playlist-square-recommend/v1.0"
-                            + "?templateVersion=2&pageNo=1",
+                            + "?templateVersion=2&pageNo=" + safePage,
                     "https://app.c.nf.migu.cn/", text -> {
                         List<MusicPlaylist> out = new ArrayList<>();
                         JSONObject body = new JSONObject(text);
@@ -635,14 +1185,24 @@ public final class PlatformApi {
 
     /** 并发取所有平台歌单，随机汇总由调用方做 */
     public static void playlistsAll(final List<String> platforms, final PlaylistAllCallback callback) {
+        playlistsAll(platforms, 1, callback);
+    }
+
+    /**
+     * 并发取所有平台歌单，每个平台拉 {@code pages} 页后按平台去重合并。
+     * 「全部歌单」页用它，比首页那一页能多拿好几倍。
+     */
+    public static void playlistsAll(final List<String> platforms, final int pages,
+                                    final PlaylistAllCallback callback) {
         if (platforms == null || platforms.isEmpty()) {
             if (callback != null) callback.onResult(new ArrayList<>());
             return;
         }
+        final int safePages = Math.max(1, pages);
         final List<MusicPlaylist> all = new ArrayList<>();
         final AtomicInteger remain = new AtomicInteger(platforms.size());
         for (String platform : platforms) {
-            playlists(platform, new PlaylistCallback() {
+            fetchPlaylistPages(platform, 1, safePages, new ArrayList<>(), new PlaylistCallback() {
                 @Override
                 public void onResult(List<MusicPlaylist> list) {
                     synchronized (all) {
@@ -669,22 +1229,60 @@ public final class PlatformApi {
         }
     }
 
+    /** 逐页拉一个平台的歌单，拉不满一页或到页数上限就停 */
+    private static void fetchPlaylistPages(final String platform, final int page, final int maxPages,
+                                           final List<MusicPlaylist> acc,
+                                           final PlaylistCallback callback) {
+        playlists(platform, page, 36, new PlaylistCallback() {
+            @Override
+            public void onResult(List<MusicPlaylist> list) {
+                int before = acc.size();
+                if (list != null) {
+                    for (MusicPlaylist playlist : list) {
+                        boolean dup = false;
+                        for (MusicPlaylist exists : acc) {
+                            if (TextUtils.equals(exists.id, playlist.id)) {
+                                dup = true;
+                                break;
+                            }
+                        }
+                        if (!dup) acc.add(playlist);
+                    }
+                }
+                boolean gotSomething = list != null && !list.isEmpty();
+                boolean grew = acc.size() > before;
+                // 没有新数据说明这个平台翻到底了，别再空转
+                if (page < maxPages && gotSomething && grew) {
+                    fetchPlaylistPages(platform, page + 1, maxPages, acc, callback);
+                } else {
+                    callback.onResult(acc);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (acc.isEmpty()) callback.onError(message);
+                else callback.onResult(acc);
+            }
+        });
+    }
+
     /** 歌单详情：最多取 30 首，避免一次渲染太多封面 */
     public static void playlistSongs(MusicPlaylist playlist, SongCallback callback) {
         if (playlist == null || callback == null) return;
         final String id = playlist.id;
         if (KG.equals(playlist.platform)) {
             get("http://mobilecdn.kugou.com/api/v3/special/song?specialid=" + id
-                            + "&page=1&pagesize=30",
-                    null, text -> cap(parseKg(new JSONObject(text).optJSONObject("data"), "info"), 30),
+                            + "&page=1&pagesize=1000",
+                    null, text -> parseKg(new JSONObject(text).optJSONObject("data"), "info"),
                     callback);
         } else if (KW.equals(playlist.platform)) {
             get("http://nplserver.kuwo.cn/pl.svc?op=getlistinfo&pid=" + id
-                            + "&pn=0&rn=30&encode=utf8&keyset=pl2012&identity=kuwo&pcmp4=1"
+                            + "&pn=0&rn=1000&encode=utf8&keyset=pl2012&identity=kuwo&pcmp4=1"
                             + "&vipver=MUSIC_9.0.5.0_W1&newver=1",
                     null, text -> {
                         JSONObject root = new JSONObject(text.replace('\'', '"'));
-                        return cap(parseKw(root, "musiclist"), 30);
+                        return parseKw(root, "musiclist");
                     }, callback);
         } else if (TX.equals(playlist.platform)) {
             get("https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&json=1"
@@ -694,26 +1292,54 @@ public final class PlatformApi {
                     "https://y.qq.com/", text -> {
                         JSONArray cdlist = new JSONObject(text).optJSONArray("cdlist");
                         JSONObject cd = cdlist == null ? null : cdlist.optJSONObject(0);
-                        return cap(parseTxArray(cd == null ? null : cd.optJSONArray("songlist")), 30);
+                        return parseTxArray(cd == null ? null : cd.optJSONArray("songlist"));
                     }, callback);
         } else if (WY.equals(playlist.platform)) {
             get("https://music.163.com/api/playlist/detail?id=" + id,
                     "https://music.163.com/", text -> {
                         JSONObject result = new JSONObject(text).optJSONObject("result");
-                        return cap(parseWy(result == null ? null : result.optJSONArray("tracks")), 30);
+                        return parseWy(result == null ? null : result.optJSONArray("tracks"));
                     }, callback);
         } else if (MG.equals(playlist.platform)) {
-            get("https://app.c.nf.migu.cn/MIGUM3.0/resource/playlist/song/v2.0?pageNo=1"
-                            + "&pageSize=30&playlistId=" + id,
-                    "https://app.c.nf.migu.cn/", text -> {
-                        JSONObject body = new JSONObject(text);
-                        if (!"000000".equals(body.optString("code"))) return new ArrayList<>();
-                        JSONObject data = body.optJSONObject("data");
-                        return cap(parseMgSongs(data == null ? null : data.optJSONArray("songList")), 30);
-                    }, callback);
+            // 咪咕每页最多给 50 首，按 totalCount 翻页取全
+            playlistSongsMg(id, 1, new ArrayList<MusicTrack>(), callback);
         } else {
             postError(callback, "暂不支持该平台的歌单详情");
         }
+    }
+
+    private static void playlistSongsMg(final String id, final int page,
+                                        final List<MusicTrack> acc, final SongCallback callback) {
+        final int[] totalHolder = new int[1];
+        get("https://app.c.nf.migu.cn/MIGUM3.0/resource/playlist/song/v2.0?pageNo=" + page
+                        + "&pageSize=50&playlistId=" + id,
+                "https://app.c.nf.migu.cn/", text -> {
+                    JSONObject body = new JSONObject(text);
+                    if (!"000000".equals(body.optString("code"))) return new ArrayList<>();
+                    JSONObject data = body.optJSONObject("data");
+                    if (data != null) totalHolder[0] = data.optInt("totalCount");
+                    return parseMgSongs(data == null ? null : data.optJSONArray("songList"));
+                }, new SongCallback() {
+                    @Override
+                    public void onResult(List<MusicTrack> songs) {
+                        if (songs != null) {
+                            for (MusicTrack song : songs) {
+                                if (!containsTrack(acc, song)) acc.add(song);
+                            }
+                        }
+                        if (!songs.isEmpty() && acc.size() < totalHolder[0] && page < 20) {
+                            playlistSongsMg(id, page + 1, acc, callback);
+                        } else {
+                            callback.onResult(acc);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (acc.isEmpty()) callback.onError(message);
+                        else callback.onResult(acc);
+                    }
+                });
     }
 
     private static List<MusicTrack> cap(List<MusicTrack> list, int limit) {
