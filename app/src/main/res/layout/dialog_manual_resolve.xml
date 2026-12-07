@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_music_dialog"
+    android:orientation="vertical"
+    android:padding="@dimen/vs_20">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/music_source_manual"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/ts_24" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_4"
+        android:text="@string/music_source_manual_hint"
+        android:textColor="@color/ui_text_tertiary"
+        android:textSize="@dimen/ts_10" />
+
+    <TextView
+        android:id="@+id/tvManualPlatforms"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_6"
+        android:textColor="@color/ui_accent"
+        android:textSize="@dimen/ts_10"
+        android:visibility="gone" />
+
+    <EditText
+        android:id="@+id/etManualSource"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_12"
+        android:background="@drawable/bg_music_search"
+        android:hint="@string/music_source_platform_hint"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:minHeight="@dimen/vs_120"
+        android:paddingStart="@dimen/vs_14"
+        android:paddingLeft="@dimen/vs_14"
+        android:paddingEnd="@dimen/vs_14"
+        android:paddingRight="@dimen/vs_14"
+        android:singleLine="true"
+        android:textColor="@color/ui_text_primary"
+        android:textColorHint="@color/ui_text_hint"
+        android:textSize="@dimen/ts_14" />
+
+    <EditText
+        android:id="@+id/etManualId"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:background="@drawable/bg_music_search"
+        android:hint="@string/music_source_song_id_hint"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:minHeight="@dimen/vs_120"
+        android:paddingStart="@dimen/vs_14"
+        android:paddingLeft="@dimen/vs_14"
+        android:paddingEnd="@dimen/vs_14"
+        android:paddingRight="@dimen/vs_14"
+        android:singleLine="true"
+        android:textColor="@color/ui_text_primary"
+        android:textColorHint="@color/ui_text_hint"
+        android:textSize="@dimen/ts_14" />
+
+    <EditText
+        android:id="@+id/etManualName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:background="@drawable/bg_music_search"
+        android:hint="@string/music_source_song_name_hint"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:minHeight="@dimen/vs_120"
+        android:paddingStart="@dimen/vs_14"
+        android:paddingLeft="@dimen/vs_14"
+        android:paddingEnd="@dimen/vs_14"
+        android:paddingRight="@dimen/vs_14"
+        android:singleLine="true"
+        android:textColor="@color/ui_text_primary"
+        android:textColorHint="@color/ui_text_hint"
+        android:textSize="@dimen/ts_14" />
+
+    <EditText
+        android:id="@+id/etManualSinger"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:background="@drawable/bg_music_search"
+        android:hint="@string/music_source_singer_hint"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:minHeight="@dimen/vs_120"
+        android:paddingStart="@dimen/vs_14"
+        android:paddingLeft="@dimen/vs_14"
+        android:paddingEnd="@dimen/vs_14"
+        android:paddingRight="@dimen/vs_14"
+        android:singleLine="true"
+        android:textColor="@color/ui_text_primary"
+        android:textColorHint="@color/ui_text_hint"
+        android:textSize="@dimen/ts_14" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_16"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnManualCancel"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/vs_120"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_cancel"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="@dimen/ts_16" />
+
+        <TextView
+            android:id="@+id/btnManualConfirm"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/vs_120"
+            android:layout_marginStart="@dimen/vs_10"
+            android:layout_marginLeft="@dimen/vs_10"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_confirm"
+            android:textColor="@color/ui_accent"
+            android:textSize="@dimen/ts_16" />
+    </LinearLayout>
+</LinearLayout>

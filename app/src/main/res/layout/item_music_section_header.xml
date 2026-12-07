@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  分区标题行：左边标题，右边一个可选的图标按钮。
+  首页的「偶遇心动单曲 / 宝藏歌单」和搜索结果的「单曲 / 歌单」都用它。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="44dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingLeft="16dp"
+    android:paddingEnd="16dp"
+    android:paddingRight="16dp">
+
+    <TextView
+        android:id="@+id/tvSectionTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/ts_22" />
+
+    <ImageView
+        android:id="@+id/ivSectionMark"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="6dp"
+        android:layout_marginLeft="6dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_music_play_fill"
+        android:tint="@color/ui_text_tertiary"
+        android:visibility="gone" />
+
+    <View
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <ImageView
+        android:id="@+id/btnSectionAction"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="7dp"
+        android:src="@drawable/ic_music_refresh"
+        android:tint="@color/ui_text_tertiary"
+        android:visibility="gone" />
+</LinearLayout>

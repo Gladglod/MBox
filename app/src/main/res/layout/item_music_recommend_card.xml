@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  首页顶部的推荐卡：两张拼在一起的封面 + 中文标题 + 英文副标题 + 播放按钮。
+  整张卡可点（进歌单播放），右下角的圆形按钮只是视觉强调，点击交给父容器。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/music_card_w"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="12dp"
+    android:layout_marginRight="12dp"
+    android:background="@drawable/bg_music_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <com.github.tvbox.osc.ui.widget.MusicCoverView
+            android:id="@+id/ivCardCoverLeft"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/music_card_cover"
+            android:layout_weight="1" />
+
+        <com.github.tvbox.osc.ui.widget.MusicCoverView
+            android:id="@+id/ivCardCoverRight"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/music_card_cover"
+            android:layout_marginStart="8dp"
+            android:layout_marginLeft="8dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvCardTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/ts_24" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvCardSubtitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="@dimen/ts_22" />
+
+        <FrameLayout
+            android:id="@+id/btnCardPlay"
+            android:layout_width="@dimen/music_card_play"
+            android:layout_height="@dimen/music_card_play"
+            android:background="@drawable/bg_music_circle">
+
+            <ImageView
+                android:layout_width="@dimen/vs_40"
+                android:layout_height="@dimen/vs_40"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_music_play_fill"
+                android:tint="@color/music_on_tone" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

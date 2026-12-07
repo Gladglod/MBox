@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 三条推子：音质 / 播放模式 / 音源设置 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,6h7v2H4zM15,5h2v4h-2zM15,5h2v2h-2zM4,11h3v2H4zM11,10h2v4h-2zM4,16h10v2H4zM18,15h2v4h-2z" />
+</vector>

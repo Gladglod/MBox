@@ -114,6 +114,28 @@
     <color name="ui_danger">#FFD9343C</color>
     <!-- 强调色的浅底（选中态胶囊、标签底色） -->
     <color name="ui_accent_soft">#1A007A70</color>
+
+    <!-- 音乐模块的液态玻璃：底部胶囊 / 圆形按钮共用 -->
+    <color name="music_glass_fill">#A6FFFFFF</color>
+    <color name="music_glass_fill_top">#CCFFFFFF</color>
+    <color name="music_glass_stroke">#1F000000</color>
+    <color name="music_glass_shadow">#14000000</color>
+
+    <!-- 音乐模块的点缀色：推荐卡副标题 / 乐库分组英文名 / 卡片播放按钮 -->
+    <color name="music_tone_green">#FF12A150</color>
+    <color name="music_tone_purple">#FF7C3AED</color>
+    <color name="music_tone_blue">#FF2563EB</color>
+    <color name="music_tone_cyan">#FF0891B2</color>
+    <color name="music_tone_amber">#FFB45309</color>
+    <color name="music_tone_pink">#FFDB2777</color>
+    <!-- 点缀色上的图标/文字 -->
+    <color name="music_on_tone">#FFFFFFFF</color>
+    <!-- 底部栏渐隐遮罩：上透明 → 下贴近页面底色，内容从下面滚过去时文字仍然清楚 -->
+    <color name="music_scrim_top">#00F3F4F7</color>
+    <color name="music_scrim_bottom">#F2F3F4F7</color>
+    <!-- 收藏后的红心 -->
+    <color name="music_favorite_red">#FFF4245C</color>
+
     <!-- 海报占位底色 / 描边 -->
     <color name="ui_poster_placeholder">#FFE2E4EA</color>
     <color name="ui_poster_stroke">#14000000</color>

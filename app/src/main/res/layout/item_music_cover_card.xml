@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 宝藏歌单横向卡片：方形封面 + 歌单名 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/music_cover_card"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="12dp"
+    android:layout_marginRight="12dp"
+    android:background="@drawable/bg_music_row"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="4dp">
+
+    <com.github.tvbox.osc.ui.widget.MusicCoverView
+        android:id="@+id/ivCoverCard"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/music_cover_card" />
+
+    <TextView
+        android:id="@+id/tvCoverCardName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/ts_18" />
+</LinearLayout>

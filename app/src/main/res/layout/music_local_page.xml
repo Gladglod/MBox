@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 本地：本地/下载 两个标签；全部播放 + 列表 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/vs_140"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingLeft="12dp"
+        android:paddingEnd="12dp"
+        android:paddingRight="12dp">
+
+        <ImageView
+            android:id="@+id/btnLocalBack"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/audio_back"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_audio_back"
+            android:tint="@color/ui_text_primary" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvLocalTabLocal"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingStart="16dp"
+            android:paddingLeft="16dp"
+            android:paddingEnd="16dp"
+            android:paddingRight="16dp"
+            android:text="@string/mine_local"
+            android:textColor="@color/ui_accent"
+            android:textSize="@dimen/ts_22" />
+
+        <TextView
+            android:id="@+id/tvLocalTabDownload"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingStart="16dp"
+            android:paddingLeft="16dp"
+            android:paddingEnd="16dp"
+            android:paddingRight="16dp"
+            android:text="@string/music_download"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_22" />
+
+        <ImageView
+            android:id="@+id/btnLocalRefresh"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/audio_reload"
+            android:focusable="true"
+            android:padding="10dp"
+            android:src="@drawable/ic_music_refresh"
+            android:tint="@color/ui_text_primary" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingLeft="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="10dp">
+
+        <ImageView
+            android:id="@+id/btnLocalPlayAll"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_music_circle"
+            android:backgroundTint="@color/ui_text_primary"
+            android:clickable="true"
+            android:contentDescription="@string/audio_play"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_music_play_fill"
+            android:tint="@color/ui_bg" />
+
+        <TextView
+            android:id="@+id/tvLocalPlayAll"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_22" />
+
+        <ImageView
+            android:id="@+id/btnLocalSort"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/mine_sort"
+            android:focusable="true"
+            android:padding="6dp"
+            android:src="@drawable/ic_music_sort"
+            android:tint="@color/ui_text_tertiary" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvLocalEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="48dp"
+                android:text="@string/music_not_support_tab"
+                android:textColor="@color/ui_text_tertiary"
+                android:textSize="@dimen/ts_16"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/localTrackList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingLeft="16dp"
+                android:paddingEnd="16dp"
+                android:paddingRight="16dp"
+                android:paddingBottom="@dimen/music_page_bottom_pad" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

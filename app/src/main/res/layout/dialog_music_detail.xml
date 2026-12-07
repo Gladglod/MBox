@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_music_dialog"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/vs_20"
+    android:paddingLeft="@dimen/vs_20"
+    android:paddingTop="@dimen/vs_16"
+    android:paddingEnd="@dimen/vs_20"
+    android:paddingRight="@dimen/vs_20"
+    android:paddingBottom="@dimen/vs_16">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/music_detail_title"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_24" />
+
+        <ImageView
+            android:id="@+id/btnDetailClose"
+            android:layout_width="@dimen/vs_76"
+            android:layout_height="@dimen/vs_76"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/audio_close"
+            android:focusable="true"
+            android:padding="@dimen/vs_10"
+            android:src="@drawable/ic_player_close"
+            android:tint="@color/ui_text_primary" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="@dimen/vs_6"
+        android:background="@color/ui_divider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_10"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="@dimen/vs_120"
+            android:layout_height="wrap_content"
+            android:text="@string/music_detail_name"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+
+        <TextView
+            android:id="@+id/tvDetailName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="@dimen/vs_120"
+            android:layout_height="wrap_content"
+            android:text="@string/music_detail_artist"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+
+        <TextView
+            android:id="@+id/tvDetailArtist"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="@dimen/vs_120"
+            android:layout_height="wrap_content"
+            android:text="@string/music_detail_album"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+
+        <TextView
+            android:id="@+id/tvDetailAlbum"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="@dimen/vs_120"
+            android:layout_height="wrap_content"
+            android:text="@string/music_detail_source"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+
+        <TextView
+            android:id="@+id/tvDetailSource"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="@dimen/vs_120"
+            android:layout_height="wrap_content"
+            android:text="@string/music_detail_quality"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+
+        <TextView
+            android:id="@+id/tvDetailQuality"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_8"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="@dimen/vs_120"
+            android:layout_height="wrap_content"
+            android:text="@string/music_detail_id"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+
+        <TextView
+            android:id="@+id/tvDetailId"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:maxLines="2"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+</LinearLayout>

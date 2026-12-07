@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 喜欢/最近/本地 三个页面共用的歌曲行 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_music_row"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingLeft="8dp"
+    android:paddingEnd="8dp"
+    android:paddingRight="8dp">
+
+    <ImageView
+        android:id="@+id/ivCollectionCheck"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginRight="4dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/bg_check_circle_off"
+        android:visibility="gone" />
+
+    <com.github.tvbox.osc.ui.widget.MusicCoverView
+        android:id="@+id/ivCollectionCover"
+        android:layout_width="52dp"
+        android:layout_height="52dp" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginLeft="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvCollectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_20" />
+
+        <TextView
+            android:id="@+id/tvCollectionArtist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_16" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/btnCollectionAdd"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/music_panel_add"
+        android:focusable="true"
+        android:padding="6dp"
+        android:src="@drawable/ic_music_add_list"
+        android:tint="@color/ui_text_tertiary" />
+
+    <ImageView
+        android:id="@+id/btnCollectionMore"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/music_detail"
+        android:focusable="true"
+        android:padding="6dp"
+        android:src="@drawable/ic_music_more_vert"
+        android:tint="@color/ui_text_tertiary" />
+</LinearLayout>

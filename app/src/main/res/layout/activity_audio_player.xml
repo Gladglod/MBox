@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐模块容器：首页 / 正在播放 / 设置 三层叠在一起，
+  用显隐切换而不是多开 Activity，播放器实例和播放状态才不会中断。
+
+  底部栏浮在内容之上（layout_gravity=bottom），所以各页内容底部都留了
+  music_page_bottom_pad 的空隙，滚到底时最后一行不会被挡住。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:fitsSystemWindows="true">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <include
+            android:id="@+id/musicHome"
+            layout="@layout/music_home_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <include
+            android:id="@+id/musicNowPlaying"
+            layout="@layout/music_now_playing_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicSettingsPage"
+            layout="@layout/music_settings_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicMinePage"
+            layout="@layout/music_mine_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicLyricPage"
+            layout="@layout/music_lyric_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicFavoritePage"
+            layout="@layout/music_favorite_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicRecentPage"
+            layout="@layout/music_recent_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicLocalPage"
+            layout="@layout/music_local_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicAddFromRecentPage"
+            layout="@layout/music_add_from_recent_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/musicBatchSelectPage"
+            layout="@layout/music_batch_select_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <include
+        android:id="@+id/musicBottomBar"
+        layout="@layout/music_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom" />
+
+    <include
+        layout="@layout/music_playlist_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

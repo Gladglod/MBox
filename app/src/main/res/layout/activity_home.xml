@@ -242,6 +242,37 @@
                         android:textSize="@dimen/ts_14" />
                 </LinearLayout>
 
+                <!--
+                  音频入口：不占一个页面，也不是普通文字 Tab。
+                  方形胶囊 + 强调色，夹在「短剧」和「直播」之间，点开进独立播放页。
+                -->
+                <LinearLayout
+                    android:id="@+id/navAudio"
+                    android:layout_width="@dimen/vs_140"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/nav_audio"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/vs_120"
+                        android:layout_height="@dimen/vs_120"
+                        android:background="@drawable/bg_audio_entry"
+                        android:padding="@dimen/vs_14">
+
+                        <ImageView
+                            android:id="@+id/ivNavAudio"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_nav_audio"
+                            android:tint="@color/ui_on_accent" />
+                    </FrameLayout>
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/navLive"
                     android:layout_width="0dp"

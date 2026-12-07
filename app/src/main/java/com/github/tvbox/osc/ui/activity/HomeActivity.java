@@ -86,9 +86,14 @@ public class HomeActivity extends BaseActivity {
     private View flFragment;
     private ImageView ivNavHome, ivNavDrama, ivNavLive, ivNavMine;
     private TextView tvNavHome, tvNavDrama, tvNavLive, tvNavMine;
+    /** 音频入口：固定宽度的方形胶囊，不参与页面切换，只负责打开播放页 */
+    private View navAudio;
+    private ImageView ivNavAudio;
+    /** navItems 里音频入口的下标；页面 Tab 与子 View 下标从这里开始错开一位 */
+    private static final int NAV_AUDIO_INDEX = 2;
     /** 底部导航里那枚会滑动的玻璃指示器 */
     private GlassIndicatorView navIndicator;
-    /** 四个 Tab 的容器，指示器按它的子 View 位置算坐标 */
+    /** 四个页面 Tab + 一个音频入口的容器，指示器按子 View 位置算坐标 */
     private ViewGroup navItems;
     private LiquidTabBar navBar;
     /** 拖拽开始时的选中项与其指示器边界，拖动过程中以它为基准做偏移 */
@@ -392,6 +397,8 @@ public class HomeActivity extends BaseActivity {
         this.tvNavDrama = findViewById(R.id.tvNavDrama);
         this.tvNavLive = findViewById(R.id.tvNavLive);
         this.tvNavMine = findViewById(R.id.tvNavMine);
+        this.navAudio = findViewById(R.id.navAudio);
+        this.ivNavAudio = findViewById(R.id.ivNavAudio);
         this.navIndicator = findViewById(R.id.navIndicator);
         this.navItems = findViewById(R.id.navItems);
         this.navBar = findViewById(R.id.bottomNav);
@@ -459,6 +466,27 @@ public class HomeActivity extends BaseActivity {
                 selectBottomTab(1);
             }
         });
+        if (navAudio != null) {
+            navAudio.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FastClickCheckUtil.check(v);
+                    openAudioPlayer();
+                }
+            });
+            // 电视遥控器没有触摸反馈，靠轻微放大告诉用户焦点落在哪
+            navAudio.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override
+                public void onFocusChange(View v, boolean hasFocus) {
+                    v.animate().cancel();
+                    v.animate()
+                            .scaleX(hasFocus ? 1.08f : 1f)
+                            .scaleY(hasFocus ? 1.08f : 1f)
+                            .setDuration(160)
+                            .start();
+                }
+            });
+        }
         findViewById(R.id.navLive).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -476,8 +504,25 @@ public class HomeActivity extends BaseActivity {
         updateBottomNav(0);
     }
 
+    /** 打开音频播放页。音频入口不驻留在首页，返回后仍停在原来的 Tab。 */
+    private void openAudioPlayer() {
+        if (ivNavAudio != null) {
+            ivNavAudio.animate().cancel();
+            ivNavAudio.setScaleX(0.86f);
+            ivNavAudio.setScaleY(0.86f);
+            ivNavAudio.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(280)
+                    .setInterpolator(new OvershootInterpolator(1.8f))
+                    .start();
+        }
+        startActivity(new Intent(HomeActivity.this, AudioPlayerActivity.class));
+    }
+
     /**
-     * 底部四栏切换：0 首页 / 1 短剧 / 2 直播 / 3 我的
+     * 底部导航切换：0 首页 / 1 短剧 / 2 直播 / 3 我的。
+     * 音频入口（navItems 的第 2 个子 View）不在这里的编号体系内，点击直接开播放页。
      */
     private void selectBottomTab(int tab) {
         if (tab == 2) {
@@ -561,11 +606,27 @@ public class HomeActivity extends BaseActivity {
      */
     private void moveNavIndicator(int index, boolean animate) {
         if (navIndicator == null || navItems == null) return;
-        if (index < 0 || index >= navItems.getChildCount()) return;
-        View tab = navItems.getChildAt(index);
+        int childIndex = navIndexForTab(index);
+        if (childIndex < 0 || childIndex >= navItems.getChildCount()) return;
+        View tab = navItems.getChildAt(childIndex);
         if (tab == null) return;
         int inset = getResources().getDimensionPixelSize(R.dimen.vs_4);
         navIndicator.setSpan(tab.getLeft() + inset, tab.getRight() - inset, animate);
+    }
+
+    /**
+     * 页面 Tab 编号 → navItems 子 View 下标。
+     * 音频入口插在短剧和直播之间，所以「直播 / 我的」要整体后移一位。
+     */
+    private int navIndexForTab(int tab) {
+        if (tab < 0 || tab > 3) return -1;
+        return tab <= 1 ? tab : tab + 1;
+    }
+
+    /** navItems 子 View 下标 → 页面 Tab 编号；音频入口返回 -1。 */
+    private int tabForNavIndex(int index) {
+        if (index < 0 || index > 4 || index == NAV_AUDIO_INDEX) return -1;
+        return index <= 1 ? index : index - 1;
     }
 
     /**
@@ -596,7 +657,7 @@ public class HomeActivity extends BaseActivity {
     /** 开始拖拽：记住当前选中 Tab 的指示器边界，后面所有位移都相对它算 */
     private void beginNavDrag() {
         if (navItems == null || navIndicator == null) return;
-        dragBaseIndex = currentBottomTab;
+        dragBaseIndex = navIndexForTab(currentBottomTab);
         View tab = navItems.getChildAt(dragBaseIndex);
         if (tab == null) {
             dragBaseLeft = 0;
@@ -629,26 +690,33 @@ public class HomeActivity extends BaseActivity {
     private void endNavDrag(float dx) {
         if (navIndicator == null || navItems == null || navItems.getChildCount() == 0) return;
         float center = (dragBaseLeft + dragBaseRight) / 2f + dx;
-        int best = currentBottomTab;
+        int bestChild = navIndexForTab(currentBottomTab);
         float bestDistance = Float.MAX_VALUE;
         for (int i = 0; i < navItems.getChildCount(); i++) {
             View tab = navItems.getChildAt(i);
             float distance = Math.abs((tab.getLeft() + tab.getRight()) / 2f - center);
             if (distance < bestDistance) {
                 bestDistance = distance;
-                best = i;
+                bestChild = i;
             }
         }
+        if (bestChild == NAV_AUDIO_INDEX) {
+            // 音频入口不是页面：开播放页，指示器留在原来的 Tab
+            moveNavIndicator(currentBottomTab, true);
+            openAudioPlayer();
+            return;
+        }
+        int best = tabForNavIndex(bestChild);
         if (best == 2) {
             // 直播不驻留在本页（会直接开播放页），指示器要弹回原来的位置
             moveNavIndicator(currentBottomTab, true);
             selectBottomTab(2);
             return;
         }
-        if (best != currentBottomTab) {
+        if (best >= 0 && best != currentBottomTab) {
             selectBottomTab(best);
         } else {
-            moveNavIndicator(best, true);
+            moveNavIndicator(currentBottomTab, true);
         }
     }
 

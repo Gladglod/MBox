@@ -110,4 +110,32 @@
     <dimen name="vs_640">256dp</dimen>
     <dimen name="vs_720">288dp</dimen>
     <dimen name="vs_960">320dp</dimen>
+
+    <!--
+      ==================== 音乐模块 ====================
+      参照设计稿定的固定尺寸。项目里 dp 会随 AutoSize 的 density 一起缩放，
+      所以这里直接写 dp，和 vs_* 等效，只是名字更好读。
+    -->
+    <dimen name="music_topbar_h">56dp</dimen>
+    <dimen name="music_bar_h">78dp</dimen>
+    <dimen name="music_bar_circle">56dp</dimen>
+    <dimen name="music_bar_cover">44dp</dimen>
+    <dimen name="music_page_bottom_pad">104dp</dimen>
+    <dimen name="music_card_w">236dp</dimen>
+    <dimen name="music_card_cover">104dp</dimen>
+    <dimen name="music_card_play">40dp</dimen>
+    <dimen name="music_row_cover">52dp</dimen>
+    <dimen name="music_cover_card">132dp</dimen>
+    <dimen name="music_lib_sub_w">104dp</dimen>
+    <dimen name="music_lib_sub_cover">88dp</dimen>
+    <dimen name="music_search_h">42dp</dimen>
+    <dimen name="music_refresh_btn">40dp</dimen>
+    <!-- 播放页 -->
+    <dimen name="music_player_cover">300dp</dimen>
+    <dimen name="music_player_control">56dp</dimen>
+    <dimen name="music_action_icon">34dp</dimen>
+    <!-- 我的页 -->
+    <dimen name="mine_avatar">48dp</dimen>
+    <dimen name="mine_stat_cover">52dp</dimen>
+    <dimen name="mine_banner_h">78dp</dimen>
 </resources>

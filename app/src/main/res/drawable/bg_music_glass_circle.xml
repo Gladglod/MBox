@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐模块底部圆形按钮的液态玻璃底：
+  半透明面板 + 1dp 描边 + 顶部高光渐变。日/夜两套颜色由 music_glass_* 提供。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/music_glass_fill" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/music_glass_stroke" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/music_glass_fill_top"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

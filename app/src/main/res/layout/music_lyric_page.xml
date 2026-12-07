@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  歌词页：点播放页中间封面进来的整屏页。
+
+  顶部：× + 小封面/歌名/歌手 + 收藏；
+  中间：逐行歌词，当前行高亮；
+  底部：进度条 + 播放/下一首胶囊，右下「唱」（占位）和「词」（歌词设置）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lyricRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_music_player_ambient"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/vs_160"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingLeft="16dp"
+        android:paddingEnd="16dp"
+        android:paddingRight="16dp">
+
+        <ImageView
+            android:id="@+id/btnLyricClose"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/audio_close"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_player_close"
+            android:tint="@color/ui_text_primary" />
+
+        <com.github.tvbox.osc.ui.widget.MusicCoverView
+            android:id="@+id/ivLyricCover"
+            android:layout_width="@dimen/vs_108"
+            android:layout_height="@dimen/vs_108"
+            android:layout_marginStart="10dp"
+            android:layout_marginLeft="10dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvLyricTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/audio_now_playing"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/ts_20" />
+
+            <TextView
+                android:id="@+id/tvLyricArtist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/audio_unknown_artist"
+                android:textColor="@color/ui_text_secondary"
+                android:textSize="@dimen/ts_14" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnLyricFavIcon"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/music_favorite"
+            android:focusable="true"
+            android:padding="10dp"
+            android:src="@drawable/ic_music_heart"
+            android:tint="@color/ui_text_primary" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/lyricScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/lyricLines"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingLeft="20dp"
+            android:paddingTop="48dp"
+            android:paddingEnd="20dp"
+            android:paddingRight="20dp"
+            android:paddingBottom="24dp" />
+    </ScrollView>
+
+    <SeekBar
+        android:id="@+id/lyricSeekBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginLeft="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginRight="20dp"
+        android:max="1000"
+        android:progress="0"
+        android:progressTint="@color/ui_text_primary"
+        android:thumbTint="@color/ui_text_primary" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="20dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingLeft="20dp"
+        android:paddingEnd="20dp"
+        android:paddingRight="20dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/music_player_control"
+            android:background="@drawable/bg_music_play_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingLeft="14dp"
+            android:paddingEnd="14dp"
+            android:paddingRight="14dp">
+
+            <ImageView
+                android:id="@+id/btnLyricPlay"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/audio_play"
+                android:focusable="true"
+                android:src="@drawable/ic_player_play"
+                android:tint="@color/ui_text_primary" />
+
+            <ImageView
+                android:id="@+id/btnLyricNext"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginLeft="18dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/audio_next"
+                android:focusable="true"
+                android:src="@drawable/ic_player_next"
+                android:tint="@color/ui_text_primary" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/btnLyricSing"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_music_circle_soft"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_lyric_sing"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="@dimen/ts_14" />
+
+        <TextView
+            android:id="@+id/btnLyricConfig"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginLeft="10dp"
+            android:background="@drawable/bg_music_circle_soft"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_lyric_config"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+</LinearLayout>

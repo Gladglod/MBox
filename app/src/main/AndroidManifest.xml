@@ -53,6 +53,10 @@
             android:name=".ui.activity.LivePlayActivity"
             />
         <activity
+            android:name=".ui.activity.AudioPlayerActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:launchMode="singleTop" />
+        <activity
             android:name=".ui.activity.DetailActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:supportsPictureInPicture="true"

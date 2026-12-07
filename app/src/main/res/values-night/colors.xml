@@ -25,6 +25,12 @@
     <color name="ui_muted">#FF7A7A7A</color>
     <color name="ui_danger">#FFFF6B6B</color>
     <color name="ui_accent_soft">#1A02F8E1</color>
+
+    <!-- 夜间玻璃：低透明白 + 亮描边 -->
+    <color name="music_glass_fill">#1FFFFFFF</color>
+    <color name="music_glass_fill_top">#33FFFFFF</color>
+    <color name="music_glass_stroke">#33FFFFFF</color>
+    <color name="music_glass_shadow">#33000000</color>
     <color name="ui_poster_placeholder">#FF1E1E1E</color>
     <color name="ui_poster_stroke">#24FFFFFF</color>
     <color name="ui_material">#F50E0E12</color>
@@ -61,4 +67,16 @@
     <color name="glass_indicator_fill">#1F02F8E1</color>
     <color name="glass_indicator_stroke">#5C02F8E1</color>
     <color name="glass_indicator_highlight">#1FFFFFFF</color>
+
+    <!-- 音乐模块点缀色：夜间整体提亮，保证在深底上的对比 -->
+    <color name="music_tone_green">#FF22C55E</color>
+    <color name="music_tone_purple">#FFA78BFA</color>
+    <color name="music_tone_blue">#FF3B82F6</color>
+    <color name="music_tone_cyan">#FF38BDF8</color>
+    <color name="music_tone_amber">#FFF59E0B</color>
+    <color name="music_tone_pink">#FFF472B6</color>
+    <color name="music_on_tone">#FFFFFFFF</color>
+    <color name="music_scrim_top">#000E0E12</color>
+    <color name="music_scrim_bottom">#F20E0E12</color>
+    <color name="music_favorite_red">#FFFF5C7A</color>
 </resources>

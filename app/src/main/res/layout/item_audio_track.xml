@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/vs_4"
+    android:background="@drawable/bg_audio_track"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/vs_120"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/vs_12"
+    android:paddingLeft="@dimen/vs_12"
+    android:paddingTop="@dimen/vs_6"
+    android:paddingEnd="@dimen/vs_12"
+    android:paddingRight="@dimen/vs_12"
+    android:paddingBottom="@dimen/vs_6">
+
+    <TextView
+        android:id="@+id/tvTrackIndex"
+        android:layout_width="@dimen/vs_56"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/ui_text_tertiary"
+        android:textSize="@dimen/ts_14" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/vs_6"
+        android:layout_marginLeft="@dimen/vs_6"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvTrackTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_18" />
+
+        <TextView
+            android:id="@+id/tvTrackArtist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvTrackTag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/vs_8"
+        android:layout_marginLeft="@dimen/vs_8"
+        android:background="@drawable/bg_chip"
+        android:paddingStart="@dimen/vs_8"
+        android:paddingLeft="@dimen/vs_8"
+        android:paddingTop="@dimen/vs_1"
+        android:paddingEnd="@dimen/vs_8"
+        android:paddingRight="@dimen/vs_8"
+        android:paddingBottom="@dimen/vs_1"
+        android:textColor="@color/ui_text_secondary"
+        android:textSize="@dimen/ts_10" />
+</LinearLayout>

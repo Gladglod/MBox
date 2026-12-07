@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 从最近播放添加歌曲到「我喜欢的音乐」 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/vs_140"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingLeft="12dp"
+        android:paddingEnd="12dp"
+        android:paddingRight="12dp">
+
+        <ImageView
+            android:id="@+id/btnAddRecentBack"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/audio_back"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_audio_back"
+            android:tint="@color/ui_text_primary" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/music_add_from_recent_title"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_22" />
+
+        <TextView
+            android:id="@+id/btnAddRecentDone"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingLeft="8dp"
+            android:paddingEnd="8dp"
+            android:paddingRight="8dp"
+            android:text="@string/home_filter_done"
+            android:textColor="@color/ui_accent"
+            android:textSize="@dimen/ts_18" />
+    </LinearLayout>
+
+    <EditText
+        android:id="@+id/etAddRecentFilter"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/vs_100"
+        android:layout_marginStart="16dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginRight="16dp"
+        android:background="@drawable/bg_music_search"
+        android:drawableStart="@drawable/ic_music_search"
+        android:drawableLeft="@drawable/ic_music_search"
+        android:drawablePadding="8dp"
+        android:hint="@string/music_search_hint_full"
+        android:importantForAutofill="no"
+        android:paddingStart="12dp"
+        android:paddingLeft="12dp"
+        android:singleLine="true"
+        android:textColor="@color/ui_text_primary"
+        android:textColorHint="@color/ui_text_hint"
+        android:textSize="@dimen/ts_16" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginRight="16dp"
+        android:text="@string/mine_recent"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/ts_22" />
+
+    <TextView
+        android:id="@+id/tvAddRecentEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="48dp"
+        android:text="@string/music_playlist_empty"
+        android:textColor="@color/ui_text_tertiary"
+        android:textSize="@dimen/ts_16"
+        android:visibility="gone" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/addRecentTrackList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingLeft="16dp"
+            android:paddingEnd="16dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="@dimen/music_page_bottom_pad" />
+    </ScrollView>
+</LinearLayout>

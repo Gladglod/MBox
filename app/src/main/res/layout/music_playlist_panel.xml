@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  播放列表抽屉：从下往上滑出，只占屏幕下半部分。
+  上半部分是半透明遮罩，点一下收起；抽屉顶部右边是「添加歌曲」和「播放模式」。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/panelScrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#66000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/panelContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_music_sheet"
+        android:clickable="true"
+        android:elevation="@dimen/vs_8"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/vs_120"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/vs_20"
+            android:paddingLeft="@dimen/vs_20"
+            android:paddingEnd="@dimen/vs_14"
+            android:paddingRight="@dimen/vs_14">
+
+            <TextView
+                android:id="@+id/tvPanelTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/audio_panel_playlist"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/ts_24" />
+
+            <ImageView
+                android:id="@+id/btnPanelAdd"
+                android:layout_width="@dimen/vs_100"
+                android:layout_height="@dimen/vs_100"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/music_panel_add"
+                android:focusable="true"
+                android:padding="@dimen/vs_14"
+                android:src="@drawable/ic_music_folder"
+                android:tint="@color/ui_text_primary" />
+
+            <ImageView
+                android:id="@+id/btnPanelMode"
+                android:layout_width="@dimen/vs_100"
+                android:layout_height="@dimen/vs_100"
+                android:layout_marginStart="2dp"
+                android:layout_marginLeft="2dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/audio_play_mode"
+                android:focusable="true"
+                android:padding="@dimen/vs_14"
+                android:src="@drawable/ic_music_repeat"
+                android:tint="@color/ui_text_primary" />
+
+            <ImageView
+                android:id="@+id/btnPanelClose"
+                android:layout_width="@dimen/vs_100"
+                android:layout_height="@dimen/vs_100"
+                android:layout_marginStart="2dp"
+                android:layout_marginLeft="2dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/audio_close"
+                android:focusable="true"
+                android:padding="@dimen/vs_14"
+                android:src="@drawable/ic_player_close"
+                android:tint="@color/ui_text_primary" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/playlistList"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/vs_10"
+            android:paddingLeft="@dimen/vs_10"
+            android:paddingTop="@dimen/vs_6"
+            android:paddingEnd="@dimen/vs_10"
+            android:paddingRight="@dimen/vs_10"
+            android:paddingBottom="@dimen/vs_10" />
+    </LinearLayout>
+</LinearLayout>

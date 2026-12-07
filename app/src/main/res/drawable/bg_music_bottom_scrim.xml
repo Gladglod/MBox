@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  底部栏的渐隐遮罩：顶部全透明，越往下越接近页面底色。
+  内容从底部栏下面滚过去时，靠这层把文字和图标托起来，
+  又不会像实心底栏那样把整块内容切掉。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="@color/music_scrim_bottom"
+        android:startColor="@color/music_scrim_top"
+        android:type="linear" />
+</shape>
