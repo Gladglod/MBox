@@ -79,4 +79,5 @@
     <color name="music_scrim_top">#000E0E12</color>
     <color name="music_scrim_bottom">#F20E0E12</color>
     <color name="music_favorite_red">#FFFF5C7A</color>
+    <color name="music_search_icon">#FF9CA3AF</color>
 </resources>

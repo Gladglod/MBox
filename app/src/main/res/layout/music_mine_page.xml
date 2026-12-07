@@ -270,15 +270,15 @@
                 android:layout_weight="1" />
 
             <ImageView
-                android:id="@+id/btnMineSort"
+                android:id="@+id/btnMineImport"
                 android:layout_width="@dimen/vs_90"
                 android:layout_height="@dimen/vs_90"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
-                android:contentDescription="@string/mine_sort"
+                android:contentDescription="@string/music_import_playlist"
                 android:focusable="true"
                 android:padding="10dp"
-                android:src="@drawable/ic_music_sort"
+                android:src="@drawable/ic_music_import"
                 android:tint="@color/ui_text_secondary" />
 
             <ImageView
@@ -291,6 +291,18 @@
                 android:focusable="true"
                 android:padding="10dp"
                 android:src="@drawable/ic_music_plus"
+                android:tint="@color/ui_text_secondary" />
+
+            <ImageView
+                android:id="@+id/btnMinePlaylistBatch"
+                android:layout_width="@dimen/vs_90"
+                android:layout_height="@dimen/vs_90"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/music_batch"
+                android:focusable="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_music_batch"
                 android:tint="@color/ui_text_secondary" />
         </LinearLayout>
 

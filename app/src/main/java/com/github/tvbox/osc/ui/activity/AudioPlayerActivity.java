@@ -113,6 +113,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int PAGE_LOCAL = 7;
     private static final int PAGE_ADD_FROM_RECENT = 8;
     private static final int PAGE_BATCH_SELECT = 9;
+    private static final int PAGE_PLAYLIST_BATCH = 10;
     private static final String PREF_FAV_SORT = "music_fav_sort";
     private static final String PREF_FAV = "music_favorites";
     private static final String PREF_RECENT = "music_recent";
@@ -246,8 +247,11 @@ public class AudioPlayerActivity extends BaseActivity {
     private View btnMineFav;
     private View btnMineRecent;
     private View btnMineLocal;
-    private View btnMineSort;
+    private View btnMineImport;
+    private View btnMinePlaylistBatch;
     private View btnMineAdd;
+    private TextView tvMineSelfCount;
+    private TextView tvMineCollectCount;
     private MusicCoverView ivMineAvatar;
     private MusicCoverView ivMineFav;
     private MusicCoverView ivMineRecent;
@@ -293,6 +297,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private List<MusicTrack> batchSource = new ArrayList<>();
     private int batchOrigin = PAGE_FAVORITE;
     private String batchPlaylistId = "";
+
+    // 歌单批量选择独立页
+    private View playlistBatchPage;
+    private LinearLayout playlistBatchList;
+    private TextView tvPlaylistBatchSelected;
+    private TextView tvPlaylistBatchEmpty;
+    private final List<CustomPlaylist> playlistBatchSelected = new ArrayList<>();
 
     // 歌单面板
     private View panelScrim;
@@ -463,8 +474,11 @@ public class AudioPlayerActivity extends BaseActivity {
         btnMineFav = findViewById(R.id.btnMineFav);
         btnMineRecent = findViewById(R.id.btnMineRecent);
         btnMineLocal = findViewById(R.id.btnMineLocal);
-        btnMineSort = findViewById(R.id.btnMineSort);
+        btnMineImport = findViewById(R.id.btnMineImport);
+        btnMinePlaylistBatch = findViewById(R.id.btnMinePlaylistBatch);
         btnMineAdd = findViewById(R.id.btnMineAdd);
+        tvMineSelfCount = findViewById(R.id.tvMineSelfCount);
+        tvMineCollectCount = findViewById(R.id.tvMineCollectCount);
         ivMineAvatar = findViewById(R.id.ivMineAvatar);
         ivMineFav = findViewById(R.id.ivMineFav);
         ivMineRecent = findViewById(R.id.ivMineRecent);
@@ -500,6 +514,11 @@ public class AudioPlayerActivity extends BaseActivity {
         tvBatchTitle = findViewById(R.id.tvBatchTitle);
         tvBatchSelected = findViewById(R.id.tvBatchSelected);
         tvBatchEmpty = findViewById(R.id.tvBatchEmpty);
+
+        playlistBatchPage = findViewById(R.id.musicPlaylistBatchPage);
+        playlistBatchList = findViewById(R.id.playlistBatchList);
+        tvPlaylistBatchSelected = findViewById(R.id.tvPlaylistBatchSelected);
+        tvPlaylistBatchEmpty = findViewById(R.id.tvPlaylistBatchEmpty);
 
         panelScrim = findViewById(R.id.panelScrim);
         panelContainer = findViewById(R.id.panelContainer);
@@ -1715,14 +1734,15 @@ public class AudioPlayerActivity extends BaseActivity {
                 showPage(PAGE_SETTINGS, true);
             }
         });
-        View.OnClickListener soon = new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toast(getString(R.string.mine_toast_soon));
-            }
-        };
-        btnMineSort.setOnClickListener(soon);
-        btnMineAdd.setOnClickListener(v -> showCreatePlaylistDialog(null));
+        btnMineImport.setOnClickListener(v -> toast(getString(R.string.mine_toast_soon)));
+        btnMineAdd.setOnClickListener(v -> showCreatePlaylistSheet(null));
+        btnMinePlaylistBatch.setOnClickListener(v -> openPlaylistBatchPage());
+        findViewById(R.id.btnPlaylistBatchSelectAll).setOnClickListener(v ->
+                toggleSelectAllPlaylists());
+        findViewById(R.id.btnPlaylistBatchDone).setOnClickListener(v ->
+                closePlaylistBatchPage());
+        findViewById(R.id.btnPlaylistBatchDelete).setOnClickListener(v ->
+                deleteSelectedPlaylists());
 
         btnMineFav.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1759,11 +1779,16 @@ public class AudioPlayerActivity extends BaseActivity {
         tvMineRecentCount.setText(getString(R.string.mine_recent) + " " + recent.size());
         tvMineLocalCount.setText(getString(R.string.mine_local) + " " + allTracks.size());
 
+        List<CustomPlaylist> playlists = loadCustomPlaylists();
+        tvMineSelfCount.setText(getString(R.string.mine_self_playlists_format, playlists.size()));
+        tvMineCollectCount.setText(getString(R.string.mine_collect_playlists_format, 0));
+
         minePlaylistContainer.removeAllViews();
-        addMinePlaylistRow(getString(R.string.mine_local), allTracks, getString(R.string.mine_local));
-        addMinePlaylistRow(getString(R.string.mine_fav), favorites, getString(R.string.mine_fav));
-        addMinePlaylistRow(getString(R.string.mine_recent), recent, getString(R.string.mine_recent));
-        for (CustomPlaylist playlist : loadCustomPlaylists()) {
+        minePlaylistContainer.addView(getLayoutInflater().inflate(
+                R.layout.item_music_new_playlist_row, minePlaylistContainer, false));
+        minePlaylistContainer.getChildAt(minePlaylistContainer.getChildCount() - 1)
+                .setOnClickListener(v -> showCreatePlaylistSheet(null));
+        for (CustomPlaylist playlist : playlists) {
             addMinePlaylistRow(playlist.name, playlist.tracks, playlist.name);
         }
     }
@@ -2129,7 +2154,6 @@ public class AudioPlayerActivity extends BaseActivity {
         row.findViewById(R.id.ivCollectionCheck).setVisibility(View.GONE);
 
         row.setOnClickListener(v -> playCollection(source, index));
-        row.findViewById(R.id.btnCollectionAdd).setOnClickListener(v -> addToFavorites(track));
         row.findViewById(R.id.btnCollectionMore).setOnClickListener(v ->
                 showTrackActionSheet(track, page, ""));
         return row;
@@ -2454,7 +2478,7 @@ public class AudioPlayerActivity extends BaseActivity {
         list.addView(buildPlaylistPickRow(dialog, list, getString(R.string.music_new_playlist),
                 "", "+", v -> {
                     dialog.dismiss();
-                    showCreatePlaylistDialog(pending);
+                    showCreatePlaylistSheet(pending);
                 }));
 
         final List<MusicTrack> favorites = loadStored(PREF_FAV);
@@ -2523,37 +2547,123 @@ public class AudioPlayerActivity extends BaseActivity {
         toast(getString(R.string.music_playlist_added, playlist.name));
     }
 
-    private void showCreatePlaylistDialog(final List<MusicTrack> initial) {
-        final EditText input = new EditText(this);
-        input.setHint(R.string.music_new_playlist_hint);
-        input.setSingleLine(true);
-        int pad = dp(16);
-        input.setPadding(pad, pad, pad, pad);
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.music_new_playlist)
-                .setView(input)
-                .setNegativeButton(R.string.music_cancel, null)
-                .setPositiveButton(R.string.action_confirm, (dialog, which) -> {
-                    String name = input.getText() == null
-                            ? "" : input.getText().toString().trim();
-                    if (TextUtils.isEmpty(name)) name = getString(R.string.music_new_playlist_default);
-                    CustomPlaylist playlist = new CustomPlaylist();
-                    playlist.id = "pl_" + System.currentTimeMillis();
-                    playlist.name = name;
-                    playlist.cover = initial == null || initial.isEmpty()
-                            ? "" : initial.get(0).cover;
-                    if (initial != null) {
-                        for (MusicTrack track : initial) {
-                            if (!containsTrack(playlist.tracks, track)) playlist.tracks.add(track);
-                        }
-                    }
-                    List<CustomPlaylist> all = loadCustomPlaylists();
-                    all.add(playlist);
-                    saveCustomPlaylists(all);
-                    buildMinePage();
-                    toast(getString(R.string.music_playlist_created, name));
-                })
-                .show();
+    /** 新建歌单：向上弹出的抽屉 */
+    private void showCreatePlaylistSheet(final List<MusicTrack> initial) {
+        final Dialog dialog = showBottomSheet(R.layout.music_create_playlist_sheet);
+        final EditText input = dialog.findViewById(R.id.etCreatePlaylistName);
+        dialog.findViewById(R.id.createPlaylistScrim).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.btnCreatePlaylistConfirm).setOnClickListener(v -> {
+            String name = input.getText() == null ? "" : input.getText().toString().trim();
+            if (TextUtils.isEmpty(name)) name = getString(R.string.music_new_playlist_default);
+            CustomPlaylist playlist = new CustomPlaylist();
+            playlist.id = "pl_" + System.currentTimeMillis();
+            playlist.name = name;
+            playlist.cover = initial == null || initial.isEmpty() ? "" : initial.get(0).cover;
+            if (initial != null) {
+                for (MusicTrack track : initial) {
+                    if (!containsTrack(playlist.tracks, track)) playlist.tracks.add(track);
+                }
+            }
+            List<CustomPlaylist> all = loadCustomPlaylists();
+            all.add(playlist);
+            saveCustomPlaylists(all);
+            buildMinePage();
+            dialog.dismiss();
+            toast(getString(R.string.music_playlist_created, name));
+        });
+        input.requestFocus();
+    }
+
+    // ------------------------------------------------------------------ 歌单批量选择
+
+    private void openPlaylistBatchPage() {
+        playlistBatchSelected.clear();
+        showPage(PAGE_PLAYLIST_BATCH, true);
+        buildPlaylistBatchPage();
+    }
+
+    private void buildPlaylistBatchPage() {
+        if (playlistBatchList == null) return;
+        List<CustomPlaylist> all = loadCustomPlaylists();
+        playlistBatchList.removeAllViews();
+        tvPlaylistBatchEmpty.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
+        for (final CustomPlaylist playlist : all) {
+            View row = getLayoutInflater().inflate(R.layout.item_music_playlist_batch_row,
+                    playlistBatchList, false);
+            MusicCoverView cover = row.findViewById(R.id.ivPlaylistBatchCover);
+            cover.setLabel(playlist.name);
+            cover.setCornerRadiusDp(10);
+            String coverUrl = TextUtils.isEmpty(playlist.cover) && !playlist.tracks.isEmpty()
+                    ? playlist.tracks.get(0).cover : playlist.cover;
+            if (!TextUtils.isEmpty(coverUrl)) cover.setCoverUrl(coverUrl);
+            ((TextView) row.findViewById(R.id.tvPlaylistBatchName)).setText(playlist.name);
+            ((TextView) row.findViewById(R.id.tvPlaylistBatchCount))
+                    .setText(getString(R.string.music_playlist_track_count, playlist.tracks.size()));
+            final ImageView check = row.findViewById(R.id.ivPlaylistBatchCheck);
+            check.setImageResource(isSelectedPlaylist(playlist)
+                    ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+            row.setOnClickListener(v -> {
+                if (isSelectedPlaylist(playlist)) removeSelectedPlaylist(playlist);
+                else playlistBatchSelected.add(playlist);
+                check.setImageResource(isSelectedPlaylist(playlist)
+                        ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+                updatePlaylistBatchSelectedLabel();
+            });
+            playlistBatchList.addView(row);
+        }
+        updatePlaylistBatchSelectedLabel();
+    }
+
+    private boolean isSelectedPlaylist(CustomPlaylist playlist) {
+        for (CustomPlaylist selected : playlistBatchSelected) {
+            if (playlist != null && playlist.id.equals(selected.id)) return true;
+        }
+        return false;
+    }
+
+    private void removeSelectedPlaylist(CustomPlaylist playlist) {
+        Iterator<CustomPlaylist> iterator = playlistBatchSelected.iterator();
+        while (iterator.hasNext()) {
+            if (playlist.id.equals(iterator.next().id)) iterator.remove();
+        }
+    }
+
+    private void updatePlaylistBatchSelectedLabel() {
+        if (tvPlaylistBatchSelected != null) {
+            tvPlaylistBatchSelected.setText(getString(
+                    R.string.music_selected_playlist_count, playlistBatchSelected.size()));
+        }
+    }
+
+    private void toggleSelectAllPlaylists() {
+        List<CustomPlaylist> all = loadCustomPlaylists();
+        if (!all.isEmpty() && playlistBatchSelected.size() == all.size()) playlistBatchSelected.clear();
+        else {
+            playlistBatchSelected.clear();
+            playlistBatchSelected.addAll(all);
+        }
+        buildPlaylistBatchPage();
+    }
+
+    private void closePlaylistBatchPage() {
+        showPage(PAGE_MINE, true);
+        buildMinePage();
+    }
+
+    private void deleteSelectedPlaylists() {
+        if (playlistBatchSelected.isEmpty()) {
+            toast(getString(R.string.music_pick_playlist_first));
+            return;
+        }
+        List<CustomPlaylist> all = loadCustomPlaylists();
+        Iterator<CustomPlaylist> iterator = all.iterator();
+        while (iterator.hasNext()) {
+            if (isSelectedPlaylist(iterator.next())) iterator.remove();
+        }
+        saveCustomPlaylists(all);
+        playlistBatchSelected.clear();
+        closePlaylistBatchPage();
+        toast(getString(R.string.music_track_remove));
     }
 
     /** 所有底部抽屉共用的全屏透明容器：上半屏遮罩，下半屏内容 */
@@ -2903,7 +3013,8 @@ public class AudioPlayerActivity extends BaseActivity {
                 : page == PAGE_RECENT ? recentPage
                 : page == PAGE_LOCAL ? localPage
                 : page == PAGE_ADD_FROM_RECENT ? addFromRecentPage
-                : page == PAGE_BATCH_SELECT ? batchPage : lyricPage;
+                : page == PAGE_BATCH_SELECT ? batchPage
+                : page == PAGE_PLAYLIST_BATCH ? playlistBatchPage : lyricPage;
         if (target == null) return;
         boolean changed = currentPage != page;
         currentPage = page;
@@ -2918,10 +3029,12 @@ public class AudioPlayerActivity extends BaseActivity {
         setPageVisible(localPage, page == PAGE_LOCAL);
         setPageVisible(addFromRecentPage, page == PAGE_ADD_FROM_RECENT);
         setPageVisible(batchPage, page == PAGE_BATCH_SELECT);
+        setPageVisible(playlistBatchPage, page == PAGE_PLAYLIST_BATCH);
         // 播放页、歌词页和新增的独立页都是整屏页，把底栏收起来
         if (bottomBar != null) {
             bottomBar.setVisibility(page == PAGE_NOW_PLAYING || page == PAGE_LYRIC
                     || page == PAGE_ADD_FROM_RECENT || page == PAGE_BATCH_SELECT
+                    || page == PAGE_PLAYLIST_BATCH
                     ? View.GONE : View.VISIBLE);
         }
 
@@ -3370,6 +3483,10 @@ public class AudioPlayerActivity extends BaseActivity {
         }
         if (currentPage == PAGE_BATCH_SELECT) {
             closeBatchPage();
+            return;
+        }
+        if (currentPage == PAGE_PLAYLIST_BATCH) {
+            closePlaylistBatchPage();
             return;
         }
         if (currentPage == PAGE_FAVORITE || currentPage == PAGE_RECENT

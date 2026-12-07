@@ -66,6 +66,8 @@
         android:drawableStart="@drawable/ic_music_search"
         android:drawableLeft="@drawable/ic_music_search"
         android:drawablePadding="8dp"
+        android:drawableTint="@color/music_search_icon"
+        android:drawableTintMode="src_in"
         android:hint="@string/music_search_hint_full"
         android:importantForAutofill="no"
         android:paddingStart="12dp"

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 歌单批量选择：编辑自建歌单 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/vs_140"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingLeft="16dp"
+        android:paddingEnd="16dp"
+        android:paddingRight="16dp">
+
+        <TextView
+            android:id="@+id/btnPlaylistBatchSelectAll"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_select_all"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_18" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/music_batch_title"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_22" />
+
+        <TextView
+            android:id="@+id/btnPlaylistBatchDone"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/home_filter_done"
+            android:textColor="@color/ui_accent"
+            android:textSize="@dimen/ts_18" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPlaylistBatchEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="48dp"
+                android:text="@string/music_playlist_empty"
+                android:textColor="@color/ui_text_tertiary"
+                android:textSize="@dimen/ts_16"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/playlistBatchList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingLeft="16dp"
+                android:paddingEnd="16dp"
+                android:paddingRight="16dp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@color/ui_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingLeft="16dp"
+        android:paddingEnd="16dp"
+        android:paddingRight="16dp">
+
+        <TextView
+            android:id="@+id/tvPlaylistBatchSelected"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/music_selected_playlist_count"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="@dimen/ts_16" />
+
+        <LinearLayout
+            android:id="@+id/btnPlaylistBatchDelete"
+            android:layout_width="64dp"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_music_delete"
+                android:tint="@color/ui_text_tertiary" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/music_batch_delete"
+                android:textColor="@color/ui_text_tertiary"
+                android:textSize="@dimen/ts_10" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

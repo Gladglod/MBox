@@ -68,7 +68,7 @@
                 android:layout_height="18dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_music_search"
-                android:tint="@color/ui_text_tertiary" />
+                android:tint="@color/music_search_icon" />
 
             <EditText
                 android:id="@+id/etMusicSearch"

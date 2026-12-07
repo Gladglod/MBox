@@ -157,6 +157,8 @@
     <string name="mine_local">本地</string>
     <string name="mine_self_playlists">自建歌单 3</string>
     <string name="mine_collect_playlists">收藏歌单 0</string>
+    <string name="mine_self_playlists_format">自建歌单 %1$d</string>
+    <string name="mine_collect_playlists_format">收藏歌单 %1$d</string>
     <string name="mine_sort">排序</string>
     <string name="mine_add">新建歌单</string>
     <string name="mine_toast_soon">这个功能还没接入</string>
@@ -184,6 +186,7 @@
     <string name="music_playlist_created">已新建歌单「%1$s」</string>
     <string name="music_playlist_added">已添加到歌单「%1$s」</string>
     <string name="music_pick_song_first">请先选择歌曲</string>
+    <string name="music_pick_playlist_first">请先选择歌单</string>
     <string name="music_added_to_next">已添加到下一首播放</string>
     <string name="music_menu_add_from_recent">从最近播放中添加</string>
     <string name="music_menu_sort_default">按添加顺序</string>
@@ -191,6 +194,8 @@
     <string name="music_fav_count_line">%1$d首 · by 我</string>
     <string name="music_play_all_count">全部播放 (%1$d)</string>
     <string name="music_selected_count">已选 %1$d 首</string>
+    <string name="music_selected_playlist_count">已经选定%1$d张歌单</string>
+    <string name="music_import_playlist">导入歌单</string>
     <string name="music_not_support_tab">这个标签页还没有内容</string>
     <string name="music_tab_music">Music</string>
     <string name="music_tab_library">乐库</string>

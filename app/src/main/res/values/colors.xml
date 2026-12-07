@@ -84,6 +84,8 @@
     <color name="ui_text_tertiary">#4D000000</color>
     <!-- 输入框 hint -->
     <color name="ui_text_hint">#66000000</color>
+    <!-- 音乐模块搜索图标：按设计稿统一为浅灰圆角放大镜 -->
+    <color name="music_search_icon">#FFC7C7C7</color>
     <!-- 分隔线 -->
     <color name="ui_divider">#14000000</color>
     <!-- 图标着色 -->

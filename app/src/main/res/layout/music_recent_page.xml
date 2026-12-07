@@ -46,7 +46,7 @@
             android:contentDescription="@string/music_batch"
             android:focusable="true"
             android:padding="8dp"
-            android:src="@drawable/ic_music_add_list"
+            android:src="@drawable/ic_music_batch"
             android:tint="@color/ui_text_primary" />
     </LinearLayout>
 

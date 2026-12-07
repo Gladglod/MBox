@@ -142,7 +142,7 @@
                     android:focusable="true"
                     android:padding="7dp"
                     android:src="@drawable/ic_music_search"
-                    android:tint="@color/ui_text_tertiary" />
+                    android:tint="@color/music_search_icon" />
 
                 <ImageView
                     android:id="@+id/btnFavBatch"
@@ -153,8 +153,8 @@
                     android:contentDescription="@string/music_batch"
                     android:focusable="true"
                     android:padding="7dp"
-                    android:src="@drawable/ic_music_add_list"
-                    android:tint="@color/ui_text_tertiary" />
+                android:src="@drawable/ic_music_batch"
+                android:tint="@color/ui_text_tertiary" />
             </LinearLayout>
 
             <EditText

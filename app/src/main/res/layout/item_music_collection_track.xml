@@ -58,18 +58,6 @@
     </LinearLayout>
 
     <ImageView
-        android:id="@+id/btnCollectionAdd"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:contentDescription="@string/music_panel_add"
-        android:focusable="true"
-        android:padding="6dp"
-        android:src="@drawable/ic_music_add_list"
-        android:tint="@color/ui_text_tertiary" />
-
-    <ImageView
         android:id="@+id/btnCollectionMore"
         android:layout_width="34dp"
         android:layout_height="34dp"
