@@ -182,4 +182,7 @@
     <color name="glass_indicator_stroke">#4D007A70</color>
     <!-- 指示器顶部高光 -->
     <color name="glass_indicator_highlight">#59FFFFFF</color>
+
+    <!-- 应用启动图标（自适应图标背景层；前景为 drawable/ic_launcher_foreground.xml 矢量） -->
+    <color name="ic_launcher_background">#FFE4F9E4</color>
 </resources>

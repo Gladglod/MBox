@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知栏小图标：系统会按 alpha 上色，故做成纯白剪影（卡片 + 镂空播放三角） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 24dp 绘制，需把 108 视口内的内容放大，否则状态栏上会很小 -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="2"
+        android:scaleY="2">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M36.79,32.90L71.21,32.90C74.55,32.90,77.26,35.61,77.26,38.95L77.26,64.55C77.26,67.89,74.55,70.61,71.21,70.61L36.79,70.61C33.45,70.61,30.74,67.89,30.74,64.55L30.74,38.95C30.74,35.61,33.45,32.90,36.79,32.90ZM45.96,43.62Q45.96,42.07,47.32,42.82L61.89,50.83Q63.25,51.58,61.89,52.33L47.32,60.34Q45.96,61.09,45.96,59.53L45.96,43.62Z" />
+    </group>
+</vector>

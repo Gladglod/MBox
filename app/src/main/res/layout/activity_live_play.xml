@@ -193,7 +193,7 @@
                     android:layout_height="26dp"
                     android:layout_alignParentLeft="true"
                     android:layout_centerVertical="true"
-                    android:src="@drawable/app_icon" />
+                    android:src="@drawable/app_logo" />
 
                 <TextView
                     android:id="@+id/tv_right_top_epg_name"
