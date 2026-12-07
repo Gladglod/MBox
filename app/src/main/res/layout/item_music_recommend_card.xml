@@ -64,7 +64,9 @@
             android:id="@+id/btnCardPlay"
             android:layout_width="@dimen/music_card_play"
             android:layout_height="@dimen/music_card_play"
-            android:background="@drawable/bg_music_circle">
+            android:background="@drawable/bg_music_circle"
+            android:clickable="true"
+            android:focusable="true">
 
             <ImageView
                 android:layout_width="@dimen/vs_40"

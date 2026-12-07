@@ -52,6 +52,7 @@ import com.github.tvbox.osc.music.Lyric;
 import com.github.tvbox.osc.music.MusicLibrary;
 import com.github.tvbox.osc.music.MusicTrack;
 import com.github.tvbox.osc.music.api.MusicBoard;
+import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
 import com.github.tvbox.osc.ui.dialog.ManualResolveDialog;
 import com.github.tvbox.osc.ui.dialog.SourceUrlDialog;
@@ -87,6 +88,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 音乐模块（测试版）。
@@ -149,8 +151,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private final List<MusicTrack> queue = new ArrayList<>();
     /** 首页「偶遇心动单曲」那一段，刷新键换的就是它 */
     private final List<MusicTrack> singleTracks = new ArrayList<>();
-    /** 从平台榜单拉回来的首页推荐流；没拉到时退回本地曲目 */
+    /** 五个平台随机汇总的歌曲池，首页三块内容都从这里取 */
     private final List<MusicTrack> homeFeed = new ArrayList<>();
+    private final List<List<MusicTrack>> recommendGroups = new ArrayList<>();
+    private final List<List<MusicTrack>> singleGroups = new ArrayList<>();
+    private final List<MusicPlaylist> discoveredPlaylists = new ArrayList<>();
+    private boolean homeLoaded;
+    private int homeLoadToken;
     private final List<MusicLibrary.Group> libraryGroups = new ArrayList<>();
 
     private MusicPlaylistAdapter panelAdapter;
@@ -634,29 +641,58 @@ public class AudioPlayerActivity extends BaseActivity {
      * 首页的推荐流也从平台榜单里取一批真歌。
      * 取不到（没音源 / 接口挂了）就保持本地曲目，页面不至于空着。
      */
+    /** 五个平台各取一个榜单，随机汇总成首页三块内容共用的歌曲池 */
     private void loadHomeFeed() {
-        if (!homeFeed.isEmpty()) return;   // 只拉一次，音源多次 inited 不重复请求
-        List<String> platforms = browsePlatforms();
+        if (homeLoaded) return;
+        homeLoaded = true;
+        final int token = ++homeLoadToken;
+        final List<String> platforms = browsePlatforms();
         if (platforms.isEmpty()) return;
-        List<MusicBoard> boards = PlatformApi.boards(platforms.get(0));
-        if (boards.isEmpty()) return;
-        PlatformApi.songs(boards.get(0), 1, new PlatformApi.SongCallback() {
-            @Override
-            public void onResult(List<MusicTrack> songs) {
-                if (songs.isEmpty() || isFinishing()) return;
-                homeFeed.clear();
-                homeFeed.addAll(songs.size() > 8 ? songs.subList(0, 8) : songs);
-                singleTracks.clear();
-                singleTracks.addAll(homeFeed);
-                renderSingles();
-                buildRecommendCards();
-            }
 
-            @Override
-            public void onError(String message) {
-                // 拉不到就算了，本地曲目兜底
+        final List<MusicTrack> pool = Collections.synchronizedList(new ArrayList<>());
+        final AtomicInteger remain = new AtomicInteger(platforms.size());
+        for (final String platform : platforms) {
+            List<MusicBoard> boards = PlatformApi.boards(platform);
+            if (boards.isEmpty()) {
+                if (remain.decrementAndGet() == 0) onHomeSongsReady(token, pool);
+                continue;
             }
+            PlatformApi.songs(boards.get(0), 1, new PlatformApi.SongCallback() {
+                @Override
+                public void onResult(List<MusicTrack> songs) {
+                    if (songs != null && !songs.isEmpty()) pool.addAll(songs);
+                    finishOne();
+                }
+
+                @Override
+                public void onError(String message) {
+                    finishOne();
+                }
+
+                private void finishOne() {
+                    if (remain.decrementAndGet() != 0) return;
+                    if (token == homeLoadToken) onHomeSongsReady(token, pool);
+                }
+            });
+        }
+
+        // 宝藏歌单库：各平台已有歌单随机汇总
+        PlatformApi.playlistsAll(platforms, all -> {
+            if (token != homeLoadToken || isFinishing()) return;
+            discoveredPlaylists.clear();
+            discoveredPlaylists.addAll(all);
+            Collections.shuffle(discoveredPlaylists, random);
+            buildPlaylistSection();
         });
+    }
+
+    private void onHomeSongsReady(int token, List<MusicTrack> pool) {
+        if (token != homeLoadToken || isFinishing()) return;
+        homeFeed.clear();
+        homeFeed.addAll(pool);
+        Collections.shuffle(homeFeed, random);
+        buildRecommendCards();
+        buildSingleCards();
     }
 
     // ------------------------------------------------------------------ 首页
@@ -696,22 +732,49 @@ public class AudioPlayerActivity extends BaseActivity {
         });
     }
 
-    /** 顶部三张推荐卡：两张封面拼在一起，副标题用点缀色 */
+    /** 顶部五张推荐卡：每张 30 首，点卡片进列表，点播放键整体播放 */
     private void buildRecommendCards() {
-        List<MusicTrack> pool = homeFeed.isEmpty() ? allTracks : homeFeed;
-        recommendContainer.removeAllViews();
-        recommendContainer.addView(buildRecommendCard(
+        String[] titles = {
                 getString(R.string.music_recommend_daily),
-                getString(R.string.music_recommend_daily_en),
-                R.color.music_tone_green, rotate(pool, 0)));
-        recommendContainer.addView(buildRecommendCard(
                 getString(R.string.music_recommend_new),
+                getString(R.string.music_recommend_rank),
+                getString(R.string.music_recommend_collect),
+                getString(R.string.music_recommend_private)
+        };
+        String[] subtitles = {
+                getString(R.string.music_recommend_daily_en),
                 getString(R.string.music_recommend_new_en),
-                R.color.music_tone_purple, rotate(pool, 1)));
-        recommendContainer.addView(buildRecommendCard(
-                getString(R.string.music_recommend_night),
-                getString(R.string.music_recommend_night_en),
-                R.color.music_tone_blue, rotate(pool, 2)));
+                getString(R.string.music_recommend_rank_en),
+                getString(R.string.music_recommend_collect_en),
+                getString(R.string.music_recommend_private_en)
+        };
+        int[] tones = {
+                R.color.music_tone_green, R.color.music_tone_purple, R.color.music_tone_blue,
+                R.color.music_tone_amber, R.color.music_tone_pink
+        };
+        recommendContainer.removeAllViews();
+        recommendGroups.clear();
+        for (int i = 0; i < titles.length; i++) {
+            final List<MusicTrack> tracks = pickRandomTracks(30);
+            recommendGroups.add(tracks);
+            recommendContainer.addView(buildRecommendCard(titles[i], subtitles[i], tones[i], tracks));
+        }
+    }
+
+    /** 从五平台汇总池里随机取 N 首，不足时循环补齐 */
+    private List<MusicTrack> pickRandomTracks(int count) {
+        List<MusicTrack> src = homeFeed.isEmpty() ? allTracks : homeFeed;
+        List<MusicTrack> copy = new ArrayList<>(src);
+        List<MusicTrack> out = new ArrayList<>();
+        if (copy.isEmpty()) return out;
+        Collections.shuffle(copy, random);
+        while (out.size() < count) {
+            for (MusicTrack track : copy) {
+                if (out.size() >= count) break;
+                out.add(track);
+            }
+        }
+        return out;
     }
 
     private View buildRecommendCard(String title, String subtitle, int toneRes,
@@ -724,7 +787,8 @@ public class AudioPlayerActivity extends BaseActivity {
         TextView sub = card.findViewById(R.id.tvCardSubtitle);
         sub.setText(subtitle);
         sub.setTextColor(tone);
-        card.findViewById(R.id.btnCardPlay).setBackgroundTintList(ColorStateList.valueOf(tone));
+        View play = card.findViewById(R.id.btnCardPlay);
+        play.setBackgroundTintList(ColorStateList.valueOf(tone));
 
         MusicCoverView left = card.findViewById(R.id.ivCardCoverLeft);
         MusicCoverView right = card.findViewById(R.id.ivCardCoverRight);
@@ -737,13 +801,15 @@ public class AudioPlayerActivity extends BaseActivity {
             right.setCoverUrl(tracks.get(1).cover);
         }
 
-        card.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                playCollection(tracks, 0);
-            }
-        });
+        card.setOnClickListener(v -> openTrackList(title, tracks));
+        play.setOnClickListener(v -> playCollection(tracks, 0));
         return card;
+    }
+
+    /** 推荐卡 / 单曲块 / 歌单详情共用的类歌单列表 */
+    private void openTrackList(String title, List<MusicTrack> tracks) {
+        showListPanel(title);
+        renderTrackList(tracks == null ? new ArrayList<>() : new ArrayList<>(tracks));
     }
 
     private void buildSingleSection() {
@@ -756,45 +822,58 @@ public class AudioPlayerActivity extends BaseActivity {
         action.setVisibility(View.VISIBLE);
         action.setImageResource(R.drawable.ic_music_refresh);
         action.setContentDescription(getString(R.string.music_refreshed));
-        action.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                shuffleSingles();
-            }
-        });
+        action.setOnClickListener(v -> shuffleSingles());
         singleHeaderHost.addView(header);
-        renderSingles();
+        buildSingleCards();
     }
 
-    private void renderSingles() {
+    /** 偶遇心动单曲：五块，每块三首 */
+    private void buildSingleCards() {
         singleContainer.removeAllViews();
-        if (singleTracks.isEmpty()) {
-            singleContainer.addView(buildEmptyHint(getString(R.string.music_playlist_empty)));
+        singleGroups.clear();
+        if (homeFeed.isEmpty() && allTracks.isEmpty()) {
+            TextView empty = buildEmptyHint(getString(R.string.music_playlist_empty));
+            empty.setPadding(dp(12), dp(12), dp(12), dp(12));
+            singleContainer.addView(empty);
             return;
         }
-        for (int i = 0; i < singleTracks.size(); i++) {
-            final int index = i;
-            View row = inflateTrackRow(singleContainer, singleTracks.get(i), null);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    playCollection(singleTracks, index);
-                }
-            });
-            singleContainer.addView(row);
+        for (int i = 0; i < 5; i++) {
+            List<MusicTrack> group = pickRandomTracks(3);
+            singleGroups.add(group);
+            singleContainer.addView(buildTrioCard(group));
         }
     }
 
-    /** 右上角的刷新键：换一批（本地只有几条，洗牌后再保证首首不同） */
-    private void shuffleSingles() {
-        if (singleTracks.size() > 1) {
-            List<MusicTrack> next = new ArrayList<>(singleTracks);
-            Collections.shuffle(next, random);
-            if (next.get(0) == singleTracks.get(0)) Collections.swap(next, 0, 1);
-            singleTracks.clear();
-            singleTracks.addAll(next);
-            renderSingles();
+    private View buildTrioCard(final List<MusicTrack> tracks) {
+        View card = getLayoutInflater().inflate(R.layout.item_music_song_trio_card,
+                singleContainer, false);
+        int[] covers = {R.id.ivTrioCover1, R.id.ivTrioCover2, R.id.ivTrioCover3};
+        int[] titles = {R.id.tvTrioTitle1, R.id.tvTrioTitle2, R.id.tvTrioTitle3};
+        int[] artists = {R.id.tvTrioArtist1, R.id.tvTrioArtist2, R.id.tvTrioArtist3};
+        for (int i = 0; i < 3; i++) {
+            MusicCoverView cover = card.findViewById(covers[i]);
+            TextView title = card.findViewById(titles[i]);
+            TextView artist = card.findViewById(artists[i]);
+            if (i < tracks.size()) {
+                MusicTrack track = tracks.get(i);
+                cover.setLabel(track.title);
+                cover.setCornerRadiusDp(8);
+                if (!TextUtils.isEmpty(track.cover)) cover.setCoverUrl(track.cover);
+                title.setText(track.title);
+                artist.setText(track.artist);
+            } else {
+                cover.setLabel("");
+                title.setText("");
+                artist.setText("");
+            }
         }
+        card.setOnClickListener(v -> openTrackList(getString(R.string.music_section_single), tracks));
+        return card;
+    }
+
+    /** 右上角的刷新键：重新从汇总池抽五组单曲 */
+    private void shuffleSingles() {
+        buildSingleCards();
         toast(getString(R.string.music_refreshed));
     }
 
@@ -807,33 +886,58 @@ public class AudioPlayerActivity extends BaseActivity {
         action.setVisibility(View.VISIBLE);
         action.setImageResource(R.drawable.ic_music_arrow_right);
         action.setContentDescription(getString(R.string.music_tab_library));
-        action.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showTab(true);
-            }
-        });
+        action.setOnClickListener(v -> showTab(true));
         playlistHeaderHost.addView(header);
 
         playlistContainer.removeAllViews();
-        // 把各平台的榜单平铺成一排"宝藏歌单"，点进去就是这个榜单的歌曲
-        for (final MusicLibrary.Group group : libraryGroups) {
-            for (final MusicLibrary.Item item : group.items) {
-                View card = getLayoutInflater().inflate(R.layout.item_music_cover_card,
-                        playlistContainer, false);
-                MusicCoverView cover = card.findViewById(R.id.ivCoverCard);
-                cover.setLabel(item.label);
-                cover.setCornerRadiusDp(16);
-                ((TextView) card.findViewById(R.id.tvCoverCardName)).setText(item.label);
-                card.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        openBoard(item.board);
-                    }
-                });
-                playlistContainer.addView(card);
+        List<MusicPlaylist> source = new ArrayList<>(discoveredPlaylists);
+        if (source.isEmpty()) {
+            // 网络还没回来时用各平台榜单兜底，页面不至于空着
+            for (MusicLibrary.Group group : libraryGroups) {
+                for (MusicLibrary.Item item : group.items) {
+                    source.add(new MusicPlaylist(group.platform, item.board.id,
+                            item.label, "", "", 0, 0));
+                }
             }
         }
+        if (source.isEmpty()) {
+            playlistContainer.addView(buildEmptyHint(getString(R.string.music_playlist_empty)));
+            return;
+        }
+        for (final MusicPlaylist playlist : source) {
+            View card = getLayoutInflater().inflate(R.layout.item_music_cover_card,
+                    playlistContainer, false);
+            MusicCoverView cover = card.findViewById(R.id.ivCoverCard);
+            cover.setLabel(playlist.name);
+            cover.setCornerRadiusDp(16);
+            if (!TextUtils.isEmpty(playlist.cover)) cover.setCoverUrl(playlist.cover);
+            ((TextView) card.findViewById(R.id.tvCoverCardName)).setText(playlist.name);
+            card.setOnClickListener(v -> openPlaylistDetail(playlist));
+            playlistContainer.addView(card);
+        }
+    }
+
+    /** 宝藏歌单详情：类歌单列表，最多 30 首 */
+    private void openPlaylistDetail(final MusicPlaylist playlist) {
+        if (playlist == null) return;
+        showListPanel(playlist.name);
+        listContainer.removeAllViews();
+        listContainer.addView(buildLoadingHint());
+        PlatformApi.playlistSongs(playlist, new PlatformApi.SongCallback() {
+            @Override
+            public void onResult(List<MusicTrack> songs) {
+                if (isFinishing()) return;
+                renderTrackList(songs == null ? new ArrayList<>() : songs);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing()) return;
+                listContainer.removeAllViews();
+                listContainer.addView(buildEmptyHint(getString(R.string.music_list_failed,
+                        TextUtils.isEmpty(message) ? "请求失败" : message)));
+            }
+        });
     }
 
     // ------------------------------------------------------------------ 乐库

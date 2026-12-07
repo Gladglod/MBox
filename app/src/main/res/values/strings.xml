@@ -218,6 +218,12 @@
     <string name="music_recommend_new_en">New Songs</string>
     <string name="music_recommend_night">深夜电台</string>
     <string name="music_recommend_night_en">Late Night</string>
+    <string name="music_recommend_rank">排行榜</string>
+    <string name="music_recommend_rank_en">RANKING</string>
+    <string name="music_recommend_collect">百万收藏</string>
+    <string name="music_recommend_collect_en">MILLION FAVORITES</string>
+    <string name="music_recommend_private">私人推荐</string>
+    <string name="music_recommend_private_en">FOR YOU</string>
     <string name="music_refreshed">已换一批</string>
     <string name="music_playlist_track_count">%1$d 首</string>
     <string name="music_playlist_empty">这个歌单还没有歌曲</string>

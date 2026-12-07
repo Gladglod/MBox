@@ -13,8 +13,11 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.net.URLEncoder;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -69,9 +72,10 @@ public final class PlatformApi {
     public static final String KW = "kw";
     public static final String TX = "tx";
     public static final String WY = "wy";
+    public static final String MG = "mg";
 
-    /** 目前真正接通了搜索/榜单的平台；mg（咪咕）接口已经下线，先不列 */
-    public static final String[] SUPPORTED = {KG, KW, TX, WY};
+    /** 五个平台都走公开接口：列表/搜索/榜单由播放器自己取，音源只负责解析播放地址 */
+    public static final String[] SUPPORTED = {KG, KW, TX, WY, MG};
 
     private static final String UA =
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -99,6 +103,7 @@ public final class PlatformApi {
         if (KW.equals(platform)) return "酷我音乐";
         if (TX.equals(platform)) return "QQ 音乐";
         if (WY.equals(platform)) return "网易云音乐";
+        if (MG.equals(platform)) return "咪咕音乐";
         return platform;
     }
 
@@ -107,6 +112,7 @@ public final class PlatformApi {
         if (KW.equals(platform)) return "KUWO";
         if (TX.equals(platform)) return "QQ MUSIC";
         if (WY.equals(platform)) return "NETEASE";
+        if (MG.equals(platform)) return "MIGU";
         return platform == null ? "" : platform.toUpperCase();
     }
 
@@ -140,6 +146,16 @@ public final class PlatformApi {
             list.add(new MusicBoard(platform, "3778678", "热歌榜", null));
             list.add(new MusicBoard(platform, "3779629", "新歌榜", null));
             list.add(new MusicBoard(platform, "19723756", "飙升榜", null));
+        } else if (MG.equals(platform)) {
+            // id 取自 lx-music-mobile/src/utils/musicSdk/mg/leaderboard.js
+            list.add(new MusicBoard(platform, "27553319", "新歌榜", null));
+            list.add(new MusicBoard(platform, "27186466", "热歌榜", null));
+            list.add(new MusicBoard(platform, "27553408", "原创榜", null));
+            list.add(new MusicBoard(platform, "75959118", "音乐风向榜", null));
+            list.add(new MusicBoard(platform, "23189399", "内地榜", null));
+            list.add(new MusicBoard(platform, "23189800", "港台榜", null));
+            list.add(new MusicBoard(platform, "19190036", "欧美榜", null));
+            list.add(new MusicBoard(platform, "83176390", "国风金曲榜", null));
         }
         return list;
     }
@@ -187,6 +203,34 @@ public final class PlatformApi {
                         public List<MusicTrack> parse(String text) throws Exception {
                             JSONObject result = new JSONObject(text).optJSONObject("result");
                             return parseWy(result == null ? null : result.optJSONArray("songs"));
+                        }
+                    }, callback);
+        } else if (MG.equals(platform)) {
+            // 咪咕 v3 搜索需要签名头，算法照抄 lx-music-mobile/mg/musicSearch.js
+            String time = String.valueOf(System.currentTimeMillis());
+            String sign = md5(word + "6cdc72a439cef99a3418d2a78aa28c73"
+                    + "yyapp2d16148780a1dcc7408e06336b98cfd50"
+                    + "963B7AA0D21511ED807EE5846EC87D20" + time);
+            Map<String, String> headers = new HashMap<>();
+            headers.put("uiVersion", "A_music_3.6.1");
+            headers.put("deviceId", "963B7AA0D21511ED807EE5846EC87D20");
+            headers.put("timestamp", time);
+            headers.put("sign", sign);
+            headers.put("channel", "0146921");
+            headers.put("User-Agent", UA);
+            get("https://jadeite.migu.cn/music_search/v3/search/searchAll?isCorrect=0&isCopyright=1"
+                            + "&searchSwitch=%7B%22song%22%3A1%2C%22album%22%3A0%2C%22singer%22%3A0"
+                            + "%2C%22tagSong%22%3A1%2C%22mvSong%22%3A0%2C%22bestShow%22%3A1"
+                            + "%2C%22songlist%22%3A0%2C%22lyricSong%22%3A0%7D"
+                            + "&pageSize=" + PAGE_SIZE + "&text=" + encode(word)
+                            + "&pageNo=" + Math.max(1, page) + "&sort=0&sid=USS",
+                    null, headers, new Parser() {
+                        @Override
+                        public List<MusicTrack> parse(String text) throws Exception {
+                            JSONObject body = new JSONObject(text);
+                            if (!"000000".equals(body.optString("code"))) return new ArrayList<>();
+                            JSONObject result = body.optJSONObject("songResultData");
+                            return parseMgSongs(result == null ? null : result.optJSONArray("resultList"));
                         }
                     }, callback);
         } else {
@@ -394,9 +438,338 @@ public final class PlatformApi {
                             return all.size() > 40 ? new ArrayList<>(all.subList(0, 40)) : all;
                         }
                     }, callback);
+        } else if (MG.equals(board.platform)) {
+            get("https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/querycontentbyId.do?columnId="
+                            + board.id + "&needAll=0",
+                    "https://app.c.nf.migu.cn/", new Parser() {
+                        @Override
+                        public List<MusicTrack> parse(String text) throws Exception {
+                            JSONObject root = new JSONObject(text);
+                            if (!"000000".equals(root.optString("code"))) return new ArrayList<>();
+                            JSONObject column = root.optJSONObject("columnInfo");
+                            JSONArray contents = column == null ? null : column.optJSONArray("contents");
+                            List<MusicTrack> all = new ArrayList<>();
+                            if (contents != null) {
+                                for (int i = 0; i < contents.length(); i++) {
+                                    JSONObject item = contents.optJSONObject(i);
+                                    if (item == null) continue;
+                                    MusicTrack track = parseMgSong(item.optJSONObject("objectInfo"));
+                                    if (track != null) all.add(track);
+                                }
+                            }
+                            return all.size() > 30 ? new ArrayList<>(all.subList(0, 30)) : all;
+                        }
+                    }, callback);
         } else {
             postError(callback, "暂不支持该平台的榜单");
         }
+    }
+
+    // ------------------------------------------------------------------ 歌单库
+
+    public interface PlaylistCallback {
+        void onResult(List<MusicPlaylist> playlists);
+
+        void onError(String message);
+    }
+
+    public interface PlaylistAllCallback {
+        void onResult(List<MusicPlaylist> all);
+    }
+
+    private interface PlaylistParser {
+        List<MusicPlaylist> parse(String text) throws Exception;
+    }
+
+    /** 各平台推荐歌单：URL 与字段取自 lx-music-mobile 的 songList.js */
+    public static void playlists(String platform, final PlaylistCallback callback) {
+        if (callback == null) return;
+        if (KG.equals(platform)) {
+            getJson("http://www2.kugou.kugou.com/yueku/v9/special/getSpecial?is_ajax=1&cdn=cdn&t=5&c=&p=1",
+                    null, text -> {
+                        List<MusicPlaylist> out = new ArrayList<>();
+                        JSONArray array = new JSONObject(text).optJSONArray("special_db");
+                        if (array == null) return out;
+                        for (int i = 0; i < array.length(); i++) {
+                            JSONObject item = array.optJSONObject(i);
+                            if (item == null) continue;
+                            String id = item.optString("specialid");
+                            if (TextUtils.isEmpty(id)) continue;
+                            String cover = item.optString("imgurl").replace("{size}", "240");
+                            out.add(new MusicPlaylist(KG, id, item.optString("specialname"), cover,
+                                    item.optString("nickname"), item.optInt("songcount"), 0));
+                        }
+                        return out;
+                    }, callback);
+        } else if (KW.equals(platform)) {
+            getJson("http://wapi.kuwo.cn/api/pc/classify/playlist/getRcmPlayList?loginUid=0&loginSid=0"
+                            + "&appUid=76039576&&pn=1&rn=36&order=hot",
+                    null, text -> {
+                        List<MusicPlaylist> out = new ArrayList<>();
+                        JSONObject data = new JSONObject(text).optJSONObject("data");
+                        JSONArray array = data == null ? null : data.optJSONArray("data");
+                        if (array == null) return out;
+                        for (int i = 0; i < array.length(); i++) {
+                            JSONObject item = array.optJSONObject(i);
+                            if (item == null) continue;
+                            String id = item.optString("id");
+                            if (TextUtils.isEmpty(id)) continue;
+                            out.add(new MusicPlaylist(KW, id, item.optString("name"),
+                                    item.optString("img"), item.optString("uname"),
+                                    item.optInt("total"), parseLong(item.optString("listencnt"))));
+                        }
+                        return out;
+                    }, callback);
+        } else if (TX.equals(platform)) {
+            JSONObject comm = new JSONObject();
+            try {
+                comm.put("cv", 1602);
+                comm.put("ct", 20);
+            } catch (Throwable ignored) {
+            }
+            JSONObject feedReq = new JSONObject();
+            JSONObject param = new JSONObject();
+            JSONObject pl = new JSONObject();
+            JSONObject root = new JSONObject();
+            try {
+                feedReq.put("From", 0);
+                feedReq.put("Size", 36);
+                param.put("IsReqFeed", true);
+                param.put("FeedReq", feedReq);
+                pl.put("module", "music.playlist.PlaylistSquare");
+                pl.put("method", "GetRecommendWhole");
+                pl.put("param", param);
+                root.put("comm", comm);
+                root.put("playlist", pl);
+            } catch (Throwable ignored) {
+            }
+            getJson("https://u.y.qq.com/cgi-bin/musicu.fcg?loginUin=0&hostUin=0&format=json"
+                            + "&inCharset=utf-8&outCharset=utf-8&notice=0&platform=wk_v15.json"
+                            + "&needNewCode=0&data=" + encode(root.toString()),
+                    "https://y.qq.com/", text -> {
+                        List<MusicPlaylist> out = new ArrayList<>();
+                        JSONObject playlist = new JSONObject(text).optJSONObject("playlist");
+                        JSONObject data = playlist == null ? null : playlist.optJSONObject("data");
+                        JSONObject feed = data == null ? null : data.optJSONObject("FeedRsp");
+                        JSONArray array = feed == null ? null : feed.optJSONArray("List");
+                        if (array == null) return out;
+                        for (int i = 0; i < array.length(); i++) {
+                            JSONObject wrapper = array.optJSONObject(i);
+                            JSONObject basic = wrapper == null ? null
+                                    : wrapper.optJSONObject("Playlist");
+                            if (basic == null) basic = wrapper;
+                            if (basic == null) continue;
+                            basic = basic.optJSONObject("basic");
+                            if (basic == null) continue;
+                            String id = basic.optString("tid");
+                            if (TextUtils.isEmpty(id)) continue;
+                            JSONObject cover = basic.optJSONObject("cover");
+                            String img = cover == null ? "" : cover.optString("medium_url");
+                            if (TextUtils.isEmpty(img)) img = cover == null ? "" : cover.optString("default_url");
+                            JSONObject creator = basic.optJSONObject("creator");
+                            out.add(new MusicPlaylist(TX, id, basic.optString("title"), img,
+                                    creator == null ? "" : creator.optString("nick"),
+                                    basic.optInt("song_cnt"), parseLong(basic.optString("play_cnt"))));
+                        }
+                        return out;
+                    }, callback);
+        } else if (WY.equals(platform)) {
+            getJson("https://music.163.com/api/playlist/list?cat=" + encode("全部")
+                            + "&order=hot&limit=30&offset=0",
+                    "https://music.163.com/", text -> {
+                        List<MusicPlaylist> out = new ArrayList<>();
+                        JSONArray array = new JSONObject(text).optJSONArray("playlists");
+                        if (array == null) return out;
+                        for (int i = 0; i < array.length(); i++) {
+                            JSONObject item = array.optJSONObject(i);
+                            if (item == null) continue;
+                            String id = item.optString("id");
+                            if (TextUtils.isEmpty(id)) continue;
+                            JSONObject creator = item.optJSONObject("creator");
+                            out.add(new MusicPlaylist(WY, id, item.optString("name"),
+                                    item.optString("coverImgUrl"),
+                                    creator == null ? "" : creator.optString("nickname"),
+                                    item.optInt("trackCount"), item.optLong("playCount")));
+                        }
+                        return out;
+                    }, callback);
+        } else if (MG.equals(platform)) {
+            getJson("https://app.c.nf.migu.cn/pc/bmw/page-data/playlist-square-recommend/v1.0"
+                            + "?templateVersion=2&pageNo=1",
+                    "https://app.c.nf.migu.cn/", text -> {
+                        List<MusicPlaylist> out = new ArrayList<>();
+                        JSONObject body = new JSONObject(text);
+                        if (!"000000".equals(body.optString("code"))) return out;
+                        JSONObject data = body.optJSONObject("data");
+                        collectMiguPlaylists(data == null ? null : data.optJSONArray("contents"), out);
+                        return out;
+                    }, callback);
+        } else {
+            MAIN.post(() -> {
+                if (callback != null) callback.onError("暂不支持该平台的歌单库");
+            });
+        }
+    }
+
+    private static void collectMiguPlaylists(JSONArray array, List<MusicPlaylist> out) {
+        if (array == null) return;
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.optJSONObject(i);
+            if (item == null) continue;
+            JSONArray children = item.optJSONArray("contents");
+            if (children != null) {
+                collectMiguPlaylists(children, out);
+                continue;
+            }
+            if (!"2021".equals(item.optString("resType"))) continue;
+            String id = item.optString("resId");
+            if (TextUtils.isEmpty(id)) continue;
+            String name = item.optString("txt");
+            String cover = item.optString("img");
+            if (!TextUtils.isEmpty(cover) && cover.startsWith("/")) {
+                cover = "https://d.musicapp.migu.cn" + cover;
+            }
+            out.add(new MusicPlaylist(MG, id, name, cover, "", item.optInt("contentCount"), 0));
+        }
+    }
+
+    /** 并发取所有平台歌单，随机汇总由调用方做 */
+    public static void playlistsAll(final List<String> platforms, final PlaylistAllCallback callback) {
+        if (platforms == null || platforms.isEmpty()) {
+            if (callback != null) callback.onResult(new ArrayList<>());
+            return;
+        }
+        final List<MusicPlaylist> all = new ArrayList<>();
+        final AtomicInteger remain = new AtomicInteger(platforms.size());
+        for (String platform : platforms) {
+            playlists(platform, new PlaylistCallback() {
+                @Override
+                public void onResult(List<MusicPlaylist> list) {
+                    synchronized (all) {
+                        if (list != null) all.addAll(list);
+                    }
+                    finishOne();
+                }
+
+                @Override
+                public void onError(String message) {
+                    finishOne();
+                }
+
+                private void finishOne() {
+                    if (remain.decrementAndGet() != 0) return;
+                    MAIN.post(() -> {
+                        if (callback == null) return;
+                        synchronized (all) {
+                            callback.onResult(new ArrayList<>(all));
+                        }
+                    });
+                }
+            });
+        }
+    }
+
+    /** 歌单详情：最多取 30 首，避免一次渲染太多封面 */
+    public static void playlistSongs(MusicPlaylist playlist, SongCallback callback) {
+        if (playlist == null || callback == null) return;
+        final String id = playlist.id;
+        if (KG.equals(playlist.platform)) {
+            get("http://mobilecdn.kugou.com/api/v3/special/song?specialid=" + id
+                            + "&page=1&pagesize=30",
+                    null, text -> cap(parseKg(new JSONObject(text).optJSONObject("data"), "info"), 30),
+                    callback);
+        } else if (KW.equals(playlist.platform)) {
+            get("http://nplserver.kuwo.cn/pl.svc?op=getlistinfo&pid=" + id
+                            + "&pn=0&rn=30&encode=utf8&keyset=pl2012&identity=kuwo&pcmp4=1"
+                            + "&vipver=MUSIC_9.0.5.0_W1&newver=1",
+                    null, text -> {
+                        JSONObject root = new JSONObject(text.replace('\'', '"'));
+                        return cap(parseKw(root, "musiclist"), 30);
+                    }, callback);
+        } else if (TX.equals(playlist.platform)) {
+            get("https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&json=1"
+                            + "&utf8=1&onlysong=0&new_format=1&disstid=" + id
+                            + "&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8"
+                            + "&notice=0&platform=yqq.json&needNewCode=0",
+                    "https://y.qq.com/", text -> {
+                        JSONArray cdlist = new JSONObject(text).optJSONArray("cdlist");
+                        JSONObject cd = cdlist == null ? null : cdlist.optJSONObject(0);
+                        return cap(parseTxArray(cd == null ? null : cd.optJSONArray("songlist")), 30);
+                    }, callback);
+        } else if (WY.equals(playlist.platform)) {
+            get("https://music.163.com/api/playlist/detail?id=" + id,
+                    "https://music.163.com/", text -> {
+                        JSONObject result = new JSONObject(text).optJSONObject("result");
+                        return cap(parseWy(result == null ? null : result.optJSONArray("tracks")), 30);
+                    }, callback);
+        } else if (MG.equals(playlist.platform)) {
+            get("https://app.c.nf.migu.cn/MIGUM3.0/resource/playlist/song/v2.0?pageNo=1"
+                            + "&pageSize=30&playlistId=" + id,
+                    "https://app.c.nf.migu.cn/", text -> {
+                        JSONObject body = new JSONObject(text);
+                        if (!"000000".equals(body.optString("code"))) return new ArrayList<>();
+                        JSONObject data = body.optJSONObject("data");
+                        return cap(parseMgSongs(data == null ? null : data.optJSONArray("songList")), 30);
+                    }, callback);
+        } else {
+            postError(callback, "暂不支持该平台的歌单详情");
+        }
+    }
+
+    private static List<MusicTrack> cap(List<MusicTrack> list, int limit) {
+        if (list == null || list.size() <= limit) return list == null ? new ArrayList<>() : list;
+        return new ArrayList<>(list.subList(0, limit));
+    }
+
+    private static long parseLong(String value) {
+        if (TextUtils.isEmpty(value)) return 0;
+        try {
+            return (long) Double.parseDouble(value);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static void getJson(String url, String referer, final PlaylistParser parser,
+                                final PlaylistCallback callback) {
+        Request.Builder builder = new Request.Builder().url(url).header("User-Agent", UA);
+        if (!TextUtils.isEmpty(referer)) builder.header("Referer", referer);
+        try {
+            CLIENT.newCall(builder.build()).enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    postPlaylistError(callback, e == null ? "网络错误" : e.getMessage());
+                }
+
+                @Override
+                public void onResponse(Call call, Response response) {
+                    try (Response closeable = response) {
+                        if (!closeable.isSuccessful() || closeable.body() == null) {
+                            postPlaylistError(callback, "HTTP " + closeable.code());
+                            return;
+                        }
+                        final List<MusicPlaylist> list = parser.parse(closeable.body().string());
+                        MAIN.post(() -> {
+                            if (callback != null) {
+                                callback.onResult(list == null ? new ArrayList<>() : list);
+                            }
+                        });
+                    } catch (Throwable th) {
+                        postPlaylistError(callback, th.getMessage());
+                    }
+                }
+            });
+        } catch (Throwable th) {
+            postPlaylistError(callback, th.getMessage());
+        }
+    }
+
+    private static void postPlaylistError(final PlaylistCallback callback, String message) {
+        MAIN.post(() -> {
+            if (callback != null) {
+                callback.onError(TextUtils.isEmpty(message) ? "请求失败" : message);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ 解析
@@ -530,6 +903,70 @@ public final class PlatformApi {
         return out;
     }
 
+    /** 咪咕 song 对象：歌单详情是扁平数组，搜索是「数组的数组」 */
+    private static MusicTrack parseMgSong(JSONObject item) {
+        if (item == null) return null;
+        String id = item.optString("songId");
+        if (TextUtils.isEmpty(id)) id = item.optString("copyrightId");
+        if (TextUtils.isEmpty(id)) return null;
+        String title = item.optString("songName");
+        if (TextUtils.isEmpty(title)) title = item.optString("name");
+        String singer = mgSingers(item.optJSONArray("singerList"));
+        if (TextUtils.isEmpty(singer)) singer = mgSingers(item.optJSONArray("artists"));
+        String cover = item.optString("img3");
+        if (TextUtils.isEmpty(cover)) cover = item.optString("img2");
+        if (TextUtils.isEmpty(cover)) cover = item.optString("img1");
+        if (!TextUtils.isEmpty(cover) && cover.startsWith("/")) {
+            cover = "https://d.musicapp.migu.cn" + cover;
+        }
+        return MusicTrack.platform(id, title, singer, item.optString("album"), MG)
+                .withCover(cover);
+    }
+
+    private static List<MusicTrack> parseMgSongs(JSONArray array) {
+        List<MusicTrack> out = new ArrayList<>();
+        if (array == null) return out;
+        for (int i = 0; i < array.length(); i++) {
+            Object value = array.opt(i);
+            if (value instanceof JSONArray) {
+                JSONArray group = (JSONArray) value;
+                for (int j = 0; j < group.length(); j++) {
+                    MusicTrack track = parseMgSong(group.optJSONObject(j));
+                    if (track != null) out.add(track);
+                }
+            } else if (value instanceof JSONObject) {
+                MusicTrack track = parseMgSong((JSONObject) value);
+                if (track != null) out.add(track);
+            }
+        }
+        return out;
+    }
+
+    private static String mgSingers(JSONArray singers) {
+        if (singers == null) return "";
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < singers.length(); i++) {
+            JSONObject singer = singers.optJSONObject(i);
+            if (singer == null) continue;
+            String name = singer.optString("name");
+            if (TextUtils.isEmpty(name)) continue;
+            if (builder.length() > 0) builder.append("/");
+            builder.append(name);
+        }
+        return builder.toString();
+    }
+
+    private static String md5(String value) {
+        try {
+            byte[] bytes = MessageDigest.getInstance("MD5").digest(value.getBytes("UTF-8"));
+            StringBuilder builder = new StringBuilder(bytes.length * 2);
+            for (byte b : bytes) builder.append(String.format("%02x", b & 0xff));
+            return builder.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
     private static String txSingers(JSONArray singers) {
         if (singers == null) return "";
         StringBuilder builder = new StringBuilder();
@@ -579,8 +1016,19 @@ public final class PlatformApi {
 
     private static void get(final String url, final String referer, final Parser parser,
                             final SongCallback callback) {
+        get(url, referer, null, parser, callback);
+    }
+
+    private static void get(final String url, final String referer,
+                            final Map<String, String> headers, final Parser parser,
+                            final SongCallback callback) {
         Request.Builder builder = new Request.Builder().url(url).header("User-Agent", UA);
         if (!TextUtils.isEmpty(referer)) builder.header("Referer", referer);
+        if (headers != null) {
+            for (Map.Entry<String, String> entry : headers.entrySet()) {
+                builder.header(entry.getKey(), entry.getValue());
+            }
+        }
         Call call;
         try {
             call = CLIENT.newCall(builder.build());
