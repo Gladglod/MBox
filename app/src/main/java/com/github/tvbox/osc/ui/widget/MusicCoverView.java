@@ -96,6 +96,24 @@ public class MusicCoverView extends View {
         // 清空封面时把地址一起清掉，否则下次同一个地址会被去重逻辑挡住、永远不再加载
         if (bitmap == null) coverUrl = null;
         invalidate();
+        if (bitmap != null && coverListener != null) coverListener.onCoverLoaded(bitmap);
+    }
+
+    /** 封面解码完成后回调，播放页拿它去推背景主色 */
+    public interface OnCoverLoadedListener {
+        void onCoverLoaded(Bitmap bitmap);
+    }
+
+    private OnCoverLoadedListener coverListener;
+
+    public void setOnCoverLoadedListener(OnCoverLoadedListener listener) {
+        coverListener = listener;
+        if (listener != null && cover != null) listener.onCoverLoaded(cover);
+    }
+
+    /** 当前已解码的封面；还没加载好就是 null */
+    public Bitmap getCoverBitmap() {
+        return cover;
     }
 
     /**
@@ -129,6 +147,7 @@ public class MusicCoverView extends View {
                                             @Nullable Transition<? super Bitmap> transition) {
                     cover = resource;
                     invalidate();
+                    if (coverListener != null) coverListener.onCoverLoaded(resource);
                 }
 
                 @Override

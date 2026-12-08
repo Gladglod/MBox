@@ -14,7 +14,6 @@ import android.graphics.Typeface;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -512,6 +511,17 @@ public class AudioPlayerActivity extends BaseActivity {
     private long pendingSeekMs;
     private int saveTick;
     private boolean userSeeking;
+    /**
+     * 切歌后、新地址还没解析出来之前，播放器里放的还是上一首。
+     * 这段时间不能读进度，否则进度条会先跳回上一首的位置再弹回 0。
+     */
+    private boolean progressPendingReset;
+    private final Runnable progressResetTimeout = new Runnable() {
+        @Override
+        public void run() {
+            progressPendingReset = false;
+        }
+    };
     private boolean panelVisible;
     private boolean lyricsVisible;
     private boolean lyricEnabled = true;
@@ -591,6 +601,8 @@ public class AudioPlayerActivity extends BaseActivity {
         tvMiniArtist = findViewById(R.id.tvMiniArtist);
         btnMusicSettings = findViewById(R.id.btnMusicSettings);
         ivCoverArt = findViewById(R.id.ivCoverArt);
+        // 封面解码完再按真图推一次背景色（刚进页面时只有标题算出来的占位色）
+        ivCoverArt.setOnCoverLoadedListener(bitmap -> applyAmbientBackground());
 
         nowPlayingPage = findViewById(R.id.musicNowPlaying);
         // <include> 上的 id 会覆盖被引入布局根节点的 id，所以 R.id.playerRoot 有可能是空的，
@@ -4895,6 +4907,9 @@ public class AudioPlayerActivity extends BaseActivity {
             endFadeStarted = false;
             player.setMediaItem(MediaItem.fromUri(track.url));
             player.prepare();
+            // 从这里开始播放器里的就是新歌了，进度可以正常读
+            progressPendingReset = false;
+            progressHandler.removeCallbacks(progressResetTimeout);
             if (autoPlay) {
                 player.play();
                 fadeIn();
@@ -4911,6 +4926,11 @@ public class AudioPlayerActivity extends BaseActivity {
         seekBar.setProgress(0);
         tvPosition.setText(R.string._00_00);
         tvDuration.setText(R.string._00_00);
+        // 新地址解析出来之前播放器还在放上一首，这期间进度一律按 0 显示，
+        // 不然进度条会「先显示旧进度 → 再弹回开头」，切换感很脏
+        progressPendingReset = true;
+        progressHandler.removeCallbacks(progressResetTimeout);
+        progressHandler.postDelayed(progressResetTimeout, 12000);
         tvMiniTitle.setText(track.title);
         tvMiniArtist.setText(track.artist);
 
@@ -4945,26 +4965,27 @@ public class AudioPlayerActivity extends BaseActivity {
         applyFavoriteIcon(ivFavIcon, isFavorite(track));
     }
 
-    /** 从封面取一个主色，压暗后和页面底色接成渐变，做出沉浸式背景 */
+    /**
+     * 背景：从歌曲封面推一个主色，做成柔和的径向扩散。
+     * 封面还没解码完时先用标题算出来的占位色顶上，解码完由
+     * {@link MusicCoverView.OnCoverLoadedListener} 再刷一次。
+     */
     private void applyAmbientBackground() {
         if (playerRoot == null || ivCoverArt == null) return;
         try {
-            int base = ivCoverArt.placeholderColor();
-            int top = Color.argb(255,
-                    (int) (Color.red(base) * 0.55f),
-                    (int) (Color.green(base) * 0.55f),
-                    (int) (Color.blue(base) * 0.55f));
-            int bottom = ContextCompat.getColor(this, R.color.ui_bg);
-            playerRoot.setBackground(ambientDrawable(top, bottom));
-            if (lyricRoot != null) lyricRoot.setBackground(ambientDrawable(top, bottom));
+            int base = ContextCompat.getColor(this, R.color.ui_bg);
+            android.graphics.Bitmap cover = ivCoverArt.getCoverBitmap();
+            int fallback = ivCoverArt.placeholderColor();
+            // 两个页面各要一个实例：Drawable 的 bounds 是共享的，不能一个对象挂两个 View
+            playerRoot.setBackground(
+                    com.github.tvbox.osc.ui.widget.MusicAmbientDrawable.fromCover(cover, fallback, base));
+            if (lyricRoot != null) {
+                lyricRoot.setBackground(
+                        com.github.tvbox.osc.ui.widget.MusicAmbientDrawable.fromCover(cover, fallback, base));
+            }
         } catch (Throwable ignored) {
             playerRoot.setBackgroundResource(R.drawable.bg_music_player_ambient);
         }
-    }
-
-    private static GradientDrawable ambientDrawable(int top, int bottom) {
-        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{top, bottom});
     }
 
     /** 顶栏那行小字：从哪个列表点进来的 */
@@ -5614,8 +5635,9 @@ public class AudioPlayerActivity extends BaseActivity {
         lastNotifyKey = key;
         try {
             MusicNotificationService.update(this, track.title, track.artist, track.cover,
-                    withLyric ? currentLyricLine : "", player.getCurrentPosition(),
-                    safeDuration(), isPlaying());
+                    withLyric ? currentLyricLine : "",
+                    progressPendingReset ? 0 : player.getCurrentPosition(),
+                    progressPendingReset ? 0 : safeDuration(), isPlaying());
         } catch (Throwable ignored) {
         }
     }
@@ -5713,7 +5735,12 @@ public class AudioPlayerActivity extends BaseActivity {
             if (player != null) {
                 long position = Math.max(0, player.getCurrentPosition());
                 long duration = safeDuration();
-                if (!userSeeking) {
+                if (progressPendingReset) {
+                    // 切歌后还没 prepare：进度条保持 0，别把上一首的位置读出来
+                    position = 0;
+                    duration = 0;
+                }
+                if (!userSeeking && !progressPendingReset) {
                     int progress = duration > 0 ? (int) (position * 1000 / duration) : 0;
                     seekBar.setProgress(progress);
                     if (lyricSeekBar != null) lyricSeekBar.setProgress(progress);

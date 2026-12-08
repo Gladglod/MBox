@@ -106,6 +106,8 @@ public final class PlatformApi {
     /** 搜索每页取 100 条，并继续翻页，不再只返回 30 条 */
     private static final int SEARCH_PAGE_SIZE = 100;
     private static final int SEARCH_MAX_PAGES = 5;
+    /** 网易云补歌曲信息时一批带多少个 id（URL 长度和响应体大小的折中） */
+    private static final int WY_SONG_BATCH = 50;
 
     private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
@@ -205,8 +207,8 @@ public final class PlatformApi {
                     null, new Parser() {
                         @Override
                         public List<MusicTrack> parse(String text) throws Exception {
-                            // 酷我返回的是单引号的伪 JSON，LX Music 也是直接把单引号替换掉再解析
-                            return parseKw(new JSONObject(text.replace('\'', '"')), "abslist");
+                            // 酷我搜索返回的是单引号的伪 JSON
+                            return parseKw(parseJsonLoose(text), "abslist");
                         }
                     }, callback);
         } else if (TX.equals(platform)) {
@@ -946,7 +948,7 @@ public final class PlatformApi {
                     null, new Parser() {
                         @Override
                         public List<MusicTrack> parse(String text) throws Exception {
-                            return parseKw(new JSONObject(text.replace('\'', '"')), "musiclist");
+                            return parseKw(parseJsonLoose(text), "musiclist");
                         }
                     }, callback);
         } else if (TX.equals(board.platform)) {
@@ -1281,8 +1283,9 @@ public final class PlatformApi {
                             + "&pn=0&rn=1000&encode=utf8&keyset=pl2012&identity=kuwo&pcmp4=1"
                             + "&vipver=MUSIC_9.0.5.0_W1&newver=1",
                     null, text -> {
-                        JSONObject root = new JSONObject(text.replace('\'', '"'));
-                        return parseKw(root, "musiclist");
+                        // 这个接口是标准 JSON，不能再无脑替换单引号：
+                        // 歌名里带撇号（Let's Go）时会被换坏，整张歌单直接解析失败
+                        return parseKw(parseJsonLoose(text), "musiclist");
                     }, callback);
         } else if (TX.equals(playlist.platform)) {
             get("https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&json=1"
@@ -1292,20 +1295,97 @@ public final class PlatformApi {
                     "https://y.qq.com/", text -> {
                         JSONArray cdlist = new JSONObject(text).optJSONArray("cdlist");
                         JSONObject cd = cdlist == null ? null : cdlist.optJSONObject(0);
-                        return parseTxArray(cd == null ? null : cd.optJSONArray("songlist"));
+                        return parseTxCdSongs(cd == null ? null : cd.optJSONArray("songlist"));
                     }, callback);
         } else if (WY.equals(playlist.platform)) {
-            get("https://music.163.com/api/playlist/detail?id=" + id,
-                    "https://music.163.com/", text -> {
-                        JSONObject result = new JSONObject(text).optJSONObject("result");
-                        return parseWy(result == null ? null : result.optJSONArray("tracks"));
-                    }, callback);
+            // 匿名调 api/playlist/detail 只给前 10 首，得走 v6 拿 trackIds 再批量补
+            wyPlaylistSongs(id, callback);
         } else if (MG.equals(playlist.platform)) {
             // 咪咕每页最多给 50 首，按 totalCount 翻页取全
             playlistSongsMg(id, 1, new ArrayList<MusicTrack>(), callback);
         } else {
             postError(callback, "暂不支持该平台的歌单详情");
         }
+    }
+
+    /**
+     * 网易云歌单详情。
+     *
+     * <p>匿名状态下 {@code api/playlist/detail} 只返回前 10 首，整张歌单看起来就是空的。
+     * 改成 LX 的做法：{@code api/v6/playlist/detail} 拿完整的 trackIds，
+     * 再用 {@code api/song/detail} 按 50 个一批把歌曲信息补齐。</p>
+     */
+    private static void wyPlaylistSongs(final String id, final SongCallback callback) {
+        getRaw("https://music.163.com/api/v6/playlist/detail?id=" + id + "&n=1000",
+                "https://music.163.com/", null, new RawCallback() {
+                    @Override
+                    public void onResult(String body) {
+                        List<MusicTrack> head = new ArrayList<>();
+                        List<String> ids = new ArrayList<>();
+                        try {
+                            JSONObject playlist = new JSONObject(body).optJSONObject("playlist");
+                            if (playlist != null) {
+                                head.addAll(parseWy(playlist.optJSONArray("tracks")));
+                                JSONArray trackIds = playlist.optJSONArray("trackIds");
+                                if (trackIds != null) {
+                                    for (int i = 0; i < trackIds.length(); i++) {
+                                        JSONObject item = trackIds.optJSONObject(i);
+                                        String trackId = item == null ? "" : item.optString("id");
+                                        if (!TextUtils.isEmpty(trackId)) ids.add(trackId);
+                                    }
+                                }
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        // trackIds 都拿不到（或本来就不超过 10 首）就直接用首屏那批
+                        if (ids.isEmpty() || ids.size() <= head.size()) {
+                            postResult(callback, head);
+                            return;
+                        }
+                        fetchWySongs(ids, 0, new ArrayList<MusicTrack>(), callback);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        postError(callback, message);
+                    }
+                });
+    }
+
+    /** 网易云 song/detail 一次别带太多 id，50 个一批顺着拉 */
+    private static void fetchWySongs(final List<String> ids, final int from,
+                                     final List<MusicTrack> acc, final SongCallback callback) {
+        if (from >= ids.size()) {
+            postResult(callback, acc);
+            return;
+        }
+        int end = Math.min(from + WY_SONG_BATCH, ids.size());
+        StringBuilder json = new StringBuilder("[");
+        for (int i = from; i < end; i++) {
+            if (i > from) json.append(',');
+            json.append('"').append(ids.get(i)).append('"');
+        }
+        json.append(']');
+        getRaw("https://music.163.com/api/song/detail?ids=" + encode(json.toString()),
+                "https://music.163.com/", null, new RawCallback() {
+                    @Override
+                    public void onResult(String body) {
+                        try {
+                            JSONArray songs = new JSONObject(body).optJSONArray("songs");
+                            for (MusicTrack track : parseWy(songs)) {
+                                if (!containsTrack(acc, track)) acc.add(track);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        fetchWySongs(ids, from + WY_SONG_BATCH, acc, callback);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        // 某一批失败就先把已经拿到的交出去，别让整页空着
+                        postResult(callback, acc);
+                    }
+                });
     }
 
     private static void playlistSongsMg(final String id, final int page,
@@ -1434,6 +1514,21 @@ public final class PlatformApi {
         return out;
     }
 
+    /**
+     * 酷我的接口有两种返回：搜索 / 榜单是单引号的伪 JSON，歌单详情是标准 JSON。
+     *
+     * <p>先按标准 JSON 解，解不开再把单引号换成双引号重试。不能一上来就替换 ——
+     * 歌名里带撇号（{@code Let's Go}）时替换会把字符串截断，整份数据解析失败，
+     * 表现就是「歌单加载为空」。</p>
+     */
+    private static JSONObject parseJsonLoose(String text) throws Exception {
+        try {
+            return new JSONObject(text);
+        } catch (Throwable ignored) {
+            return new JSONObject(text.replace('\'', '"'));
+        }
+    }
+
     private static List<MusicTrack> parseKw(JSONObject json, String key) {
         List<MusicTrack> out = new ArrayList<>();
         if (json == null) return out;
@@ -1453,8 +1548,15 @@ public final class PlatformApi {
                 if (TextUtils.isEmpty(singer)) singer = item.optString("artist");
                 String album = item.optString("ALBUM");
                 if (TextUtils.isEmpty(album)) album = item.optString("album");
+                // 搜索 / 榜单接口的文本里带 &nbsp; 这类实体，直接显示会多出一串字符
+                title = unescapeKw(title);
+                singer = unescapeKw(singer);
+                album = unescapeKw(album);
                 String cover = item.optString("web_albumpic_short");
                 if (TextUtils.isEmpty(cover)) cover = item.optString("PICPATH");
+                // 歌单详情（pl.svc）的封面字段叫 albumpic / musicPic
+                if (TextUtils.isEmpty(cover)) cover = item.optString("albumpic");
+                if (TextUtils.isEmpty(cover)) cover = item.optString("musicPic");
                 out.add(MusicTrack.platform(id, title, singer, album, KW).withCover(cover));
             } catch (Throwable ignored) {
             }
@@ -1462,9 +1564,47 @@ public final class PlatformApi {
         return out;
     }
 
+    private static String unescapeKw(String text) {
+        if (TextUtils.isEmpty(text)) return "";
+        return text.replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "\"")
+                .replace("&#39;", "'").replace("&apos;", "'")
+                .replace("&lt;", "<").replace("&gt;", ">");
+    }
+
     private static List<MusicTrack> parseTx(JSONObject song, String key) {
         if (song == null) return new ArrayList<>();
         return parseTxArray(song.optJSONArray(key));
+    }
+
+    /**
+     * QQ 音乐歌单详情（{@code fcg_ucc_getcdinfo_byids_cp}）的歌曲字段和搜索接口不一样：
+     * 这里是 {@code mid / name / singer[].name / album.mid}，搜索那边是
+     * {@code songmid / songname / albummid}。两套都兼容一下，不然整张歌单会被解析成空。
+     */
+    private static List<MusicTrack> parseTxCdSongs(JSONArray array) {
+        List<MusicTrack> out = new ArrayList<>();
+        if (array == null) return out;
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.optJSONObject(i);
+            if (item == null) continue;
+            try {
+                String mid = item.optString("songmid");
+                if (TextUtils.isEmpty(mid)) mid = item.optString("mid");
+                if (TextUtils.isEmpty(mid)) continue;
+                String title = item.optString("songname");
+                if (TextUtils.isEmpty(title)) title = item.optString("name");
+                if (TextUtils.isEmpty(title)) title = item.optString("title");
+                JSONObject album = item.optJSONObject("album");
+                String albumName = item.optString("albumname");
+                if (TextUtils.isEmpty(albumName) && album != null) albumName = album.optString("name");
+                String albumMid = item.optString("albummid");
+                if (TextUtils.isEmpty(albumMid) && album != null) albumMid = album.optString("mid");
+                out.add(MusicTrack.platform(mid, title, txSingers(item.optJSONArray("singer")),
+                        albumName, TX).withCover(txCover(albumMid)));
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
     }
 
     private static List<MusicTrack> parseTxArray(JSONArray array) {
