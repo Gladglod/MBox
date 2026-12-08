@@ -114,13 +114,13 @@
 
                 <ImageView
                     android:id="@+id/btnColPlay"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="@drawable/bg_music_play_round"
                     android:clickable="true"
                     android:contentDescription="@string/audio_play"
                     android:focusable="true"
-                    android:padding="10dp"
+                    android:padding="7dp"
                     android:src="@drawable/ic_music_play_fill"
                     android:tint="@color/ui_accent" />
 
@@ -135,15 +135,15 @@
 
                 <ImageView
                     android:id="@+id/btnColShare"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginLeft="12dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginLeft="8dp"
                     android:background="@drawable/bg_music_play_round"
                     android:clickable="true"
                     android:contentDescription="@string/music_detail"
                     android:focusable="true"
-                    android:padding="10dp"
+                    android:padding="7dp"
                     android:src="@drawable/ic_music_share"
                     android:tint="@color/ui_text_secondary" />
 
@@ -165,15 +165,15 @@
                     android:tint="@android:color/black" />
 
                 <ImageView
-                    android:id="@+id/btnColBatch"
+                    android:id="@+id/btnColFavorite"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
-                    android:contentDescription="@string/music_batch"
+                    android:contentDescription="@string/music_favorite"
                     android:focusable="true"
                     android:padding="7dp"
-                    android:src="@drawable/ic_music_batch"
+                    android:src="@drawable/ic_music_heart"
                     android:tint="@color/ui_text_tertiary" />
             </LinearLayout>
 

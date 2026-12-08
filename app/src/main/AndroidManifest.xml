@@ -124,6 +124,12 @@
             android:foregroundServiceType="mediaPlayback"
             android:exported="false" />
 
+        <!-- 音乐模块：通知栏 / 锁屏 / 蓝牙歌词，同时接耳机线控 -->
+        <service
+            android:name=".music.MusicNotificationService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
         <receiver
             android:name=".receiver.SearchReceiver"
             android:exported="false">

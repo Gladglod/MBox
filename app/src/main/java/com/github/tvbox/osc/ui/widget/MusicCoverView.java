@@ -56,6 +56,7 @@ public class MusicCoverView extends View {
     private String label = "";
     private int seed;
     private float radiusDp = 12f;
+    private boolean circular;
     private Bitmap cover;
     /** 正在加载的封面地址，用于去重和取消上一次请求 */
     private String coverUrl;
@@ -158,7 +159,9 @@ public class MusicCoverView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        float radius = radiusDp * getResources().getDisplayMetrics().density;
+        float radius = circular
+                ? Math.min(w, h) / 2f
+                : radiusDp * getResources().getDisplayMetrics().density;
         rect.set(0f, 0f, w, h);
         clipPath.reset();
         clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
@@ -184,6 +187,14 @@ public class MusicCoverView extends View {
         if (Math.abs(dp - radiusDp) < 0.01f) return;
         radiusDp = dp;
         // 圆角变了要重建裁剪路径
+        if (getWidth() > 0) onSizeChanged(getWidth(), getHeight(), getWidth(), getHeight());
+        invalidate();
+    }
+
+    /** 裁剪成正圆（半径取宽高较小者的一半），不受 setCornerRadiusDp 影响 */
+    public void setCircular(boolean circular) {
+        if (this.circular == circular) return;
+        this.circular = circular;
         if (getWidth() > 0) onSizeChanged(getWidth(), getHeight(), getWidth(), getHeight());
         invalidate();
     }

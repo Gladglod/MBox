@@ -50,6 +50,7 @@
     </LinearLayout>
 
     <ImageView
+        android:id="@+id/ivPlaylistArrow"
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:layout_marginEnd="10dp"

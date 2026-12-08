@@ -6,9 +6,10 @@
   中间：大封面 + 歌名 + 歌手/音质标签 + 一句歌词；
   底部：收藏/评论/分享/队列/更多 → 进度条 → 房子/播放胶囊/设置。
 
-  上下曲依旧靠上滑/下滑（SwipeDetectLayout），没有上下按钮。
+  上下曲靠整页卡片式上下滑（SwipeCardLayout）：内容跟着手指走，
+  超过屏高 15% 或甩得够快就切歌，松手没到阈值就弹回。
 -->
-<com.github.tvbox.osc.ui.widget.SwipeDetectLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.github.tvbox.osc.ui.widget.SwipeCardLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/playerRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -60,7 +61,7 @@
                 android:layout_height="@dimen/vs_100"
                 android:layout_marginStart="8dp"
                 android:layout_marginLeft="8dp"
-                android:background="@drawable/bg_music_glass_circle"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:contentDescription="@string/music_search"
                 android:focusable="true"
@@ -236,13 +237,6 @@
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_music_heart"
                         android:tint="@color/ui_text_primary" />
-
-                    <TextView
-                        android:id="@+id/tvFavCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/ts_10" />
                 </LinearLayout>
 
                 <View
@@ -324,8 +318,8 @@
 
                 <ImageView
                     android:id="@+id/btnBackHome"
-                    android:layout_width="@dimen/music_player_control"
-                    android:layout_height="@dimen/music_player_control"
+                    android:layout_width="@dimen/music_bar_circle"
+                    android:layout_height="@dimen/music_bar_circle"
                     android:background="@drawable/bg_music_glass_circle"
                     android:clickable="true"
                     android:contentDescription="@string/music_home"
@@ -337,11 +331,11 @@
                 <ImageView
                     android:id="@+id/btnPlayPause"
                     android:layout_width="0dp"
-                    android:layout_height="@dimen/music_player_control"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginRight="16dp"
+                    android:layout_height="@dimen/music_bar_circle"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginLeft="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_marginRight="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_music_play_pill"
                     android:clickable="true"
@@ -353,8 +347,8 @@
 
                 <ImageView
                     android:id="@+id/btnOpenSettings"
-                    android:layout_width="@dimen/music_player_control"
-                    android:layout_height="@dimen/music_player_control"
+                    android:layout_width="@dimen/music_bar_circle"
+                    android:layout_height="@dimen/music_bar_circle"
                     android:background="@drawable/bg_music_glass_circle"
                     android:clickable="true"
                     android:contentDescription="@string/audio_settings"
@@ -365,4 +359,4 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-</com.github.tvbox.osc.ui.widget.SwipeDetectLayout>
+</com.github.tvbox.osc.ui.widget.SwipeCardLayout>

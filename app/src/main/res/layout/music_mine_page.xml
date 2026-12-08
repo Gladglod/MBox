@@ -250,6 +250,9 @@
                 android:id="@+id/tvMineSelfCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
                 android:text="@string/mine_self_playlists"
                 android:textColor="@color/ui_text_primary"
                 android:textSize="@dimen/ts_22" />
@@ -260,6 +263,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:layout_marginLeft="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
                 android:text="@string/mine_collect_playlists"
                 android:textColor="@color/ui_text_tertiary"
                 android:textSize="@dimen/ts_18" />

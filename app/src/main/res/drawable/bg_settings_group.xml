@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页的分组卡：白色圆角，行与行之间不加分隔线，靠行高区分 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/ui_surface" />
+    <corners android:radius="@dimen/radius_20" />
+</shape>

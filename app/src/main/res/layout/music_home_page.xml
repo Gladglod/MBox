@@ -141,7 +141,7 @@
                 android:orientation="vertical"
                 android:paddingBottom="@dimen/music_page_bottom_pad">
 
-                <HorizontalScrollView
+                <com.github.tvbox.osc.ui.widget.SnapHorizontalScrollView
                     android:id="@+id/recommendScroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -160,7 +160,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal" />
-                </HorizontalScrollView>
+                </com.github.tvbox.osc.ui.widget.SnapHorizontalScrollView>
 
                 <LinearLayout
                     android:id="@+id/singleHeaderHost"

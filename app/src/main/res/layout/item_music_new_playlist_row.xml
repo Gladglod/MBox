@@ -14,6 +14,7 @@
         android:background="@drawable/bg_music_placeholder_cover">
 
         <ImageView
+            android:id="@+id/ivNewPlaylistIcon"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
@@ -23,6 +24,7 @@
     </FrameLayout>
 
     <TextView
+        android:id="@+id/tvNewPlaylistName"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"

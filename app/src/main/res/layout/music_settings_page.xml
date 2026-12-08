@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  设置页：从底部笑脸进入。分三块——播放、歌词、音源。
+  设置页：按设计稿做成分组卡片列表。
+  第一张卡是常规设置项，第二张卡是音源管理（分组标题「音源」在卡片外）。
+  行高统一 48dp，右侧按类型放「状态文字 + 箭头」「开关」或不放。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -8,46 +10,39 @@
     android:background="@color/ui_bg"
     android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/vs_140"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/vs_10"
-        android:paddingLeft="@dimen/vs_10"
-        android:paddingEnd="@dimen/vs_14"
-        android:paddingRight="@dimen/vs_14">
+        android:layout_height="@dimen/vs_140">
 
         <ImageView
             android:id="@+id/btnSettingsBack"
-            android:layout_width="@dimen/vs_76"
-            android:layout_height="@dimen/vs_76"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:layout_gravity="start|center_vertical"
+            android:layout_marginStart="8dp"
+            android:layout_marginLeft="8dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="@string/audio_back"
             android:focusable="true"
-            android:padding="@dimen/vs_6"
+            android:padding="8dp"
             android:src="@drawable/ic_audio_back"
             android:tint="@color/ui_text_primary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/vs_4"
-            android:layout_marginLeft="@dimen/vs_4"
+            android:layout_gravity="center"
             android:text="@string/music_settings_title"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_34" />
-    </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/ui_divider" />
+            android:textSize="@dimen/ts_20" />
+    </FrameLayout>
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
         android:fillViewport="true"
         android:scrollbars="none">
 
@@ -55,267 +50,345 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="@dimen/vs_14"
-            android:paddingLeft="@dimen/vs_14"
-            android:paddingTop="@dimen/vs_14"
-            android:paddingEnd="@dimen/vs_14"
-            android:paddingRight="@dimen/vs_14"
+            android:paddingStart="16dp"
+            android:paddingLeft="16dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="16dp"
+            android:paddingRight="16dp"
             android:paddingBottom="@dimen/music_page_bottom_pad">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_settings_group"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
+
+                <LinearLayout
+                    android:id="@+id/rowPlaySettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_settings_play"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowDownload"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_settings_download"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowBlacklist"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_settings_blacklist"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowDesktopLyric"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_settings_desktop_lyric"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <TextView
+                        android:id="@+id/tvSettingDesktopLyric"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_marginRight="6dp"
+                        android:text="@string/music_settings_off"
+                        android:textColor="@color/ui_text_tertiary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_settings_lock_lyric"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/swSettingLockLyric"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowQuality"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/audio_quality"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <TextView
+                        android:id="@+id/tvSettingQuality"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_marginRight="6dp"
+                        android:text="@string/audio_quality_128"
+                        android:textColor="@color/ui_text_tertiary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowTimer"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_settings_timer"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+            </LinearLayout>
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/vs_4"
-                android:layout_marginLeft="@dimen/vs_4"
-                android:layout_marginBottom="@dimen/vs_6"
-                android:text="@string/music_section_play"
-                android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
-
-            <LinearLayout
-                android:id="@+id/rowMode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_audio_row"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/vs_120"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/vs_16"
-                android:paddingLeft="@dimen/vs_16"
-                android:paddingEnd="@dimen/vs_16"
-                android:paddingRight="@dimen/vs_16">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/audio_play_mode"
-                    android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_16" />
-
-                <TextView
-                    android:id="@+id/tvSettingMode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/audio_mode_sequence"
-                    android:textColor="@color/ui_accent"
-                    android:textSize="@dimen/ts_16" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/rowQuality"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/vs_8"
-                android:background="@drawable/bg_audio_row"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/vs_120"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/vs_16"
-                android:paddingLeft="@dimen/vs_16"
-                android:paddingEnd="@dimen/vs_16"
-                android:paddingRight="@dimen/vs_16">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/audio_quality"
-                    android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_16" />
-
-                <TextView
-                    android:id="@+id/tvSettingQuality"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/audio_quality_128"
-                    android:textColor="@color/ui_accent"
-                    android:textSize="@dimen/ts_16" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/vs_4"
-                android:layout_marginLeft="@dimen/vs_4"
-                android:layout_marginTop="@dimen/vs_20"
-                android:layout_marginBottom="@dimen/vs_6"
-                android:text="@string/music_section_lyric"
-                android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
-
-            <LinearLayout
-                android:id="@+id/rowLyricSize"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/vs_8"
-                android:background="@drawable/bg_audio_row"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/vs_120"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/vs_16"
-                android:paddingLeft="@dimen/vs_16"
-                android:paddingEnd="@dimen/vs_16"
-                android:paddingRight="@dimen/vs_16">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/music_lyric_size"
-                    android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_16" />
-
-                <TextView
-                    android:id="@+id/tvSettingLyricSize"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/music_lyric_size_medium"
-                    android:textColor="@color/ui_accent"
-                    android:textSize="@dimen/ts_16" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/vs_4"
-                android:layout_marginLeft="@dimen/vs_4"
-                android:layout_marginTop="@dimen/vs_20"
-                android:layout_marginBottom="@dimen/vs_6"
+                android:layout_marginStart="4dp"
+                android:layout_marginLeft="4dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
                 android:text="@string/music_section_source"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
-
-            <LinearLayout
-                android:id="@+id/rowSource"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_audio_row"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/vs_120"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/vs_16"
-                android:paddingLeft="@dimen/vs_16"
-                android:paddingEnd="@dimen/vs_16"
-                android:paddingRight="@dimen/vs_16">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/audio_source"
-                    android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_16" />
-
-                <TextView
-                    android:id="@+id/tvSettingSource"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/audio_engine_loading"
-                    android:textColor="@color/ui_accent"
-                    android:textSize="@dimen/ts_16" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/sourceListContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:textSize="@dimen/ts_18" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/vs_10"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_settings_group"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
 
                 <TextView
                     android:id="@+id/btnAddRemote"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_chip"
+                    android:background="@drawable/bg_settings_row"
                     android:clickable="true"
                     android:focusable="true"
-                    android:gravity="center"
-                    android:text="@string/music_source_add_remote"
-                    android:textColor="@color/ui_accent"
-                    android:textSize="@dimen/ts_16" />
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:text="@string/music_settings_add_remote"
+                    android:textColor="@color/ui_text_primary"
+                    android:textSize="@dimen/ts_18" />
 
                 <TextView
                     android:id="@+id/btnAddLocal"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
-                    android:layout_marginStart="@dimen/vs_8"
-                    android:layout_marginLeft="@dimen/vs_8"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_chip"
+                    android:background="@drawable/bg_settings_row"
                     android:clickable="true"
                     android:focusable="true"
-                    android:gravity="center"
-                    android:text="@string/music_source_add_local"
-                    android:textColor="@color/ui_accent"
-                    android:textSize="@dimen/ts_16" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/vs_8"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/btnManualResolve"
-                    android:layout_width="0dp"
-                    android:layout_height="@dimen/vs_120"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="@string/music_source_manual"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:text="@string/music_settings_add_local"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_16" />
+                    android:textSize="@dimen/ts_18" />
 
                 <TextView
                     android:id="@+id/btnReload"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
-                    android:layout_marginStart="@dimen/vs_8"
-                    android:layout_marginLeft="@dimen/vs_8"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_chip"
+                    android:background="@drawable/bg_settings_row"
                     android:clickable="true"
                     android:focusable="true"
-                    android:gravity="center"
-                    android:text="@string/audio_reload"
-                    android:textColor="@color/ui_accent"
-                    android:textSize="@dimen/ts_16" />
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:text="@string/music_settings_reload_source"
+                    android:textColor="@color/ui_text_primary"
+                    android:textSize="@dimen/ts_18" />
+
+                <TextView
+                    android:id="@+id/btnManualResolve"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:text="@string/music_settings_manual_resolve"
+                    android:textColor="@color/ui_text_primary"
+                    android:textSize="@dimen/ts_18" />
+
+                <LinearLayout
+                    android:id="@+id/sourceListContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvEngineDetail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/vs_14"
-                android:lineSpacingExtra="@dimen/vs_2"
+                android:layout_marginStart="4dp"
+                android:layout_marginLeft="4dp"
+                android:layout_marginTop="12dp"
+                android:lineSpacingExtra="2dp"
                 android:text="@string/audio_setting_engine_hint"
-                android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/vs_10"
-                android:lineSpacingExtra="@dimen/vs_2"
-                android:text="@string/music_source_hint"
                 android:textColor="@color/ui_text_tertiary"
                 android:textSize="@dimen/ts_14" />
         </LinearLayout>
