@@ -36,9 +36,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/mine_title"
                 android:textColor="@color/ui_text_primary"
-                android:textSize="@dimen/ts_50" />
+                android:textSize="@dimen/ts_36" />
 
             <View
                 android:layout_width="0dp"
@@ -58,12 +60,15 @@
                 android:tint="@color/ui_text_secondary" />
         </LinearLayout>
 
-        <!-- 个人信息卡 -->
+        <!-- 个人信息卡：点进去是听歌画像 -->
         <LinearLayout
+            android:id="@+id/rowMineProfile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_music_card"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="16dp">
@@ -95,6 +100,15 @@
                 android:text="@string/mine_listen_zero"
                 android:textColor="@color/ui_text_secondary"
                 android:textSize="@dimen/ts_14" />
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="6dp"
+                android:layout_marginLeft="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_music_arrow_right"
+                android:tint="@color/ui_text_tertiary" />
         </LinearLayout>
 
         <!-- 喜欢 / 最近 / 本地 -->

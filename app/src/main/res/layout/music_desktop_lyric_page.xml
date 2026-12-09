@@ -92,83 +92,213 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/rowDlSize"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/vs_120"
-                    android:background="@drawable/bg_settings_row"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
                     android:paddingStart="16dp"
                     android:paddingLeft="16dp"
-                    android:paddingEnd="12dp"
-                    android:paddingRight="12dp">
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="8dp">
 
-                    <TextView
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/music_dl_size"
-                        android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tvDlSize"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/music_dl_size"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="@dimen/ts_18" />
+
+                        <TextView
+                            android:id="@+id/tvDlSize"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/ui_text_tertiary"
+                            android:textSize="@dimen/ts_18" />
+                    </LinearLayout>
+
+                    <SeekBar
+                        android:id="@+id/sbDlSize"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_marginRight="6dp"
-                        android:text="@string/music_dl_size_medium"
-                        android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_arrow_right"
-                        android:tint="@color/ui_text_tertiary" />
+                        android:max="36"
+                        android:progress="12"
+                        android:progressTint="@color/ui_accent"
+                        android:thumbTint="@color/ui_accent" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/rowDlAlpha"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/vs_120"
-                    android:background="@drawable/bg_settings_row"
-                    android:clickable="true"
-                    android:focusable="true"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/music_dl_alpha"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="@dimen/ts_18" />
+
+                        <TextView
+                            android:id="@+id/tvDlAlpha"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/ui_text_tertiary"
+                            android:textSize="@dimen/ts_18" />
+                    </LinearLayout>
+
+                    <SeekBar
+                        android:id="@+id/sbDlAlpha"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="90"
+                        android:progress="90"
+                        android:progressTint="@color/ui_accent"
+                        android:thumbTint="@color/ui_accent" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/music_dl_max_lines"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="@dimen/ts_18" />
+
+                        <TextView
+                            android:id="@+id/tvDlMaxLines"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/ui_text_tertiary"
+                            android:textSize="@dimen/ts_18" />
+                    </LinearLayout>
+
+                    <SeekBar
+                        android:id="@+id/sbDlMaxLines"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="2"
+                        android:progress="1"
+                        android:progressTint="@color/ui_accent"
+                        android:thumbTint="@color/ui_accent" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="16dp"
                     android:paddingLeft="16dp"
-                    android:paddingEnd="12dp"
-                    android:paddingRight="12dp">
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="8dp">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/music_dl_alpha"
+                        android:text="@string/music_dl_color"
                         android:textColor="@color/ui_text_primary"
                         android:textSize="@dimen/ts_18" />
 
-                    <TextView
-                        android:id="@+id/tvDlAlpha"
+                    <LinearLayout
+                        android:id="@+id/dlColorRow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_marginRight="6dp"
-                        android:text="@string/music_dl_alpha_100"
-                        android:textColor="@color/ui_text_tertiary"
+                        android:orientation="horizontal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_dl_h_align"
+                        android:textColor="@color/ui_text_primary"
                         android:textSize="@dimen/ts_18" />
 
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_arrow_right"
-                        android:tint="@color/ui_text_tertiary" />
+                    <LinearLayout
+                        android:id="@+id/dlHAlignRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_dl_v_align"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <LinearLayout
+                        android:id="@+id/dlVAlignRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
                 </LinearLayout>
 
                 <LinearLayout

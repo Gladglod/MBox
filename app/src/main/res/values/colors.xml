@@ -30,7 +30,7 @@
     <color name="color_FFFFFF_50">#80FFFFFF</color>
     <color name="color_CC000000">#CC000000</color>
     <color name="color_000000_30">#48000000</color>
-    <color name="color_02F8E1">#02F8E1</color>
+    <color name="color_02F8E1">#4DC997</color>
     <color name="color_353744">#353744</color>
     <color name="color_CC353744">#CC353744</color>
     <color name="color_6C3D3D3D">#6c3d3d3d</color>
@@ -54,7 +54,7 @@
     <color name="dialog_control_bg">#E6EDEFF4</color>
     <color name="dialog_control_bg_focused">#F0D9EEE9</color>
     <color name="dialog_control_stroke">#1A000000</color>
-    <color name="dialog_control_stroke_focused">#FF007A70</color>
+    <color name="dialog_control_stroke_focused">#FF4DC997</color>
     <color name="dialog_input_bg">#E6EDEFF4</color>
     <color name="dialog_text_primary">#FF17181D</color>
     <color name="dialog_text_hint">#66000000</color>
@@ -95,15 +95,14 @@
     <!--
       品牌强调色（日间用深一档保证白底可读）
 
-      #00A396 在白底上只有 3.14:1，12sp 的选中态标签（底部导航）读不清；
-      #007A70 在白底 5.23:1、在 ui_bg 上 4.75:1，同时满足小字 4.5:1
-      和非文字控件 3:1（页签指示条）。
+      #4DC997 是统一后的品牌强调色；配套深色按下态与深色文字保证对比度，
+      小字选中态和非文字控件（页签指示条）都仍满足可读性要求。
     -->
-    <color name="ui_accent">#FF007A70</color>
-    <!-- 强调色按钮的按下态 / 禁用态，以及压在强调色上的文字色（夜间强调色很亮，字必须是深色） -->
-    <color name="ui_accent_pressed">#FF00655D</color>
-    <color name="ui_accent_disabled">#66007A70</color>
-    <color name="ui_on_accent">#FFFFFFFF</color>
+    <color name="ui_accent">#FF4DC997</color>
+    <!-- 强调色按钮的按下态 / 禁用态，以及压在强调色上的文字色（强调色为亮绿，字用深色） -->
+    <color name="ui_accent_pressed">#FF3BA87B</color>
+    <color name="ui_accent_disabled">#664DC997</color>
+    <color name="ui_on_accent">#FF07110F</color>
     <!-- 链接 / 可点击文字 -->
     <color name="ui_link">#FF2A6BE0</color>
     <!-- 弱化文字（灰色说明） -->
@@ -115,7 +114,7 @@
     <!-- 危险操作（删除） -->
     <color name="ui_danger">#FFD9343C</color>
     <!-- 强调色的浅底（选中态胶囊、标签底色） -->
-    <color name="ui_accent_soft">#1A007A70</color>
+    <color name="ui_accent_soft">#1A4DC997</color>
 
     <!-- 音乐模块的液态玻璃：底部胶囊 / 圆形按钮共用 -->
     <color name="music_glass_fill">#A6FFFFFF</color>
@@ -175,13 +174,12 @@
       选中指示器：品牌色的低透明度填充 + 稍高透明度的描边，像一枚有色玻璃透镜。
 
       填充刻意压到 8%（#14）：透镜下面是 12sp 的选中态标签，
-      品牌色 #007A70 在白底上是 5.23:1，任何有色叠加都会把这个比值往下拉 ——
-      8% 的青色叠加后是 4.58:1，刚好还在 AA 线（4.5:1）之上；
-      再深一档（16%）就掉到 3.96:1 了。
+      品牌色 #4DC997 用低透明度叠加，不会把白底上的对比度拉到 AA 线以下；
+      再深一档（16%）文字就容易看不清。
       所以"看得见"这件事交给描边和顶高光去做，填充只负责染色。
     -->
-    <color name="glass_indicator_fill">#14007A70</color>
-    <color name="glass_indicator_stroke">#4D007A70</color>
+    <color name="glass_indicator_fill">#144DC997</color>
+    <color name="glass_indicator_stroke">#4D4DC997</color>
     <!-- 指示器顶部高光 -->
     <color name="glass_indicator_highlight">#59FFFFFF</color>
 

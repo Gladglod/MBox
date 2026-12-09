@@ -10,9 +10,6 @@ import org.json.JSONObject;
  * 塞 SharedPreferences 会拖慢启动。</p>
  */
 public class LxSourceScript {
-    /** 内置演示源固定用这个 id，方便和导入的源区分 */
-    public static final String BUILTIN_ID = "builtin-demo";
-
     public String id;
     public String name;
     public String version;
@@ -23,16 +20,11 @@ public class LxSourceScript {
     public String origin;
     /** true = 远程导入，false = 本地导入 */
     public boolean remote;
-    /** filesDir/lx_sources 下的文件名；内置源为 null（直接读 assets） */
+    /** filesDir/lx_sources 下的文件名 */
     public String fileName;
-    public boolean builtin;
     public long addedAt;
 
     public LxSourceScript() {
-    }
-
-    public boolean isBuiltin() {
-        return builtin;
     }
 
     public String displayName() {
@@ -51,7 +43,6 @@ public class LxSourceScript {
         json.put("origin", origin);
         json.put("remote", remote);
         json.put("fileName", fileName);
-        json.put("builtin", builtin);
         json.put("addedAt", addedAt);
         return json;
     }
@@ -67,7 +58,6 @@ public class LxSourceScript {
         script.origin = json.optString("origin");
         script.remote = json.optBoolean("remote");
         script.fileName = json.optString("fileName");
-        script.builtin = json.optBoolean("builtin");
         script.addedAt = json.optLong("addedAt");
         return script;
     }

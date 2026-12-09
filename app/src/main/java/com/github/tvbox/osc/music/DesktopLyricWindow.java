@@ -2,9 +2,7 @@ package com.github.tvbox.osc.music;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -15,28 +13,49 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * 桌面歌词：盖在系统桌面上的那一行词。
+ * 桌面歌词：浮在系统桌面上的歌词窗口。
  *
- * <p>用 {@link WindowManager} 加一个 {@code TYPE_APPLICATION_OVERLAY} 窗口，
- * 只显示当前这一句（跟播放页顶上那句同步）。用户可以拖着换位置，字号三档、
- * 透明度四档，位置和样式都存在 {@link #PREF} 里，下次打开还是原样。</p>
- *
- * <p>需要悬浮窗权限；没有权限时 {@link #show()} 返回 false，由调用方去申请。</p>
+ * <p>{@link WindowManager} + TYPE_APPLICATION_OVERLAY。歌词没有胶囊底，只靠一层文字阴影
+ * 保证在浅色壁纸上也能看清。字号、透明度、颜色、行数、对齐、位置都存 {@link #PREF}，
+ * 锁定后窗口带 FLAG_NOT_TOUCHABLE，变成「点得穿」。</p>
  */
 public class DesktopLyricWindow {
 
     public static final String PREF = "music_desktop_lyric";
     public static final String KEY_X = "x";
     public static final String KEY_Y = "y";
-    public static final String KEY_SIZE = "size";
-    public static final String KEY_ALPHA = "alpha";
     public static final String KEY_LOCKED = "locked";
+    public static final String KEY_SIZE_SP = "size_sp";
+    public static final String KEY_ALPHA_PERCENT = "alpha_percent";
+    public static final String KEY_COLOR = "color";
+    public static final String KEY_MAX_LINES = "max_lines";
+    public static final String KEY_H_ALIGN = "h_align";
+    public static final String KEY_V_ALIGN = "v_align";
 
-    /** 字号档位：小 / 中 / 大（sp） */
-    public static final int[] SIZE_SP = {16, 21, 27};
-    /** 透明度档位：不透明 → 半透明 */
-    public static final float[] ALPHA_LEVEL = {1f, 0.85f, 0.7f, 0.5f};
+    public static final int ALIGN_LEFT = 0;
+    public static final int ALIGN_CENTER = 1;
+    public static final int ALIGN_RIGHT = 2;
+    public static final int ALIGN_TOP = 0;
+    public static final int ALIGN_MIDDLE = 1;
+    public static final int ALIGN_BOTTOM = 2;
+
+    public static final int SIZE_MIN = 12;
+    public static final int SIZE_MAX = 48;
+    public static final int SIZE_DEFAULT = 24;
+    public static final int ALPHA_MIN = 10;
+    public static final int ALPHA_MAX = 100;
+    public static final int ALPHA_DEFAULT = 100;
+    public static final int MAX_LINES_DEFAULT = 2;
+
+    /** 预设主题色；白色放第一个作为默认 */
+    public static final int[] COLORS = {
+            0xFFFFFFFF, 0xFF02F8E1, 0xFFFF5C7A, 0xFFFFD166,
+            0xFF4ADE80, 0xFFA78BFA, 0xFFF472B6
+    };
 
     private static final int DRAG_SLOP_DP = 4;
 
@@ -45,7 +64,7 @@ public class DesktopLyricWindow {
     private TextView view;
     private WindowManager.LayoutParams params;
     private boolean showing;
-    private String line = "";
+    private final List<String> lines = new ArrayList<>();
 
     private float downRawX;
     private float downRawY;
@@ -81,7 +100,7 @@ public class DesktopLyricWindow {
             windowManager.addView(view, params);
             showing = true;
             applyStyle();
-            setLine(line);
+            renderLines();
             return true;
         } catch (Throwable ignored) {
             showing = false;
@@ -103,78 +122,106 @@ public class DesktopLyricWindow {
         view = null;
     }
 
-    /** 换词：空字符串表示这首歌还没歌词，退回显示歌名 */
+    /** 单行歌词；保留给歌名占位等场景 */
     public void setLine(String text) {
-        line = text == null ? "" : text;
-        if (!showing || view == null) return;
-        String show = TextUtils.isEmpty(line) ? "…" : line;
-        if (show.contentEquals(view.getText())) return;
-        view.setText(show);
+        List<String> one = new ArrayList<>();
+        one.add(text == null ? "" : text);
+        setLines(one);
     }
 
-    /** 按配置重刷字号 / 透明度 / 位置 */
+    /** 多行歌词：第一行是当前句，后面是接下来几句 */
+    public void setLines(List<String> nextLines) {
+        lines.clear();
+        if (nextLines != null) lines.addAll(nextLines);
+        renderLines();
+    }
+
+    private void renderLines() {
+        if (!showing || view == null) return;
+        StringBuilder builder = new StringBuilder();
+        int max = maxLines();
+        for (int i = 0; i < lines.size() && i < max; i++) {
+            if (builder.length() > 0) builder.append('\n');
+            builder.append(TextUtils.isEmpty(lines.get(i)) ? "…" : lines.get(i));
+        }
+        if (builder.length() == 0) builder.append('…');
+        if (!builder.toString().contentEquals(view.getText())) view.setText(builder.toString());
+    }
+
+    public int maxLines() {
+        return Math.max(1, Math.min(3, pref().getInt(KEY_MAX_LINES, MAX_LINES_DEFAULT)));
+    }
+
+    /** 按配置重刷字号 / 透明度 / 颜色 / 行数 / 对齐 / 位置 */
     public void applyStyle() {
         if (!showing || view == null || params == null || windowManager == null) return;
         SharedPreferences pref = pref();
-        int sizeLevel = clamp(pref.getInt(KEY_SIZE, 1), SIZE_SP.length);
-        int alphaLevel = clamp(pref.getInt(KEY_ALPHA, 0), ALPHA_LEVEL.length);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, SIZE_SP[sizeLevel]);
-        params.alpha = ALPHA_LEVEL[alphaLevel];
+        int sizeSp = Math.max(SIZE_MIN, Math.min(SIZE_MAX,
+                pref.getInt(KEY_SIZE_SP, SIZE_DEFAULT)));
+        int alphaPercent = Math.max(ALPHA_MIN, Math.min(ALPHA_MAX,
+                pref.getInt(KEY_ALPHA_PERCENT, ALPHA_DEFAULT)));
+        int color = pref.getInt(KEY_COLOR, 0xFFFFFFFF);
+        if (color == 0) color = 0xFFFFFFFF;
+
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        view.setTextColor(color);
+        view.setMaxLines(maxLines());
+        params.alpha = alphaPercent / (float) ALPHA_MAX;
+
         // 锁住位置后整条歌词变成「点得穿」，不挡住下面的桌面 / 应用
         if (pref.getBoolean(KEY_LOCKED, false)) {
             params.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         } else {
             params.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         }
-        params.x = pref.getInt(KEY_X, -1);
-        params.y = pref.getInt(KEY_Y, -1);
-        if (params.x < 0 || params.y < 0) defaultPosition();
+
+        params.gravity = gravity(pref);
+        params.x = pref.getInt(KEY_X, 0);
+        params.y = pref.getInt(KEY_Y, dp(72));
         try {
             windowManager.updateViewLayout(view, params);
         } catch (Throwable ignored) {
         }
+        renderLines();
     }
 
     public void resetPosition() {
         pref().edit().remove(KEY_X).remove(KEY_Y).apply();
-        if (!showing || params == null || windowManager == null) return;
-        defaultPosition();
-        try {
-            windowManager.updateViewLayout(view, params);
-        } catch (Throwable ignored) {
-        }
+        if (showing) applyStyle();
     }
 
     public boolean isLocked() {
         return pref().getBoolean(KEY_LOCKED, false);
     }
 
-    private void defaultPosition() {
-        int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = context.getResources().getDisplayMetrics().heightPixels;
-        params.x = screenWidth / 10;
-        params.y = Math.round(screenHeight * 0.72f);
+    private int gravity(SharedPreferences pref) {
+        int h = Math.max(0, Math.min(2, pref.getInt(KEY_H_ALIGN, ALIGN_CENTER)));
+        int v = Math.max(0, Math.min(2, pref.getInt(KEY_V_ALIGN, ALIGN_TOP)));
+        int horizontal = h == ALIGN_LEFT ? Gravity.START
+                : h == ALIGN_RIGHT ? Gravity.END : Gravity.CENTER_HORIZONTAL;
+        int vertical = v == ALIGN_MIDDLE ? Gravity.CENTER_VERTICAL
+                : v == ALIGN_BOTTOM ? Gravity.BOTTOM : Gravity.TOP;
+        return horizontal | vertical;
+    }
+
+    /** 首次出现：顶部居中，只留一点顶部空隙 */
+    private void defaultPosition(WindowManager.LayoutParams target) {
+        target.gravity = gravity(pref());
+        target.x = pref().getInt(KEY_X, 0);
+        target.y = pref().getInt(KEY_Y, dp(72));
     }
 
     private TextView buildView() {
         TextView text = new TextView(context);
-        text.setTextColor(Color.WHITE);
+        text.setTextColor(0xFFFFFFFF);
         text.setGravity(Gravity.CENTER);
-        text.setSingleLine(true);
+        text.setMaxLines(maxLines());
         text.setEllipsize(TextUtils.TruncateAt.END);
-        text.setShadowLayer(6f, 0f, 2f, 0xCC000000);
-        text.setPadding(dp(18), dp(8), dp(18), dp(8));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0x66000000);
-        background.setCornerRadius(dp(18));
-        text.setBackground(background);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, SIZE_SP[1]);
-        text.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                return handleTouch(event);
-            }
-        });
+        // 不要胶囊底：只留阴影，歌词直接浮在壁纸上
+        text.setShadowLayer(8f, 0f, 2f, 0xCC000000);
+        text.setPadding(dp(12), dp(6), dp(12), dp(6));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, SIZE_DEFAULT);
+        text.setOnTouchListener((v, event) -> handleTouch(event));
         return text;
     }
 
@@ -189,16 +236,8 @@ public class DesktopLyricWindow {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        layoutParams.gravity = Gravity.TOP | Gravity.START;
         defaultPosition(layoutParams);
         return layoutParams;
-    }
-
-    private void defaultPosition(WindowManager.LayoutParams target) {
-        int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = context.getResources().getDisplayMetrics().heightPixels;
-        target.x = screenWidth / 10;
-        target.y = Math.round(screenHeight * 0.72f);
     }
 
     /** 拖动换位置；锁定后整段手势不接管 */
@@ -246,10 +285,5 @@ public class DesktopLyricWindow {
 
     private int dp(int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
-    private static int clamp(int value, int size) {
-        if (value < 0) return 0;
-        return Math.min(value, size - 1);
     }
 }

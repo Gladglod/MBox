@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  画像 Top10 的一行：背后一条按比例伸缩的底条，上面压排名 / 封面 / 歌名 / 数值。
+  底条的宽度比例在代码里用 layout_weight 设，避免等布局完成再量宽度。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/topBarFill"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_stats_bar" />
+
+        <View
+            android:id="@+id/topBarRest"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingLeft="10dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="10dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvTopRank"
+            android:layout_width="22dp"
+            android:layout_height="wrap_content"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_18" />
+
+        <com.github.tvbox.osc.ui.widget.MusicCoverView
+            android:id="@+id/ivTopCover"
+            android:layout_width="38dp"
+            android:layout_height="38dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTopTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/ts_18" />
+
+            <TextView
+                android:id="@+id/tvTopArtist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/ui_text_tertiary"
+                android:textSize="@dimen/ts_14" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTopValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginLeft="8dp"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="@dimen/ts_16" />
+    </LinearLayout>
+</FrameLayout>

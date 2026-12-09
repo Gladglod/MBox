@@ -409,7 +409,7 @@ public class VodController extends BaseController {
         try {
             return androidx.core.content.ContextCompat.getColor(getContext(), R.color.ui_accent);
         } catch (Throwable ignore) {
-            return 0xFF00A396;
+            return 0xFF4DC997;
         }
     }
 

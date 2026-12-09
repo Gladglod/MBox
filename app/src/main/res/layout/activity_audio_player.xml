@@ -51,6 +51,13 @@
             android:visibility="gone" />
 
         <include
+            android:id="@+id/musicStatsPage"
+            layout="@layout/music_stats_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
             android:id="@+id/musicMinePage"
             layout="@layout/music_mine_page"
             android:layout_width="match_parent"

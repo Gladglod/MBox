@@ -143,6 +143,17 @@
     <string name="music_dl_alpha_85">85%</string>
     <string name="music_dl_alpha_70">70%</string>
     <string name="music_dl_alpha_50">50%</string>
+    <string name="music_dl_max_lines">最大行数</string>
+    <string name="music_dl_line_count">%1$d 行</string>
+    <string name="music_dl_color">主题色</string>
+    <string name="music_dl_h_align">水平对齐</string>
+    <string name="music_dl_v_align">垂直对齐</string>
+    <string name="music_dl_align_left">左</string>
+    <string name="music_dl_align_center">中</string>
+    <string name="music_dl_align_right">右</string>
+    <string name="music_dl_align_top">顶</string>
+    <string name="music_dl_align_middle">中</string>
+    <string name="music_dl_align_bottom">底</string>
     <string name="music_dl_lock">锁定位置（不可拖动）</string>
     <string name="music_dl_reset">位置复位</string>
     <string name="music_dl_background_label">后台播放</string>
@@ -197,6 +208,41 @@
     <string name="mine_message">消息</string>
     <string name="mine_default_name">知音难求</string>
     <string name="mine_listen_zero">0小时\n总听歌时长</string>
+    <string name="mine_listen_format">%1$s\n总听歌时长</string>
+
+    <!-- 听歌画像 -->
+    <string name="stats_title">听歌画像</string>
+    <string name="stats_period_year">年度</string>
+    <string name="stats_period_month">月度</string>
+    <string name="stats_period_week">周度</string>
+    <string name="stats_plays">播放次数</string>
+    <string name="stats_songs">歌曲数</string>
+    <string name="stats_active_days">活跃天数</string>
+    <string name="stats_trend">听歌趋势</string>
+    <string name="stats_trend_year">按月看这一年</string>
+    <string name="stats_trend_month">按天看这个月</string>
+    <string name="stats_trend_week">按天看这一周（周一开始）</string>
+    <string name="stats_top10">最常听的 10 首</string>
+    <string name="stats_sort_count">按次数</string>
+    <string name="stats_sort_duration">按时长</string>
+    <string name="stats_hours">时段分布</string>
+    <string name="stats_hours_hint">按开始播放的小时统计，0–23 点</string>
+    <string name="stats_genres">曲风分布</string>
+    <string name="stats_genre_hint">曲风由歌名 / 专辑 / 来源歌单关键词归类；一首歌命中多个标签时会在每类里各计一次，所以占比之和可能超过 100%。</string>
+    <string name="stats_tags">画像标签</string>
+    <string name="stats_no_data">这段时间还没有听歌记录</string>
+    <string name="stats_top_empty">还没有足够的数据，多听几首吧</string>
+    <string name="stats_ratio_up">比上一周期多听 %1$d%%</string>
+    <string name="stats_ratio_down">比上一周期少听 %1$d%%</string>
+    <string name="stats_ratio_flat">和上一周期差不多</string>
+    <string name="stats_ratio_none">上一周期没有记录，先攒点数据</string>
+    <string name="stats_night">深夜听歌占比 %1$d%%（22:00–05:00）</string>
+    <string name="stats_weekend">周末更活跃，休息日听得比工作日多</string>
+    <string name="stats_weekday">工作日更活跃，通勤和上班路上听得最多</string>
+    <string name="stats_peak">最常在 %1$d 点前后打开播放器</string>
+    <string name="stats_artist">最常听 %1$s，一共 %2$d 次</string>
+    <string name="stats_plays_format">%1$d 次</string>
+    <string name="stats_rank">%1$d</string>
     <string name="mine_banner_text">开通会员 · 畅听无损</string>
     <string name="mine_checkin">每日签到</string>
     <string name="mine_fav">喜欢</string>
@@ -370,7 +416,6 @@
     <string name="music_source_none">未加载音源</string>
     <string name="music_source_loaded">已加载 %1$d 个平台</string>
     <string name="music_source_removed">已删除</string>
-    <string name="music_source_builtin_tag">内置</string>
     <string name="music_source_remote_tag">远程</string>
     <string name="music_source_local_tag">本地</string>
     <!-- 独立搜索页 / 自建歌单页 -->

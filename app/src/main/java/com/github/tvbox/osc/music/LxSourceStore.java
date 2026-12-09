@@ -12,7 +12,6 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +28,6 @@ public final class LxSourceStore {
     private static final String PREF_NAME = "lx_music_sources";
     private static final String KEY_LIST = "scripts";
     private static final String DIR_NAME = "lx_sources";
-    private static final String DEMO_ASSET = "lx/demo-source.js";
 
     private static final Pattern META = Pattern.compile(
             "@(name|version|author|description|homepage|mail|update_url)\\s+([^\\r\\n\\*]+)");
@@ -65,21 +63,6 @@ public final class LxSourceStore {
                 .edit().putString(KEY_LIST, array.toString()).apply();
     }
 
-    /** 内置演示源：不落盘，直接从 assets 读 */
-    public static LxSourceScript builtinDemo() {
-        LxSourceScript script = new LxSourceScript();
-        script.id = LxSourceScript.BUILTIN_ID;
-        script.name = "内置演示源";
-        script.version = "1.0.0";
-        script.author = "TVBoxOS";
-        script.description = "用于验证 LX 音源链路的内置脚本，只返回示例音频地址";
-        script.origin = "assets/" + DEMO_ASSET;
-        script.remote = false;
-        script.builtin = true;
-        script.addedAt = 0L;
-        return script;
-    }
-
     /**
      * 把脚本正文保存成文件，并解析头部 @name/@version 等元信息。
      *
@@ -104,16 +87,14 @@ public final class LxSourceStore {
     }
 
     public static String readScript(Context context, LxSourceScript script) throws Exception {
-        if (script.builtin || TextUtils.isEmpty(script.fileName)) {
-            return readAsset(context, DEMO_ASSET);
-        }
+        if (TextUtils.isEmpty(script.fileName)) throw new IllegalStateException("脚本文件名为空");
         File file = new File(sourceDir(context), script.fileName);
         if (!file.exists()) throw new IllegalStateException("脚本文件已丢失");
         return readFile(file);
     }
 
     public static void delete(Context context, LxSourceScript script) {
-        if (script == null || script.builtin) return;
+        if (script == null) return;
         try {
             File file = new File(sourceDir(context), script.fileName);
             if (file.exists()) //noinspection ResultOfMethodCallIgnored
@@ -166,19 +147,6 @@ public final class LxSourceStore {
 
     private static String readFile(File file) throws Exception {
         java.io.FileInputStream input = new java.io.FileInputStream(file);
-        try {
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int length;
-            while ((length = input.read(buffer)) != -1) output.write(buffer, 0, length);
-            return new String(output.toByteArray(), StandardCharsets.UTF_8);
-        } finally {
-            input.close();
-        }
-    }
-
-    private static String readAsset(Context context, String path) throws Exception {
-        InputStream input = context.getAssets().open(path);
         try {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];

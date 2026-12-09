@@ -17,14 +17,14 @@
     <color name="ui_divider">#1FFFFFFF</color>
     <color name="ui_icon">#FFFFFFFF</color>
     <color name="ui_chip_bg">#1FFFFFFF</color>
-    <color name="ui_accent">#FF02F8E1</color>
-    <color name="ui_accent_pressed">#FF00D2C0</color>
-    <color name="ui_accent_disabled">#6602F8E1</color>
+    <color name="ui_accent">#FF4DC997</color>
+    <color name="ui_accent_pressed">#FF3BA87B</color>
+    <color name="ui_accent_disabled">#664DC997</color>
     <color name="ui_on_accent">#FF07110F</color>
     <color name="ui_link">#FF6EA8FF</color>
     <color name="ui_muted">#FF7A7A7A</color>
     <color name="ui_danger">#FFFF6B6B</color>
-    <color name="ui_accent_soft">#1A02F8E1</color>
+    <color name="ui_accent_soft">#1A4DC997</color>
 
     <!-- 夜间玻璃：低透明白 + 亮描边 -->
     <color name="music_glass_fill">#1FFFFFFF</color>
@@ -41,7 +41,7 @@
     <color name="dialog_control_bg">#73353744</color>
     <color name="dialog_control_bg_focused">#B81890FF</color>
     <color name="dialog_control_stroke">#22FFFFFF</color>
-    <color name="dialog_control_stroke_focused">#CC02F8E1</color>
+    <color name="dialog_control_stroke_focused">#CC4DC997</color>
     <color name="dialog_input_bg">#59353744</color>
     <color name="dialog_text_primary">#FFFFFFFF</color>
     <color name="dialog_text_hint">#80FFFFFF</color>
@@ -64,8 +64,8 @@
     <color name="switch_track_off">#33FFFFFF</color>
     <color name="switch_thumb_stroke">#2EFFFFFF</color>
 
-    <color name="glass_indicator_fill">#1F02F8E1</color>
-    <color name="glass_indicator_stroke">#5C02F8E1</color>
+    <color name="glass_indicator_fill">#1F4DC997</color>
+    <color name="glass_indicator_stroke">#5C4DC997</color>
     <color name="glass_indicator_highlight">#1FFFFFFF</color>
 
     <!-- 音乐模块点缀色：夜间整体提亮，保证在深底上的对比 -->
