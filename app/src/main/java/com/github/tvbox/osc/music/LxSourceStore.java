@@ -69,10 +69,13 @@ public final class LxSourceStore {
      * @param origin 远程 URL 或本地路径，只用于展示和去重
      */
     public static LxSourceScript importText(Context context, String text, String origin, boolean remote) throws Exception {
+        if (text != null && !text.isEmpty() && text.charAt(0) == '\uFEFF') {
+            text = text.substring(1);
+        }
         if (TextUtils.isEmpty(text) || text.length() < 32) {
             throw new IllegalArgumentException("脚本内容为空或过短");
         }
-        if (!text.contains("lx.") && !text.contains("globalThis.lx")) {
+        if (!looksLikeLxScript(text)) {
             throw new IllegalArgumentException("这不像是 LX 音源脚本");
         }
         LxSourceScript script = new LxSourceScript();
@@ -84,6 +87,25 @@ public final class LxSourceStore {
         parseMeta(script, text);
         writeScript(context, script.fileName, text);
         return script;
+    }
+
+    /**
+     * 识别 LX 脚本的几种常见入口写法。
+     *
+     * <p>混淆后的脚本经常不写 {@code lx.send}，而是先取
+     * {@code globalThis['lx']} 再解构；只检查 {@code lx.} 会把这类脚本误判成
+     * “不是 LX 音源”。</p>
+     */
+    private static boolean looksLikeLxScript(String text) {
+        if (text.contains("lx.") || text.contains("globalThis.lx")
+                || text.contains("window.lx") || text.contains("self.lx")) {
+            return true;
+        }
+        String compact = text.replaceAll("\\s+", "");
+        return compact.contains("globalThis['lx']")
+                || compact.contains("globalThis[\"lx\"]")
+                || compact.contains("EVENT_NAMES")
+                || compact.contains("currentScriptInfo");
     }
 
     public static String readScript(Context context, LxSourceScript script) throws Exception {

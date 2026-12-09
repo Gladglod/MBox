@@ -60,6 +60,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -1088,7 +1089,7 @@ public class AudioPlayerActivity extends BaseActivity {
         sub.setText(subtitle);
         sub.setTextColor(tone);
         View play = card.findViewById(R.id.btnCardPlay);
-        play.setBackgroundTintList(ColorStateList.valueOf(tone));
+        ViewCompat.setBackgroundTintList(play, ColorStateList.valueOf(tone));
 
         MusicCoverView left = card.findViewById(R.id.ivCardCoverLeft);
         MusicCoverView right = card.findViewById(R.id.ivCardCoverRight);

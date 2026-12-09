@@ -12,6 +12,49 @@
  */
 (function () {
   var nativeCall = globalThis.__lx_native_call__;
+  /*
+   * 一些新版音源脚本会直接用 Promise.any / Promise.allSettled，
+   * 而项目里的 QuickJS 版本不一定带这两个 ES2021 API。缺了就补一个
+   * 行为兼容的最小实现，避免脚本一加载或一解析就报 “not a function”。
+   */
+  if (typeof Promise.any !== 'function') {
+    Promise.any = function (iterable) {
+      return new Promise(function (resolve, reject) {
+        var items = iterable || [];
+        var errors = [];
+        var remaining = items.length;
+        if (!remaining) {
+          var empty = new Error('All promises were rejected');
+          empty.errors = [];
+          reject(empty);
+          return;
+        }
+        for (var i = 0; i < items.length; i++) {
+          (function (index) {
+            Promise.resolve(items[index]).then(resolve, function (err) {
+              errors[index] = err;
+              if (--remaining === 0) {
+                var error = new Error('All promises were rejected');
+                error.errors = errors;
+                reject(error);
+              }
+            });
+          })(i);
+        }
+      });
+    };
+  }
+  if (typeof Promise.allSettled !== 'function') {
+    Promise.allSettled = function (iterable) {
+      return Promise.all((iterable || []).map(function (item) {
+        return Promise.resolve(item).then(function (value) {
+          return {status: 'fulfilled', value: value};
+        }, function (reason) {
+          return {status: 'rejected', reason: reason};
+        });
+      }));
+    };
+  }
   var handlers = {};
   var requestCallbacks = {};
   var requestSeq = 0;
