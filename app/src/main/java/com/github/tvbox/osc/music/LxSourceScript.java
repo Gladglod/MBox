@@ -20,6 +20,8 @@ public class LxSourceScript {
     public String origin;
     /** true = 远程导入，false = 本地导入 */
     public boolean remote;
+    /** 是否参与音源加载；关掉后脚本仍保留，但不再解析播放地址 */
+    public boolean enabled = true;
     /** filesDir/lx_sources 下的文件名 */
     public String fileName;
     public long addedAt;
@@ -42,6 +44,7 @@ public class LxSourceScript {
         json.put("homepage", homepage);
         json.put("origin", origin);
         json.put("remote", remote);
+        json.put("enabled", enabled);
         json.put("fileName", fileName);
         json.put("addedAt", addedAt);
         return json;
@@ -57,6 +60,7 @@ public class LxSourceScript {
         script.homepage = json.optString("homepage");
         script.origin = json.optString("origin");
         script.remote = json.optBoolean("remote");
+        script.enabled = json.optBoolean("enabled", true);
         script.fileName = json.optString("fileName");
         script.addedAt = json.optLong("addedAt");
         return script;

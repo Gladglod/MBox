@@ -5,6 +5,8 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Dialog;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -68,6 +70,7 @@ import com.github.tvbox.osc.music.LxSourceEngine;
 import com.github.tvbox.osc.music.LxSourceScript;
 import com.github.tvbox.osc.music.LxSourceStore;
 import com.github.tvbox.osc.music.Lyric;
+import com.github.tvbox.osc.music.MusicAudioCache;
 import com.github.tvbox.osc.music.MusicLibrary;
 import com.github.tvbox.osc.music.MusicNotificationService;
 import com.github.tvbox.osc.music.MusicStats;
@@ -83,12 +86,14 @@ import com.github.tvbox.osc.ui.adapter.MusicPlaylistAdapter;
 import com.github.tvbox.osc.ui.widget.MusicCoverView;
 import com.github.tvbox.osc.ui.widget.MusicMiniPlayerView;
 import com.github.tvbox.osc.util.LunarCalendarUtils;
+import com.bumptech.glide.Glide;
 import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.audio.AudioAttributes;
+import com.google.android.exoplayer2.source.DefaultMediaSourceFactory;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -312,6 +317,11 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView btnAddLocal;
     private TextView btnManualResolve;
     private LinearLayout sourceListContainer;
+    private TextView tvCacheLimit;
+    private TextView tvCacheCoverSize;
+    private TextView tvCacheSongSize;
+    private TextView tvCacheTotalSize;
+    private int cacheCalcToken;
 
     // 设置页（分组卡片版）与播放设置子页
     private View playSettingsPage;
@@ -740,6 +750,10 @@ public class AudioPlayerActivity extends BaseActivity {
         btnAddLocal = findViewById(R.id.btnAddLocal);
         btnManualResolve = findViewById(R.id.btnManualResolve);
         sourceListContainer = findViewById(R.id.sourceListContainer);
+        tvCacheLimit = findViewById(R.id.tvCacheLimit);
+        tvCacheCoverSize = findViewById(R.id.tvCacheCoverSize);
+        tvCacheSongSize = findViewById(R.id.tvCacheSongSize);
+        tvCacheTotalSize = findViewById(R.id.tvCacheTotalSize);
 
         playSettingsPage = findViewById(R.id.musicPlaySettingsPage);
         tvPlayWithOthers = findViewById(R.id.tvPlayWithOthers);
@@ -4553,6 +4567,12 @@ public class AudioPlayerActivity extends BaseActivity {
         findViewById(R.id.rowTimer).setOnClickListener(v -> showTimerSheet());
         findViewById(R.id.rowDesktopLyric).setOnClickListener(
                 v -> showPage(PAGE_DESKTOP_LYRIC, true));
+        findViewById(R.id.rowCacheLimit).setOnClickListener(v -> showAudioCacheLimitSheet());
+        findViewById(R.id.rowCacheCover).setOnClickListener(v -> clearCoverCache());
+        findViewById(R.id.rowCacheSong).setOnClickListener(v -> clearSongCache());
+        findViewById(R.id.rowCacheAll).setOnClickListener(v -> confirmClearAllCache());
+        refreshAudioCacheLimitLabel();
+        refreshCacheLabels();
 
         swSettingLockLyric.setChecked(getSetting("lock_lyric", true));
         swSettingLockLyric.setOnCheckedChangeListener((button, checked) -> {
@@ -4630,6 +4650,211 @@ public class AudioPlayerActivity extends BaseActivity {
                         }).show();
             }
         });
+    }
+
+    // ------------------------------------------------------------------ 缓存管理
+
+    private void refreshAudioCacheLimitLabel() {
+        if (tvCacheLimit == null) return;
+        tvCacheLimit.setText(formatCacheLimit(MusicAudioCache.getMaxBytes(this)));
+    }
+
+    private String formatCacheLimit(long bytes) {
+        long mb = Math.max(1L, bytes / (1024L * 1024L));
+        if (mb >= 1024L) return String.format(Locale.CHINA, "%.0f GB", mb / 1024.0);
+        return mb + " MB";
+    }
+
+    private void showAudioCacheLimitSheet() {
+        final Dialog dialog = showBottomSheet(R.layout.music_audio_cache_limit_sheet);
+        final long[] values = {256L, 512L, 1024L, 2048L};
+        final long current = MusicAudioCache.getMaxBytes(this);
+        final long used = dirSize(new File(getCacheDir(), "music_cache"));
+
+        ((TextView) dialog.findViewById(R.id.tvCacheLimitUsed)).setText(
+                getString(R.string.music_cache_limit_used, formatCacheSize(used)));
+        dialog.findViewById(R.id.cacheLimitScrim).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.btnCacheLimitCancel).setOnClickListener(v -> dialog.dismiss());
+
+        LinearLayout list = dialog.findViewById(R.id.cacheLimitList);
+        for (long value : values) {
+            final long bytes = value * 1024L * 1024L;
+            final boolean selected = bytes == current;
+            final boolean blocked = bytes < used;
+            View row = getLayoutInflater().inflate(R.layout.item_music_cache_limit, list, false);
+            ((TextView) row.findViewById(R.id.tvCacheLimitOption))
+                    .setText(formatCacheLimit(bytes));
+            TextView hint = row.findViewById(R.id.tvCacheLimitOptionHint);
+            hint.setText(blocked ? R.string.music_cache_limit_blocked
+                    : selected ? R.string.music_cache_limit_current
+                    : R.string.music_cache_limit_available);
+            if (blocked) hint.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+            row.findViewById(R.id.ivCacheLimitCheck).setVisibility(
+                    selected ? View.VISIBLE : View.GONE);
+            row.setAlpha(blocked ? 0.45f : 1f);
+            row.setOnClickListener(v -> {
+                if (blocked) {
+                    toast(getString(R.string.music_cache_limit_too_small,
+                            formatCacheSize(used)));
+                    return;
+                }
+                MusicAudioCache.setMaxBytes(this, bytes);
+                refreshAudioCacheLimitLabel();
+                dialog.dismiss();
+                toast(getString(R.string.music_cache_limit_set, formatCacheLimit(bytes)));
+            });
+            list.addView(row);
+        }
+    }
+
+    private void stopPlayerForCacheClear() {
+        if (player != null) {
+            try {
+                player.stop();
+            } catch (Throwable ignored) {
+            }
+            updatePlayButton();
+        }
+    }
+
+    private File[] coverCacheDirs() {
+        File external = getExternalCacheDir();
+        return new File[]{
+                new File(getCacheDir(), "glide_cache"),
+                new File(getCacheDir(), "image_manager_disk_cache"),
+                external == null ? null : new File(external, "glide_cache"),
+                external == null ? null : new File(external, "image_manager_disk_cache")
+        };
+    }
+
+    private File[] songCacheDirs() {
+        File externalCache = getExternalCacheDir();
+        File externalFiles = getExternalFilesDir(null);
+        return new File[]{
+                new File(getCacheDir(), "music_cache"),
+                new File(getCacheDir(), "music_downloads"),
+                externalCache == null ? null : new File(externalCache, "music_cache"),
+                externalFiles == null ? null : new File(externalFiles, "music_cache")
+        };
+    }
+
+    private void refreshCacheLabels() {
+        if (tvCacheCoverSize == null || tvCacheSongSize == null || tvCacheTotalSize == null) return;
+        final int token = ++cacheCalcToken;
+        tvCacheCoverSize.setText(R.string.music_cache_calculating);
+        tvCacheSongSize.setText(R.string.music_cache_calculating);
+        tvCacheTotalSize.setText(R.string.music_cache_calculating);
+        new Thread(() -> {
+            long cover = totalSize(coverCacheDirs());
+            long song = totalSize(songCacheDirs());
+            long total = cover + song;
+            runOnUiThread(() -> {
+                if (token != cacheCalcToken || isFinishing()) return;
+                tvCacheCoverSize.setText(formatCacheSize(cover));
+                tvCacheSongSize.setText(formatCacheSize(song));
+                tvCacheTotalSize.setText(formatCacheSize(total));
+            });
+        }, "music-cache-size").start();
+    }
+
+    private long totalSize(File[] dirs) {
+        if (dirs == null) return 0;
+        long total = 0;
+        for (File dir : dirs) total += dirSize(dir);
+        return total;
+    }
+
+    private long dirSize(File file) {
+        if (file == null || !file.exists()) return 0;
+        if (file.isFile()) return file.length();
+        long total = 0;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) total += dirSize(child);
+        }
+        return total;
+    }
+
+    private String formatCacheSize(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(Locale.CHINA, "%.1f KB", bytes / 1024.0);
+        if (bytes < 1024L * 1024L * 1024L) {
+            return String.format(Locale.CHINA, "%.1f MB", bytes / 1048576.0);
+        }
+        return String.format(Locale.CHINA, "%.1f GB", bytes / 1073741824.0);
+    }
+
+    private void clearCoverCache() {
+        try {
+            Glide.get(this).clearMemory();
+        } catch (Throwable ignored) {
+        }
+        new Thread(() -> {
+            try {
+                Glide.get(getApplicationContext()).clearDiskCache();
+            } catch (Throwable ignored) {
+            }
+            for (File dir : coverCacheDirs()) deleteRecursively(dir);
+            runOnUiThread(() -> {
+                refreshCacheLabels();
+                toast(getString(R.string.music_cache_clear_cover_done));
+            });
+        }, "music-cache-cover").start();
+    }
+
+    private void clearSongCache() {
+        stopPlayerForCacheClear();
+        new Thread(() -> {
+            MusicAudioCache.clear(getApplicationContext());
+            for (File dir : songCacheDirs()) deleteRecursively(dir);
+            runOnUiThread(() -> {
+                refreshCacheLabels();
+                toast(getString(R.string.music_cache_clear_song_done));
+            });
+        }, "music-cache-song").start();
+    }
+
+    private void confirmClearAllCache() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.music_cache_all)
+                .setMessage(R.string.music_cache_clear_all_confirm)
+                .setNegativeButton(R.string.music_cancel, null)
+                .setPositiveButton(R.string.music_cache_clear_confirm, (dialog, which) ->
+                        clearAllCache())
+                .show();
+    }
+
+    private void clearAllCache() {
+        stopPlayerForCacheClear();
+        try {
+            Glide.get(this).clearMemory();
+        } catch (Throwable ignored) {
+        }
+        new Thread(() -> {
+            try {
+                Glide.get(getApplicationContext()).clearDiskCache();
+            } catch (Throwable ignored) {
+            }
+            MusicAudioCache.clear(getApplicationContext());
+            for (File dir : coverCacheDirs()) deleteRecursively(dir);
+            for (File dir : songCacheDirs()) deleteRecursively(dir);
+            runOnUiThread(() -> {
+                refreshCacheLabels();
+                toast(getString(R.string.music_cache_cleared));
+            });
+        }, "music-cache-all").start();
+    }
+
+    private void deleteRecursively(File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File child : children) deleteRecursively(child);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
     }
 
     // ------------------------------------------------------------------ 桌面歌词
@@ -5552,7 +5777,15 @@ public class AudioPlayerActivity extends BaseActivity {
         try {
             resetVolume();
             endFadeStarted = false;
-            player.setMediaItem(MediaItem.fromUri(track.url));
+            // 先停掉旧媒体源，再按当前缓存上限取缓存；上限改过时这里会安全重建缓存
+            player.stop();
+            if (track.isLocal()) {
+                player.setMediaItem(MediaItem.fromUri(track.url));
+            } else {
+                player.setMediaSource(new DefaultMediaSourceFactory(
+                        MusicAudioCache.dataSourceFactory(this, audioCacheKey(track)))
+                        .createMediaSource(MediaItem.fromUri(track.url)));
+            }
             player.prepare();
             // 从这里开始播放器里的就是新歌了，进度可以正常读
             progressPendingReset = false;
@@ -5565,6 +5798,13 @@ public class AudioPlayerActivity extends BaseActivity {
         } catch (Throwable th) {
             toast(getString(R.string.audio_resolve_failed));
         }
+    }
+
+    /** 稳定缓存键：音源地址会带过期签名，不能用 URL 当缓存键 */
+    private String audioCacheKey(MusicTrack track) {
+        String id = TextUtils.isEmpty(track.id)
+                ? String.valueOf(track.url == null ? 0 : track.url.hashCode()) : track.id;
+        return track.source + ":" + id + ":" + QUALITIES[qualityIndex];
     }
 
     private void bindTrack(MusicTrack track) {
@@ -5932,8 +6172,11 @@ public class AudioPlayerActivity extends BaseActivity {
         // 逐字刷新只在歌词页跑，离开就停，别在后台空转
         if (page != PAGE_LYRIC) stopLyricTicker();
         // 设置页的状态文字/开关每次进来都按磁盘上的配置重刷一遍
-        if (page == PAGE_SETTINGS) refreshSettingsLabels();
-        else if (page == PAGE_PLAY_SETTINGS) refreshPlaySettings();
+        if (page == PAGE_SETTINGS) {
+            refreshSettingsLabels();
+            refreshAudioCacheLimitLabel();
+            refreshCacheLabels();
+        } else if (page == PAGE_PLAY_SETTINGS) refreshPlaySettings();
         else if (page == PAGE_DESKTOP_LYRIC) refreshDesktopLyricLabels();
         else if (page == PAGE_MUSIC_STATS) buildStatsPage(true);
         else if (page == PAGE_QUALITY) refreshQualitySettings();
@@ -6220,7 +6463,11 @@ public class AudioPlayerActivity extends BaseActivity {
         if (lxEngine != null) lxEngine.destroy();
         lxEngine = new LxSourceEngine(this);
         renderSourceRows(null);
-        lxEngine.load(new ArrayList<>(scripts), new LxSourceEngine.Listener() {
+        List<LxSourceScript> enabled = new ArrayList<>();
+        for (LxSourceScript script : scripts) {
+            if (script.enabled) enabled.add(script);
+        }
+        lxEngine.load(enabled, new LxSourceEngine.Listener() {
             @Override
             public void onReady(List<LxSourceEngine.SourceInfo> sources) {
                 if (isFinishing()) return;
@@ -6261,7 +6508,7 @@ public class AudioPlayerActivity extends BaseActivity {
         });
     }
 
-    /** 音源列表：每条脚本一行，显示名称、版本、来源，可删除 */
+    /** 音源列表：每条脚本一行，显示名称、版本、来源，可启停、复制远程链接、删除 */
     private void renderSourceRows(List<LxSourceEngine.SourceInfo> loaded) {
         if (sourceListContainer == null) return;
         sourceListContainer.removeAllViews();
@@ -6270,19 +6517,44 @@ public class AudioPlayerActivity extends BaseActivity {
             TextView name = row.findViewById(R.id.tvSourceName);
             TextView meta = row.findViewById(R.id.tvSourceMeta);
             View delete = row.findViewById(R.id.btnSourceDelete);
+            View copy = row.findViewById(R.id.btnSourceCopy);
+            SwitchCompat enabledSwitch = row.findViewById(R.id.swSourceEnabled);
 
             name.setText(script.displayName());
+            name.setAlpha(script.enabled ? 1f : 0.45f);
             StringBuilder info = new StringBuilder();
             info.append(script.remote ? getString(R.string.music_source_remote_tag)
                     : getString(R.string.music_source_local_tag));
             if (!TextUtils.isEmpty(script.version)) info.append(" · v").append(script.version);
             if (!TextUtils.isEmpty(script.author)) info.append(" · ").append(script.author);
+            if (!script.enabled) info.append(" · ").append(getString(R.string.music_source_disabled_tag));
             String error = lxEngine == null ? null : lxEngine.getScriptErrors().get(script.id);
             if (!TextUtils.isEmpty(error)) info.append(" · 加载失败");
             meta.setText(info.toString());
+            meta.setAlpha(script.enabled ? 1f : 0.45f);
             if (!TextUtils.isEmpty(error)) {
                 meta.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
             }
+
+            enabledSwitch.setOnCheckedChangeListener(null);
+            enabledSwitch.setChecked(script.enabled);
+            enabledSwitch.setContentDescription(getString(R.string.music_source_toggle));
+            enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
+                if (script.enabled == checked) return;
+                script.enabled = checked;
+                List<LxSourceScript> saved = LxSourceStore.load(AudioPlayerActivity.this);
+                for (LxSourceScript item : saved) {
+                    if (script.id.equals(item.id)) item.enabled = checked;
+                }
+                LxSourceStore.save(AudioPlayerActivity.this, saved);
+                toast(getString(checked ? R.string.music_source_enabled
+                        : R.string.music_source_disabled));
+                loadSources();
+            });
+
+            copy.setVisibility(script.remote && !TextUtils.isEmpty(script.origin)
+                    ? View.VISIBLE : View.GONE);
+            copy.setOnClickListener(v -> copySourceLink(script));
 
             delete.setVisibility(View.VISIBLE);
             delete.setOnClickListener(new View.OnClickListener() {
@@ -6302,6 +6574,23 @@ public class AudioPlayerActivity extends BaseActivity {
                 }
             });
             sourceListContainer.addView(row);
+        }
+    }
+
+    /** 复制远程音源的原始地址，方便分享或在别处重新导入 */
+    private void copySourceLink(LxSourceScript script) {
+        if (script == null || !script.remote || TextUtils.isEmpty(script.origin)
+                || !script.origin.toLowerCase(Locale.ROOT).startsWith("http")) {
+            toast(getString(R.string.music_source_no_remote_link));
+            return;
+        }
+        try {
+            ClipboardManager manager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (manager == null) throw new IllegalStateException("剪贴板不可用");
+            manager.setPrimaryClip(ClipData.newPlainText("music_source_url", script.origin));
+            toast(getString(R.string.music_source_link_copied));
+        } catch (Throwable th) {
+            toast(getString(R.string.music_source_no_remote_link));
         }
     }
 
@@ -6350,16 +6639,30 @@ public class AudioPlayerActivity extends BaseActivity {
         });
     }
 
-    /** 本地导入：走系统文件选择器 */
+    /** 本地导入：优先系统文档选择器，失败再退回 GET_CONTENT */
     private void pickLocalSource() {
-        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
+        toast(getString(R.string.music_source_local_pick_hint));
+        Intent document = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        document.addCategory(Intent.CATEGORY_OPENABLE);
+        document.setType("*/*");
+        document.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        if (launchSourcePicker(document)) return;
+
+        Intent content = new Intent(Intent.ACTION_GET_CONTENT);
+        content.addCategory(Intent.CATEGORY_OPENABLE);
+        content.setType("*/*");
+        content.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (launchSourcePicker(content)) return;
+        toast(getString(R.string.music_source_local_pick_failed));
+    }
+
+    private boolean launchSourcePicker(Intent intent) {
         try {
-            startActivityForResult(Intent.createChooser(intent, getString(R.string.music_source_add_local)),
-                    REQUEST_PICK_SOURCE);
+            startActivityForResult(intent, REQUEST_PICK_SOURCE);
+            return true;
         } catch (Throwable th) {
-            toast("没有找到可用的文件选择器");
+            return false;
         }
     }
 
@@ -6685,9 +6988,23 @@ public class AudioPlayerActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_PICK_SOURCE && resultCode == RESULT_OK
-                && data != null && data.getData() != null) {
-            importLocalSource(data.getData());
+        if (requestCode == REQUEST_PICK_SOURCE) {
+            if (resultCode != RESULT_OK || data == null) return;
+            Uri uri = data.getData();
+            if (uri == null && data.getClipData() != null
+                    && data.getClipData().getItemCount() > 0) {
+                uri = data.getClipData().getItemAt(0).getUri();
+            }
+            if (uri == null) {
+                toast(getString(R.string.music_source_local_no_uri));
+                return;
+            }
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Throwable ignored) {
+            }
+            importLocalSource(uri);
             return;
         }
         if (requestCode == REQUEST_OVERLAY) {

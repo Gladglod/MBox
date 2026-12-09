@@ -38,6 +38,28 @@
             android:textSize="@dimen/ts_10" />
     </LinearLayout>
 
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/swSourceEnabled"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/vs_4"
+        android:layout_marginLeft="@dimen/vs_4" />
+
+    <ImageView
+        android:id="@+id/btnSourceCopy"
+        android:layout_width="@dimen/vs_76"
+        android:layout_height="@dimen/vs_76"
+        android:layout_marginStart="@dimen/vs_2"
+        android:layout_marginLeft="@dimen/vs_2"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/music_source_copy_link"
+        android:focusable="true"
+        android:padding="@dimen/vs_12"
+        android:src="@drawable/ic_music_copy"
+        android:tint="@color/ui_text_secondary"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/btnSourceDelete"
         android:layout_width="@dimen/vs_76"
