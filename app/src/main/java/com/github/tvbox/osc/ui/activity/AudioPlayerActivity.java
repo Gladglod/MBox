@@ -4698,7 +4698,11 @@ public class AudioPlayerActivity extends BaseActivity {
                             formatCacheSize(used)));
                     return;
                 }
-                MusicAudioCache.setMaxBytes(this, bytes);
+                if (!MusicAudioCache.setMaxBytes(this, bytes)) {
+                    toast(getString(R.string.music_cache_limit_too_small,
+                            formatCacheSize(used)));
+                    return;
+                }
                 refreshAudioCacheLimitLabel();
                 dialog.dismiss();
                 toast(getString(R.string.music_cache_limit_set, formatCacheLimit(bytes)));

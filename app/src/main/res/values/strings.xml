@@ -148,6 +148,11 @@
     <string name="music_cache_limit">音频缓存上限</string>
     <string name="music_cache_limit_hint">超过上限会自动清理较早的歌曲缓存</string>
     <string name="music_cache_limit_set">音频缓存上限已设为 %1$s，下次播放生效</string>
+    <string name="music_cache_limit_used">当前音频缓存已用 %1$s</string>
+    <string name="music_cache_limit_too_small">当前缓存已占用 %1$s，请先清理歌曲缓存再调整</string>
+    <string name="music_cache_limit_current">当前上限</string>
+    <string name="music_cache_limit_available">可选</string>
+    <string name="music_cache_limit_blocked">低于当前已用缓存</string>
     <string name="music_cache_cover">封面缓存</string>
     <string name="music_cache_song">歌曲缓存</string>
     <string name="music_cache_all">清除全部缓存</string>

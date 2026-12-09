@@ -41,11 +41,17 @@ public final class MusicAudioCache {
         return mb * 1024L * 1024L;
     }
 
-    /** 只保存上限；下一次 prepare 时会按新上限重建缓存，避免打断正在播放的音频 */
-    public static void setMaxBytes(Context context, long bytes) {
+    /**
+     * 只保存上限；下一次 prepare 时会按新上限重建缓存，避免打断正在播放的音频。
+     * 新上限小于当前已用缓存时拒绝修改，调用方应先清理歌曲缓存。
+     */
+    public static boolean setMaxBytes(Context context, long bytes) {
+        long used = dirSize(new File(context.getCacheDir(), DIR_NAME));
+        if (bytes < used) return false;
         long mb = Math.max(64L, bytes / (1024L * 1024L));
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                 .edit().putLong(KEY_MAX_MB, mb).apply();
+        return true;
     }
 
     public static synchronized DataSource.Factory dataSourceFactory(Context context, String cacheKey) {
@@ -93,6 +99,17 @@ public final class MusicAudioCache {
             release();
             return null;
         }
+    }
+
+    private static long dirSize(File file) {
+        if (file == null || !file.exists()) return 0;
+        if (file.isFile()) return file.length();
+        long total = 0;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) total += dirSize(child);
+        }
+        return total;
     }
 
     private static void deleteRecursively(File file) {
