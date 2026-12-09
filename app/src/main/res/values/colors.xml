@@ -185,4 +185,6 @@
 
     <!-- 应用启动图标（自适应图标背景层；前景为 drawable/ic_launcher_foreground.xml 矢量） -->
     <color name="ic_launcher_background">#FFE4F9E4</color>
+    <!-- 播放页歌曲详情抽屉底色 -->
+    <color name="music_track_sheet_bg">#EDECF2</color>
 </resources>

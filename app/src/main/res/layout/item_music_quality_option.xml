@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 音质选择页的单行：名称 + 每首大致大小 + 选中圈 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_settings_row"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/vs_120"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingLeft="14dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="14dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvQualityName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_18" />
+
+        <TextView
+            android:id="@+id/tvQualityDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/ivQualityCheck"
+        android:layout_width="@dimen/vs_76"
+        android:layout_height="@dimen/vs_76"
+        android:layout_marginStart="8dp"
+        android:layout_marginLeft="8dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/bg_check_circle_off" />
+</LinearLayout>

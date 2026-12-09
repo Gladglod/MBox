@@ -166,7 +166,7 @@
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:src="@drawable/ic_music_add_list"
+                android:src="@drawable/ic_music_add_to_topic_thin"
                 android:tint="@color/ui_text_primary" />
 
             <TextView

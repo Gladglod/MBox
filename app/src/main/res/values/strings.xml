@@ -94,11 +94,25 @@
     <string name="audio_mode_sequence">顺序播放</string>
     <string name="audio_mode_single">单曲循环</string>
     <string name="audio_mode_random">随机播放</string>
+    <string name="music_mode_short_sequence">顺序</string>
+    <string name="music_mode_short_single">单曲</string>
+    <string name="music_mode_short_random">随机</string>
     <string name="audio_now_playing">正在播放</string>
     <string name="audio_test_scope">测试版 · 演示音源</string>
     <string name="audio_quality_128">128k</string>
     <string name="audio_quality_320">320k</string>
     <string name="audio_quality_flac">FLAC</string>
+    <string name="audio_quality_flac24">FLAC 24bit</string>
+    <string name="music_quality_title">音质选择</string>
+    <string name="music_quality_priority">优先播放的音质</string>
+    <string name="music_quality_wifi">WIFI下播放</string>
+    <string name="music_quality_mobile">非WIFI下播放</string>
+    <string name="music_quality_size_128">3~6M/首，好音质、省流量的选择</string>
+    <string name="music_quality_size_320">6~15M/首，更高码率的压缩音质</string>
+    <string name="music_quality_size_flac">20~50M/首，flac 编码，最高 24-bit/48 kHz</string>
+    <string name="music_quality_size_flac24">40~150M/首，flac 编码，最高 24-bit/192 kHz</string>
+    <string name="music_quality_hint">不同网络分别选择优先播放的音质；切换后会重新解析当前歌曲的播放地址。</string>
+    <string name="music_quality_temp_hint">仅对本次应用播放生效，重启后仍按设置中的配置播放。</string>
     <string name="audio_panel_playlist">歌单</string>
     <string name="audio_panel_settings">设置</string>
     <string name="audio_setting_source_hint">当前测试版只内置 LX 演示源；真实音源脚本的导入与源管理在后续版本接入。</string>
@@ -131,6 +145,12 @@
     <string name="music_settings_play_hint">「与其他应用一起播放」开启后不抢音频焦点，可以和其他 App 同时出声；关闭时按系统默认，其他应用播放会暂停本机。</string>
     <string name="music_settings_soon">这个设置还没做完，先记着</string>
     <string name="music_settings_timer_hint">定时关闭还没做，暂时用系统定时器</string>
+    <string name="music_timer_slide_hint">右滑设置关闭时间</string>
+    <string name="music_timer_finish_current">播完整首歌再停止</string>
+    <string name="music_timer_cancel">关闭定时</string>
+    <string name="music_timer_set">定时关闭已设置 · %1$s</string>
+    <string name="music_timer_reached">已到定时时间，播放已暂停</string>
+    <string name="music_timer_minutes">%1$d 分钟</string>
 
     <!-- 桌面歌词 -->
     <string name="music_dl_enable">桌面歌词</string>
@@ -270,6 +290,8 @@
     <string name="music_play_next">下一首播放</string>
     <string name="music_track_remove">移除</string>
     <string name="music_add_to_playlist">添加到歌单</string>
+    <string name="music_add_to_short">添加到</string>
+    <string name="music_sound_effect">音效</string>
     <string name="music_artist_prefix">歌手：</string>
     <string name="music_add_from_recent_title">添加音乐到歌单</string>
     <string name="music_batch_title">批量选择</string>

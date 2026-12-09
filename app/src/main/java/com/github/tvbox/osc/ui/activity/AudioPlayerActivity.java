@@ -16,6 +16,9 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -147,6 +150,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int PAGE_PLAY_SETTINGS = 15;
     private static final int PAGE_DESKTOP_LYRIC = 16;
     private static final int PAGE_MUSIC_STATS = 17;
+    private static final int PAGE_QUALITY = 18;
     /** 解析播放地址时最多再试几个平台，避免网络差时一直转 */
     private static final int FALLBACK_MAX_PLATFORMS = 4;
     /** 暂停前淡出的时长；结尾淡出按剩余时长走，最多这么久 */
@@ -182,11 +186,19 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int REQUEST_PICK_SOURCE = 0x51;
     private static final int REQUEST_OVERLAY = 0x52;
 
-    private static final String[] QUALITIES = {"128k", "320k", "flac"};
-    private static final String[] QUALITY_LABELS = {"128k", "320k", "FLAC"};
+    private static final String[] QUALITIES = {"128k", "320k", "flac", "flac24bit"};
+    private static final String[] QUALITY_LABELS = {"128k", "320k", "FLAC", "FLAC 24bit"};
+    private static final int[] QUALITY_NAMES = {
+            R.string.audio_quality_128, R.string.audio_quality_320,
+            R.string.audio_quality_flac, R.string.audio_quality_flac24
+    };
+    private static final int[] QUALITY_SIZES = {
+            R.string.music_quality_size_128, R.string.music_quality_size_320,
+            R.string.music_quality_size_flac, R.string.music_quality_size_flac24
+    };
+    private static final int[] TIMER_MINUTES = {0, 15, 30, 45, 60, 90, 120};
     private static final int MODE_SEQUENCE = 0;
     private static final int MODE_SINGLE = 1;
-    private static final int MODE_RANDOM = 2;
 
     private static final int[] CARD_COLORS = {
             0xFF3D6FB4, 0xFF2E8B72, 0xFF8A5AA8,
@@ -292,12 +304,8 @@ public class AudioPlayerActivity extends BaseActivity {
     // 设置
     private View settingsPage;
     private ImageView btnSettingsBack;
-    private View rowMode;
     private View rowQuality;
-    private View rowLyricSize;
-    private TextView tvSettingMode;
     private TextView tvSettingQuality;
-    private TextView tvSettingLyricSize;
     private TextView tvEngineDetail;
     private TextView btnReload;
     private TextView btnAddRemote;
@@ -311,7 +319,6 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvPlayWithOthers;
     private SwitchCompat swSettingLockLyric;
     private SwitchCompat swAutoPlay;
-    private SwitchCompat swLandscape;
     private SwitchCompat swHeadset;
     /** 设置页状态（与 SP 同步，避免每次都读盘） */
     private boolean lyricDesktopOn;
@@ -533,6 +540,19 @@ public class AudioPlayerActivity extends BaseActivity {
     private int currentPage = PAGE_HOME;
     private int currentIndex = -1;
     private int qualityIndex = 0;
+    private View qualitySettingsPage;
+    private LinearLayout wifiQualityList;
+    private LinearLayout mobileQualityList;
+    private int qualityWifiIndex = 2;
+    private int qualityMobileIndex = 0;
+    /** 歌曲详情临时音质覆盖，-1 表示按设置中的网络配置 */
+    private int tempQualityIndex = -1;
+
+    /** 定时关闭：到期时间戳（毫秒），0 表示未设置 */
+    private TextView tvTimerValue;
+    private long sleepTimerEnd;
+    private boolean sleepTimerFinishCurrent;
+
     private int playMode = MODE_SEQUENCE;
     /** false = Music（首页），true = 乐库 */
     /** 歌词数据/配置 */
@@ -609,9 +629,11 @@ public class AudioPlayerActivity extends BaseActivity {
         initPlaylistDetailPage();
         initPlaylistListPage();
         initCollectionDetailPage();
+        loadQualityPrefs();
+        restoreSleepTimer();
+        initQualityPage();
         updateQualityLabel();
         updateModeLabel();
-        updateLyricLabels();
         showPage(PAGE_HOME, false);
         // 恢复上次播放的曲子（不自动播），进度在播放器 READY 后再 seek
         restoreLastPlay();
@@ -706,6 +728,10 @@ public class AudioPlayerActivity extends BaseActivity {
         btnSettingsBack = findViewById(R.id.btnSettingsBack);
         rowQuality = findViewById(R.id.rowQuality);
         tvSettingQuality = findViewById(R.id.tvSettingQuality);
+        tvTimerValue = findViewById(R.id.tvTimerValue);
+        qualitySettingsPage = findViewById(R.id.musicQualitySettingsPage);
+        wifiQualityList = findViewById(R.id.wifiQualityList);
+        mobileQualityList = findViewById(R.id.mobileQualityList);
         tvSettingDesktopLyric = findViewById(R.id.tvSettingDesktopLyric);
         swSettingLockLyric = findViewById(R.id.swSettingLockLyric);
         tvEngineDetail = findViewById(R.id.tvEngineDetail);
@@ -716,13 +742,9 @@ public class AudioPlayerActivity extends BaseActivity {
         sourceListContainer = findViewById(R.id.sourceListContainer);
 
         playSettingsPage = findViewById(R.id.musicPlaySettingsPage);
-        rowMode = findViewById(R.id.rowMode);
-        rowLyricSize = findViewById(R.id.rowLyricSize);
-        tvSettingMode = findViewById(R.id.tvSettingMode);
-        tvSettingLyricSize = findViewById(R.id.tvSettingLyricSize);
         tvPlayWithOthers = findViewById(R.id.tvPlayWithOthers);
         swAutoPlay = findViewById(R.id.swAutoPlay);
-        swLandscape = findViewById(R.id.swLandscape);
+        swHeadset = findViewById(R.id.swHeadset);
 
         desktopLyricPage = findViewById(R.id.musicDesktopLyricPage);
         swDlEnable = findViewById(R.id.swDlEnable);
@@ -2025,7 +2047,8 @@ public class AudioPlayerActivity extends BaseActivity {
         btnPlaylist.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showPanel();
+                // 左上角改为进入「我的」：自建歌单 + 收藏歌单
+                showPage(PAGE_MINE, true);
             }
         });
         btnQueue.setOnClickListener(new View.OnClickListener() {
@@ -2037,7 +2060,7 @@ public class AudioPlayerActivity extends BaseActivity {
         btnDetail.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showDetailDialog();
+                showPlayerTrackSheet();
             }
         });
         // 点那句歌词切换完整歌词页（顶栏留给了搜索）
@@ -2070,11 +2093,9 @@ public class AudioPlayerActivity extends BaseActivity {
         btnPanelMode.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                playMode = playMode == MODE_SEQUENCE ? MODE_SINGLE
-                        : playMode == MODE_SINGLE ? MODE_RANDOM : MODE_SEQUENCE;
+                playMode = playMode == MODE_SEQUENCE ? MODE_SINGLE : MODE_SEQUENCE;
                 updateModeLabel();
-                toast(getString(R.string.audio_play_mode) + " · "
-                        + tvSettingMode.getText().toString());
+                toast(getString(R.string.audio_play_mode) + " · " + playModeLabel());
             }
         });
         btnPanelClose.setOnClickListener(new View.OnClickListener() {
@@ -2253,8 +2274,14 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 收藏用实心红心，未收藏是空心描边 */
     private void applyFavoriteIcon(ImageView icon, boolean favorite) {
         if (icon == null) return;
-        icon.setImageResource(favorite
-                ? R.drawable.ic_music_heart_filled : R.drawable.ic_music_heart);
+        boolean playerFav = icon.getId() == R.id.ivFavIcon;
+        if (playerFav) {
+            // 播放页用用户指定的收藏图标，选中态只换颜色、不换图形
+            icon.setImageResource(R.drawable.ic_music_favorite_page);
+        } else {
+            icon.setImageResource(favorite
+                    ? R.drawable.ic_music_heart_filled : R.drawable.ic_music_heart);
+        }
         icon.setColorFilter(ContextCompat.getColor(this, favorite
                 ? R.color.music_favorite_red : R.color.ui_text_tertiary));
     }
@@ -2697,7 +2724,6 @@ public class AudioPlayerActivity extends BaseActivity {
             view.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
             view.setTypeface(lyricFont);
         }
-        updateLyricLabels();
         currentLyricIndex = -2;
     }
 
@@ -3699,7 +3725,8 @@ public class AudioPlayerActivity extends BaseActivity {
             if (restored.isEmpty()) return;
             int index = pref.getInt("index", 0);
             if (index < 0 || index >= restored.size()) index = 0;
-            playMode = pref.getInt("mode", MODE_SEQUENCE);
+            playMode = pref.getInt("mode", MODE_SEQUENCE) == MODE_SINGLE
+                    ? MODE_SINGLE : MODE_SEQUENCE;
             long savedPosition = pref.getLong("position", 0);
             pendingSeekMs = savedPosition;
             queue.clear();
@@ -4523,8 +4550,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 v -> toast(getString(R.string.music_settings_soon)));
         findViewById(R.id.rowBlacklist).setOnClickListener(
                 v -> toast(getString(R.string.music_settings_soon)));
-        findViewById(R.id.rowTimer).setOnClickListener(
-                v -> toast(getString(R.string.music_settings_timer_hint)));
+        findViewById(R.id.rowTimer).setOnClickListener(v -> showTimerSheet());
         findViewById(R.id.rowDesktopLyric).setOnClickListener(
                 v -> showPage(PAGE_DESKTOP_LYRIC, true));
 
@@ -4535,44 +4561,13 @@ public class AudioPlayerActivity extends BaseActivity {
             pushNotification(true);
         });
 
-        rowMode.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                playMode = (playMode + 1) % 3;
-                updateModeLabel();
-            }
-        });
-        rowQuality.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                qualityIndex = (qualityIndex + 1) % QUALITIES.length;
-                updateQualityLabel();
-                MusicTrack track = currentTrack();
-                if (track != null && !track.isLocal() && currentIndex >= 0) playAt(currentIndex, isPlaying());
-            }
-        });
-        rowLyricSize.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                lyricLarge = !lyricLarge;
-                updateLyricLabels();
-                float lyricSize = getResources().getDimension(lyricLarge ? R.dimen.ts_40 : R.dimen.ts_18);
-                tvLyric.setTextSize(TypedValue.COMPLEX_UNIT_PX, lyricSize);
-                tvFullLyric.setTextSize(TypedValue.COMPLEX_UNIT_PX, lyricSize);
-            }
-        });
+        rowQuality.setOnClickListener(v -> showPage(PAGE_QUALITY, true));
 
-        // 播放设置里的四个开关
+        // 播放设置里剩下的开关
         swAutoPlay.setChecked(getSetting("auto_play", true));
         swAutoPlay.setOnCheckedChangeListener((button, checked) -> {
             saveSetting("auto_play", checked);
             applyAutoPlaySetting();
-        });
-
-        swLandscape.setChecked(getSetting("auto_landscape", true));
-        swLandscape.setOnCheckedChangeListener((button, checked) -> {
-            saveSetting("auto_landscape", checked);
-            toast(getString(R.string.music_settings_soon));
         });
 
         swHeadset.setChecked(getSetting("headset", true));
@@ -4635,10 +4630,6 @@ public class AudioPlayerActivity extends BaseActivity {
                         }).show();
             }
         });
-    }
-
-    private void updateLyricLabels() {
-        tvSettingLyricSize.setText(lyricLarge ? R.string.music_lyric_size_large : R.string.music_lyric_size_medium);
     }
 
     // ------------------------------------------------------------------ 桌面歌词
@@ -5216,6 +5207,138 @@ public class AudioPlayerActivity extends BaseActivity {
             tvPlayWithOthers.setText(playWithOthers
                     ? R.string.music_settings_on : R.string.music_settings_off);
         }
+        refreshTimerLabel();
+    }
+
+    private void restoreSleepTimer() {
+        SharedPreferences pref = getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE);
+        sleepTimerEnd = pref.getLong("timer_end", 0L);
+        sleepTimerFinishCurrent = pref.getBoolean("timer_finish_current", false);
+        if (sleepTimerEnd > 0 && sleepTimerEnd <= System.currentTimeMillis()) {
+            sleepTimerEnd = 0L;
+            pref.edit().remove("timer_end").apply();
+        }
+    }
+
+    private String timerLabel(int minutes) {
+        return String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60);
+    }
+
+    private String timerRemainingLabel() {
+        long minutes = Math.max(0L, (sleepTimerEnd - System.currentTimeMillis() + 59999L) / 60000L);
+        return getString(R.string.music_timer_minutes, (int) minutes);
+    }
+
+    private void refreshTimerLabel() {
+        if (tvTimerValue != null) {
+            tvTimerValue.setText(sleepTimerEnd > 0
+                    ? timerRemainingLabel() : getString(R.string.music_settings_timer_off));
+        }
+    }
+
+    private int timerProgressForRemaining() {
+        if (sleepTimerEnd <= 0) return 0;
+        int remaining = (int) Math.max(0L, (sleepTimerEnd - System.currentTimeMillis() + 59999L) / 60000L);
+        int best = 0;
+        int bestDiff = Integer.MAX_VALUE;
+        for (int i = 0; i < TIMER_MINUTES.length; i++) {
+            int diff = Math.abs(TIMER_MINUTES[i] - remaining);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private void saveSleepTimer(int minutes) {
+        if (minutes <= 0) {
+            clearSleepTimer(false);
+            toast(getString(R.string.music_settings_timer_off));
+            return;
+        }
+        sleepTimerEnd = System.currentTimeMillis() + minutes * 60000L;
+        getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE).edit()
+                .putLong("timer_end", sleepTimerEnd).apply();
+        refreshTimerLabel();
+        toast(getString(R.string.music_timer_set, timerLabel(minutes)));
+    }
+
+    private void clearSleepTimer(boolean notify) {
+        sleepTimerEnd = 0L;
+        getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE).edit().remove("timer_end").apply();
+        refreshTimerLabel();
+        if (notify) toast(getString(R.string.music_settings_timer_off));
+    }
+
+    private void stopForSleepTimer() {
+        clearSleepTimer(false);
+        if (player != null && player.isPlaying()) player.pause();
+        updatePlayButton();
+        pushNotification(true);
+        toast(getString(R.string.music_timer_reached));
+    }
+
+    private void showTimerSheet() {
+        Dialog dialog = showBottomSheet(R.layout.music_timer_sheet);
+        Window window = dialog.getWindow();
+        if (window != null) window.setWindowAnimations(R.style.BottomSheetDialogAnim);
+        dialog.findViewById(R.id.timerScrim).setOnClickListener(v -> dialog.dismiss());
+
+        final TextView time = dialog.findViewById(R.id.tvTimerTime);
+        final ImageView check = dialog.findViewById(R.id.ivTimerFinishCheck);
+        LinearLayout ticks = dialog.findViewById(R.id.timerTicks);
+        if (ticks != null) {
+            ticks.removeAllViews();
+            for (int minute : TIMER_MINUTES) {
+                TextView tick = new TextView(this);
+                tick.setText(String.valueOf(minute));
+                tick.setGravity(Gravity.CENTER);
+                tick.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+                tick.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                        getResources().getDimension(R.dimen.ts_14));
+                tick.setLayoutParams(new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                ticks.addView(tick);
+            }
+        }
+        check.setImageResource(sleepTimerFinishCurrent
+                ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+        View finishRow = dialog.findViewById(R.id.rowTimerFinishCurrent);
+        finishRow.setOnClickListener(v -> {
+            sleepTimerFinishCurrent = !sleepTimerFinishCurrent;
+            getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE).edit()
+                    .putBoolean("timer_finish_current", sleepTimerFinishCurrent).apply();
+            check.setImageResource(sleepTimerFinishCurrent
+                    ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+        });
+
+        SeekBar bar = dialog.findViewById(R.id.sbTimer);
+        int initial = timerProgressForRemaining();
+        bar.setProgress(initial);
+        time.setText(timerLabel(TIMER_MINUTES[initial]));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                time.setText(timerLabel(TIMER_MINUTES[Math.max(0,
+                        Math.min(TIMER_MINUTES.length - 1, progress))]));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                int progress = Math.max(0, Math.min(TIMER_MINUTES.length - 1, seekBar.getProgress()));
+                saveSleepTimer(TIMER_MINUTES[progress]);
+            }
+        });
+        dialog.findViewById(R.id.btnTimerCancel).setOnClickListener(v -> {
+            clearSleepTimer(true);
+            dialog.dismiss();
+        });
     }
 
     /**
@@ -5238,7 +5361,6 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 播放设置子页的开关按磁盘配置重刷（setChecked 只在值变化时回调，不会误触发保存） */
     private void refreshPlaySettings() {
         if (swAutoPlay != null) swAutoPlay.setChecked(getSetting("auto_play", true));
-        if (swLandscape != null) swLandscape.setChecked(getSetting("auto_landscape", true));
         if (swHeadset != null) swHeadset.setChecked(getSetting("headset", true));
         refreshSettingsLabels();
     }
@@ -5293,6 +5415,8 @@ public class AudioPlayerActivity extends BaseActivity {
     private void resolveWithFallback(final MusicTrack track, final boolean autoPlay,
                                      final int index, final int attempt) {
         if (lxEngine == null || !lxEngine.isReady()) return;
+        // 每次解析都按当前网络取对应的音质偏好，WiFi 切换后立刻生效
+        qualityIndex = currentQualityIndex();
         lxEngine.resolveMusicUrl(track, QUALITIES[qualityIndex], new LxSourceEngine.UrlCallback() {
             @Override
             public void onSuccess(String url) {
@@ -5656,14 +5780,6 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void playNext(boolean autoPlay) {
         if (queue.isEmpty()) return;
-        if (playMode == MODE_RANDOM) {
-            int next = currentIndex;
-            if (queue.size() > 1) {
-                while (next == currentIndex) next = random.nextInt(queue.size());
-            }
-            playAt(next, autoPlay);
-            return;
-        }
         playAt((currentIndex + 1) % queue.size(), autoPlay);
     }
 
@@ -5685,6 +5801,11 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private void onTrackEnded() {
+        // 定时到点且要求播完整首歌：这里停，不再进下一首
+        if (sleepTimerEnd > 0 && System.currentTimeMillis() >= sleepTimerEnd) {
+            stopForSleepTimer();
+            return;
+        }
         // 下一首从满音量开始，别接着上一首的淡出状态
         resetVolume();
         endFadeStarted = false;
@@ -5713,23 +5834,94 @@ public class AudioPlayerActivity extends BaseActivity {
         if (btnLyricPlay != null) btnLyricPlay.setImageResource(icon);
     }
 
+    private void loadQualityPrefs() {
+        SharedPreferences pref = getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE);
+        qualityWifiIndex = Math.max(0, Math.min(QUALITIES.length - 1, pref.getInt("quality_wifi", 2)));
+        qualityMobileIndex = Math.max(0, Math.min(QUALITIES.length - 1, pref.getInt("quality_mobile", 0)));
+        qualityIndex = currentQualityIndex();
+    }
+
+    private boolean isWifiConnected() {
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Network network = manager.getActiveNetwork();
+            if (network == null) return false;
+            NetworkCapabilities caps = manager.getNetworkCapabilities(network);
+            return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+        }
+        android.net.NetworkInfo info = manager.getActiveNetworkInfo();
+        return info != null && info.isConnected() && info.getType() == ConnectivityManager.TYPE_WIFI;
+    }
+
+    private int currentQualityIndex() {
+        if (tempQualityIndex >= 0 && tempQualityIndex < QUALITIES.length) return tempQualityIndex;
+        return isWifiConnected() ? qualityWifiIndex : qualityMobileIndex;
+    }
+
     private void updateQualityLabel() {
-        tvSettingQuality.setText(QUALITY_LABELS[qualityIndex]);
+        qualityIndex = currentQualityIndex();
+        if (tvSettingQuality != null) tvSettingQuality.setText(QUALITY_LABELS[qualityIndex]);
         if (tvQualityChip != null) tvQualityChip.setText(QUALITY_LABELS[qualityIndex]);
     }
 
+    private void initQualityPage() {
+        if (findViewById(R.id.btnQualityBack) != null) {
+            findViewById(R.id.btnQualityBack).setOnClickListener(v -> onBackPressed());
+        }
+        refreshQualitySettings();
+    }
+
+    private void refreshQualitySettings() {
+        buildQualityRows(wifiQualityList, true);
+        buildQualityRows(mobileQualityList, false);
+    }
+
+    private void buildQualityRows(LinearLayout container, final boolean wifi) {
+        if (container == null) return;
+        container.removeAllViews();
+        int selected = wifi ? qualityWifiIndex : qualityMobileIndex;
+        for (int i = 0; i < QUALITIES.length; i++) {
+            final int index = i;
+            View row = getLayoutInflater().inflate(R.layout.item_music_quality_option, container, false);
+            ((TextView) row.findViewById(R.id.tvQualityName)).setText(QUALITY_NAMES[i]);
+            ((TextView) row.findViewById(R.id.tvQualityDesc)).setText(QUALITY_SIZES[i]);
+            ((ImageView) row.findViewById(R.id.ivQualityCheck)).setImageResource(
+                    i == selected ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+            row.setOnClickListener(v -> applyQualityChoice(index, wifi));
+            container.addView(row);
+        }
+    }
+
+    private void applyQualityChoice(int index, boolean wifi) {
+        // 从设置页改了永久配置，临时覆盖立即失效
+        tempQualityIndex = -1;
+        if (wifi) qualityWifiIndex = index;
+        else qualityMobileIndex = index;
+        getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE).edit()
+                .putInt(wifi ? "quality_wifi" : "quality_mobile", index).apply();
+        updateQualityLabel();
+        refreshQualitySettings();
+        MusicTrack track = currentTrack();
+        if (track != null && !track.isLocal() && currentIndex >= 0) {
+            playAt(currentIndex, isPlaying());
+        }
+    }
+
+    private String playModeLabel() {
+        return playMode == MODE_SINGLE
+                ? getString(R.string.audio_mode_single) : getString(R.string.audio_mode_sequence);
+    }
+
+    private String playModeShortLabel() {
+        return playMode == MODE_SINGLE
+                ? getString(R.string.music_mode_short_single) : getString(R.string.music_mode_short_sequence);
+    }
+
     private void updateModeLabel() {
-        int label;
-        if (playMode == MODE_SINGLE) label = R.string.audio_mode_single;
-        else if (playMode == MODE_RANDOM) label = R.string.audio_mode_random;
-        else label = R.string.audio_mode_sequence;
-        tvSettingMode.setText(label);
         if (btnPanelMode != null) {
             btnPanelMode.setImageResource(playMode == MODE_SINGLE
-                    ? R.drawable.ic_music_repeat_one
-                    : playMode == MODE_RANDOM
-                    ? R.drawable.ic_music_shuffle
-                    : R.drawable.ic_music_repeat);
+                    ? R.drawable.ic_music_mode_single : R.drawable.ic_music_mode_sequence);
         }
     }
 
@@ -5744,6 +5936,7 @@ public class AudioPlayerActivity extends BaseActivity {
         else if (page == PAGE_PLAY_SETTINGS) refreshPlaySettings();
         else if (page == PAGE_DESKTOP_LYRIC) refreshDesktopLyricLabels();
         else if (page == PAGE_MUSIC_STATS) buildStatsPage(true);
+        else if (page == PAGE_QUALITY) refreshQualitySettings();
         else if (page == PAGE_MINE) refreshMineTitle();
         View target = page == PAGE_HOME ? musicHome
                 : page == PAGE_NOW_PLAYING ? nowPlayingPage
@@ -5751,6 +5944,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 : page == PAGE_PLAY_SETTINGS ? playSettingsPage
                 : page == PAGE_DESKTOP_LYRIC ? desktopLyricPage
                 : page == PAGE_MUSIC_STATS ? statsPage
+                : page == PAGE_QUALITY ? qualitySettingsPage
                 : page == PAGE_MINE ? minePage
                 : page == PAGE_FAVORITE ? favoritePage
                 : page == PAGE_RECENT ? recentPage
@@ -5772,6 +5966,7 @@ public class AudioPlayerActivity extends BaseActivity {
         setPageVisible(playSettingsPage, page == PAGE_PLAY_SETTINGS);
         setPageVisible(desktopLyricPage, page == PAGE_DESKTOP_LYRIC);
         setPageVisible(statsPage, page == PAGE_MUSIC_STATS);
+        setPageVisible(qualitySettingsPage, page == PAGE_QUALITY);
         setPageVisible(minePage, page == PAGE_MINE);
         setPageVisible(lyricPage, page == PAGE_LYRIC);
         setPageVisible(favoritePage, page == PAGE_FAVORITE);
@@ -5788,7 +5983,7 @@ public class AudioPlayerActivity extends BaseActivity {
         if (bottomBar != null) {
             bottomBar.setVisibility(page == PAGE_NOW_PLAYING || page == PAGE_LYRIC
                     || page == PAGE_SETTINGS || page == PAGE_PLAY_SETTINGS
-                    || page == PAGE_DESKTOP_LYRIC
+                    || page == PAGE_DESKTOP_LYRIC || page == PAGE_QUALITY
                     || page == PAGE_ADD_FROM_RECENT || page == PAGE_BATCH_SELECT
                     || page == PAGE_PLAYLIST_BATCH
                     ? View.GONE : View.VISIBLE);
@@ -5811,6 +6006,108 @@ public class AudioPlayerActivity extends BaseActivity {
         if (visible) {
             page.setAlpha(1f);
             page.setTranslationY(0f);
+        }
+    }
+
+    /** 播放页竖向三点：按参考图保留项的歌曲详情抽屉 */
+    private void showPlayerTrackSheet() {
+        final MusicTrack track = currentTrack();
+        if (track == null) return;
+        Dialog dialog = showBottomSheet(R.layout.music_player_track_sheet);
+        dialog.findViewById(R.id.playerTrackScrim).setOnClickListener(v -> dialog.dismiss());
+
+        MusicCoverView cover = dialog.findViewById(R.id.ivPlayerTrackCover);
+        cover.setLabel(track.title);
+        cover.setCornerRadiusDp(10);
+        if (!TextUtils.isEmpty(track.cover)) cover.setCoverUrl(track.cover);
+        ((TextView) dialog.findViewById(R.id.tvPlayerTrackTitle)).setText(track.title);
+        ((TextView) dialog.findViewById(R.id.tvPlayerTrackArtist)).setText(track.artist);
+
+        final View mode = dialog.findViewById(R.id.btnPlayerTrackMode);
+        final ImageView modeIcon = dialog.findViewById(R.id.ivPlayerTrackMode);
+        final TextView modeText = dialog.findViewById(R.id.tvPlayerTrackMode);
+        modeIcon.setImageResource(playMode == MODE_SINGLE
+                ? R.drawable.ic_music_mode_single : R.drawable.ic_music_mode_sequence);
+        modeText.setText(playModeShortLabel());
+        mode.setOnClickListener(v -> {
+            playMode = playMode == MODE_SEQUENCE ? MODE_SINGLE : MODE_SEQUENCE;
+            updateModeLabel();
+            modeIcon.setImageResource(playMode == MODE_SINGLE
+                    ? R.drawable.ic_music_mode_single : R.drawable.ic_music_mode_sequence);
+            modeText.setText(playModeShortLabel());
+            toast(getString(R.string.audio_play_mode) + " · " + playModeLabel());
+        });
+
+        dialog.findViewById(R.id.btnPlayerTrackAdd).setOnClickListener(v -> {
+            dialog.dismiss();
+            List<MusicTrack> pending = new ArrayList<>();
+            pending.add(track);
+            showAddToPlaylistSheet(pending, PAGE_NOW_PLAYING, null);
+        });
+        dialog.findViewById(R.id.btnPlayerTrackDownload).setOnClickListener(v -> {
+            dialog.dismiss();
+            toast(getString(R.string.mine_toast_soon));
+        });
+
+        ((TextView) dialog.findViewById(R.id.tvPlayerTrackArtistRow)).setText(
+                getString(R.string.music_artist_prefix) + track.artist);
+        dialog.findViewById(R.id.rowPlayerTrackArtist).setOnClickListener(v -> {
+            dialog.dismiss();
+            openSearchPage(SEARCH_SCOPE_GLOBAL, "", track.artist);
+            commitPageSearch();
+        });
+
+        ((TextView) dialog.findViewById(R.id.tvPlayerTrackAlbumRow)).setText(
+                getString(R.string.music_album) + "：" + (TextUtils.isEmpty(track.album) ? "—" : track.album));
+        dialog.findViewById(R.id.rowPlayerTrackAlbum).setOnClickListener(v -> {
+            dialog.dismiss();
+            openSearchPage(SEARCH_SCOPE_GLOBAL, "", track.album);
+            commitPageSearch();
+        });
+
+        ((TextView) dialog.findViewById(R.id.tvPlayerTrackTimerValue)).setText(
+                sleepTimerEnd > 0 ? timerRemainingLabel() : getString(R.string.music_settings_timer_off));
+        dialog.findViewById(R.id.rowPlayerTrackTimer).setOnClickListener(v -> {
+            dialog.dismiss();
+            showTimerSheet();
+        });
+
+        dialog.findViewById(R.id.btnPlayerTrackEffect).setOnClickListener(v ->
+                toast(getString(R.string.mine_toast_soon)));
+
+        ((TextView) dialog.findViewById(R.id.tvPlayerTrackQuality)).setText(
+                QUALITY_LABELS[currentQualityIndex()]);
+        dialog.findViewById(R.id.rowPlayerTrackQuality).setOnClickListener(v -> {
+            dialog.dismiss();
+            showQuickQualitySheet();
+        });
+    }
+
+    /** 歌曲详情里的音质抽屉：临时覆盖，只作用于当前进程 */
+    private void showQuickQualitySheet() {
+        Dialog dialog = showBottomSheet(R.layout.music_quality_quick_sheet);
+        dialog.findViewById(R.id.quickQualityScrim).setOnClickListener(v -> dialog.dismiss());
+        LinearLayout list = dialog.findViewById(R.id.quickQualityList);
+        if (list == null) return;
+        list.removeAllViews();
+        int selected = currentQualityIndex();
+        for (int i = 0; i < QUALITIES.length; i++) {
+            final int index = i;
+            View row = getLayoutInflater().inflate(R.layout.item_music_quality_option, list, false);
+            ((TextView) row.findViewById(R.id.tvQualityName)).setText(QUALITY_NAMES[i]);
+            ((TextView) row.findViewById(R.id.tvQualityDesc)).setText(QUALITY_SIZES[i]);
+            ((ImageView) row.findViewById(R.id.ivQualityCheck)).setImageResource(
+                    i == selected ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+            row.setOnClickListener(v -> {
+                tempQualityIndex = index;
+                updateQualityLabel();
+                dialog.dismiss();
+                MusicTrack track = currentTrack();
+                if (track != null && !track.isLocal() && currentIndex >= 0) {
+                    playAt(currentIndex, isPlaying());
+                }
+            });
+            list.addView(row);
         }
     }
 
@@ -6310,6 +6607,11 @@ public class AudioPlayerActivity extends BaseActivity {
                     endFadeStarted = true;
                     startEndFade(remaining);
                 }
+                // 定时关闭：没勾「播完整首」时到点立即暂停
+                if (sleepTimerEnd > 0 && !sleepTimerFinishCurrent
+                        && System.currentTimeMillis() >= sleepTimerEnd) {
+                    stopForSleepTimer();
+                }
                 // 通知栏的进度条也要走，1 秒一次就够
                 pushNotification(false);
                 if (++saveTick % 20 == 0) savePosition();
@@ -6452,7 +6754,8 @@ public class AudioPlayerActivity extends BaseActivity {
             closePlaylistBatchPage();
             return;
         }
-        if (currentPage == PAGE_PLAY_SETTINGS || currentPage == PAGE_DESKTOP_LYRIC) {
+        if (currentPage == PAGE_PLAY_SETTINGS || currentPage == PAGE_DESKTOP_LYRIC
+                || currentPage == PAGE_QUALITY) {
             showPage(PAGE_SETTINGS, true);
             return;
         }

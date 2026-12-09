@@ -58,7 +58,7 @@
                 android:contentDescription="@string/music_panel_add"
                 android:focusable="true"
                 android:padding="@dimen/vs_14"
-                android:src="@drawable/ic_music_folder"
+                android:src="@drawable/ic_music_add_song"
                 android:tint="@color/ui_text_primary" />
 
             <ImageView

@@ -28,7 +28,7 @@
         android:contentDescription="@string/music_home"
         android:focusable="true"
         android:padding="15dp"
-        android:src="@drawable/ic_nav_home"
+        android:src="@drawable/ic_music_home_note"
         android:tint="@color/ui_text_primary" />
 
     <com.github.tvbox.osc.ui.widget.MusicMiniPlayerView

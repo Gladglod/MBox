@@ -39,7 +39,7 @@
                 android:contentDescription="@string/audio_playlist"
                 android:focusable="true"
                 android:padding="8dp"
-                android:src="@drawable/ic_music_queue"
+                android:src="@drawable/ic_music_favorite_list"
                 android:tint="@color/ui_text_primary" />
 
             <TextView
@@ -206,12 +206,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingLeft="20dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="20dp"
-            android:paddingRight="20dp"
-            android:paddingBottom="16dp">
+            android:paddingStart="14dp"
+            android:paddingLeft="14dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="14dp"
+            android:paddingRight="14dp"
+            android:paddingBottom="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -221,8 +221,8 @@
 
                 <LinearLayout
                     android:id="@+id/btnFav"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="@dimen/vs_100"
+                    android:layout_height="@dimen/vs_100"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
@@ -232,11 +232,10 @@
 
                     <ImageView
                         android:id="@+id/ivFavIcon"
-                        android:layout_width="@dimen/music_action_icon"
-                        android:layout_height="@dimen/music_action_icon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_heart"
-                        android:tint="@color/ui_text_primary" />
+                        android:src="@drawable/ic_music_favorite_page" />
                 </LinearLayout>
 
                 <View
@@ -252,8 +251,8 @@
                     android:clickable="true"
                     android:contentDescription="@string/music_queue"
                     android:focusable="true"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_music_queue"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_music_playlist_new"
                     android:tint="@color/ui_text_primary" />
 
                 <ImageView
@@ -266,8 +265,8 @@
                     android:clickable="true"
                     android:contentDescription="@string/music_detail"
                     android:focusable="true"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_music_more"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_music_more_vertical_new"
                     android:tint="@color/ui_text_primary" />
             </LinearLayout>
 
@@ -325,7 +324,7 @@
                     android:contentDescription="@string/music_home"
                     android:focusable="true"
                     android:padding="15dp"
-                    android:src="@drawable/ic_nav_home"
+                    android:src="@drawable/ic_music_home_note"
                     android:tint="@color/ui_text_primary" />
 
                 <ImageView

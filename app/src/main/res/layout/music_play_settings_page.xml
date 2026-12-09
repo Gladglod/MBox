@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   播放设置子页：设置页第一行点进来的二级页。
-  前四项照设计稿；后两项是原本设置页里的播放模式 / 歌词字号，功能不能丢，样式保持一致。
+  保留自动播放、与其他应用一起播放、耳机线控三项。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -89,30 +89,6 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/vs_120"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingLeft="16dp"
-                    android:paddingEnd="12dp"
-                    android:paddingRight="12dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/music_settings_auto_landscape"
-                        android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
-
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/swLandscape"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
-
-                <LinearLayout
                     android:id="@+id/rowPlayWithOthers"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
@@ -176,85 +152,6 @@
                         android:layout_height="wrap_content" />
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/rowMode"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/vs_120"
-                    android:background="@drawable/bg_settings_row"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingLeft="16dp"
-                    android:paddingEnd="12dp"
-                    android:paddingRight="12dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/audio_play_mode"
-                        android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
-
-                    <TextView
-                        android:id="@+id/tvSettingMode"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_marginRight="6dp"
-                        android:text="@string/audio_mode_sequence"
-                        android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_arrow_right"
-                        android:tint="@color/ui_text_tertiary" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/rowLyricSize"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/vs_120"
-                    android:background="@drawable/bg_settings_row"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingLeft="16dp"
-                    android:paddingEnd="12dp"
-                    android:paddingRight="12dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/music_lyric_size"
-                        android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
-
-                    <TextView
-                        android:id="@+id/tvSettingLyricSize"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_marginRight="6dp"
-                        android:text="@string/music_lyric_size_medium"
-                        android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_arrow_right"
-                        android:tint="@color/ui_text_tertiary" />
-                </LinearLayout>
             </LinearLayout>
 
             <TextView

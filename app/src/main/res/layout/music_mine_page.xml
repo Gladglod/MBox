@@ -56,7 +56,7 @@
                 android:contentDescription="@string/audio_settings"
                 android:focusable="true"
                 android:padding="10dp"
-                android:src="@drawable/ic_music_gear"
+                android:src="@drawable/ic_music_settings_new"
                 android:tint="@color/ui_text_secondary" />
         </LinearLayout>
 
@@ -298,7 +298,7 @@
                 android:contentDescription="@string/music_import_playlist"
                 android:focusable="true"
                 android:padding="10dp"
-                android:src="@drawable/ic_music_import"
+                android:src="@drawable/ic_music_import_new"
                 android:tint="@color/ui_text_secondary" />
 
             <ImageView
@@ -322,7 +322,7 @@
                 android:contentDescription="@string/music_batch"
                 android:focusable="true"
                 android:padding="10dp"
-                android:src="@drawable/ic_music_batch"
+                android:src="@drawable/ic_music_multi_select_square"
                 android:tint="@color/ui_text_secondary" />
         </LinearLayout>
 

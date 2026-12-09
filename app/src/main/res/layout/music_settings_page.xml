@@ -237,7 +237,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/audio_quality"
+                        android:text="@string/music_quality_title"
                         android:textColor="@color/ui_text_primary"
                         android:textSize="@dimen/ts_18" />
 
@@ -279,6 +279,16 @@
                         android:layout_weight="1"
                         android:text="@string/music_settings_timer"
                         android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <TextView
+                        android:id="@+id/tvTimerValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_marginRight="6dp"
+                        android:text="@string/music_settings_timer_off"
+                        android:textColor="@color/ui_text_tertiary"
                         android:textSize="@dimen/ts_18" />
 
                     <ImageView

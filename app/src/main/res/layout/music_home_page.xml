@@ -117,7 +117,7 @@
                 android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_music_refresh"
+                android:src="@drawable/ic_music_refresh_note"
                 android:tint="@color/ui_text_primary" />
         </FrameLayout>
     </LinearLayout>
