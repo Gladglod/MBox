@@ -165,6 +165,11 @@
 -keepclassmembers class com.github.tvbox.osc.bean.AbsJson$* {
   <fields>;
 }
+# 更新检查的 GitHub Releases 模型：字段全靠 Gson 反射填充。
+# 一旦被裁掉或改名（历史上 assets / name / size 就丢过），
+# 解析结果里 assets 为空，更新弹窗会误报「该版本没有提供与当前设备匹配的安装包」。
+-keep class com.github.tvbox.osc.bean.GithubRelease { *; }
+-keep class com.github.tvbox.osc.bean.GithubRelease$* { *; }
 -keepclassmembers class com.github.tvbox.osc.bean.AbsSortJson {
   <fields>;
 }

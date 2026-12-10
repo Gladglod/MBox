@@ -258,21 +258,31 @@ public final class UpdateChecker {
         }
         GithubRelease.Asset plain = findApk(assets, "java");
         if (plain != null) return plain;
+        // 命名完全不合约定的兜底：随便给个能下的 apk，总比告诉用户「没有安装包」强
         for (GithubRelease.Asset asset : assets) {
-            if (asset != null && asset.name != null && asset.name.toLowerCase(Locale.ROOT).endsWith(".apk")) {
-                return asset;
-            }
+            if (isApk(asset)) return asset;
         }
         return null;
     }
 
+    /**
+     * 按 {@code -<flavor>.apk} 后缀匹配。匹配用的字符串取自 {@link GithubRelease.Asset#fileName()}：
+     * 正常情况是包名，包名字段丢了（历史上有过被 R8 裁掉的情况）就退回下载链接里的文件名。
+     */
     private static GithubRelease.Asset findApk(List<GithubRelease.Asset> assets, String flavor) {
         String suffix = "-" + flavor + ".apk";
         for (GithubRelease.Asset asset : assets) {
-            if (asset == null || asset.name == null || TextUtils.isEmpty(asset.downloadUrl)) continue;
-            if (asset.name.toLowerCase(Locale.ROOT).endsWith(suffix)) return asset;
+            if (asset == null || TextUtils.isEmpty(asset.downloadUrl)) continue;
+            String file = asset.fileName().toLowerCase(Locale.ROOT);
+            if (file.endsWith(suffix)) return asset;
         }
         return null;
+    }
+
+    /** 这个 asset 是不是一个能下载的 apk（文件名可能要从链接里取） */
+    private static boolean isApk(GithubRelease.Asset asset) {
+        if (asset == null || TextUtils.isEmpty(asset.downloadUrl)) return false;
+        return asset.fileName().toLowerCase(Locale.ROOT).endsWith(".apk");
     }
 
     private static boolean isArm64() {
@@ -431,7 +441,9 @@ public final class UpdateChecker {
     private static String fileNameOf(GithubRelease release, GithubRelease.Asset asset) {
         // 统一命名，避免不同版本互相覆盖；版本号里的非法字符直接换成下划线
         String tag = TextUtils.isEmpty(release.tagName) ? "latest" : release.tagName.replaceAll("[^0-9A-Za-z._-]", "_");
-        return "MBox-" + tag + "-" + asset.name;
+        String assetName = asset == null ? "" : asset.fileName();
+        if (TextUtils.isEmpty(assetName)) assetName = "MBox.apk";
+        return "MBox-" + tag + "-" + assetName;
     }
 
     /* ============================ 安装 ============================ */
