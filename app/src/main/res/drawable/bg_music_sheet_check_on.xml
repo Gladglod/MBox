@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/music_sheet_check" />
+        </shape>
+    </item>
+    <item
+        android:bottom="3dp"
+        android:drawable="@drawable/ic_check_mark"
+        android:left="3dp"
+        android:right="3dp"
+        android:top="3dp" />
+</layer-list>

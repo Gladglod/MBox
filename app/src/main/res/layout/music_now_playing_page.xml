@@ -174,10 +174,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
-                    android:maxLines="1"
+                    android:lineSpacingExtra="2dp"
+                    android:maxLines="2"
                     android:text="@string/audio_engine_loading"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_10" />
+                    android:textSize="@dimen/ts_14" />
             </LinearLayout>
 
             <ScrollView

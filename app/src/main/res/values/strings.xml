@@ -89,6 +89,13 @@
     <string name="audio_engine_demo">内置 LX 演示源</string>
     <string name="audio_resolving">正在解析音频地址…</string>
     <string name="audio_resolve_failed">音频地址解析失败</string>
+    <string name="audio_source_cooldown">该音源暂时不可用，%1$d 秒内改用其它音源</string>
+    <string name="audio_rate_limit_retry">请求过于频繁，%1$d 秒后重试</string>
+    <string name="audio_resolve_no_source">《%1$s》暂无可用音源（%2$s）</string>
+    <string name="audio_auto_skip_hint">《%1$s》暂无可用音源（%2$s），即将播放下一首</string>
+    <string name="audio_auto_skip_countdown">%1$d 秒后自动播放下一首…</string>
+    <string name="music_no_source">暂无该歌曲源</string>
+    <string name="audio_resolve_all_failed">列表里的歌曲都暂时无法播放，已停止自动切歌</string>
     <string name="audio_local_track">本地测试音</string>
     <string name="audio_demo_track">LX 演示曲</string>
     <string name="audio_mode_sequence">顺序播放</string>
@@ -139,6 +146,7 @@
     <string name="music_settings_reload_source">重新加载音源</string>
     <string name="music_settings_manual_resolve">手动解析音源</string>
     <string name="music_settings_auto_play">启动后自动播歌</string>
+    <string name="music_settings_auto_skip">解析失败后自动切歌</string>
     <string name="music_settings_auto_landscape">旋转自动进入横屏模式</string>
     <string name="music_settings_play_with_others">与其他应用一起播放</string>
     <string name="music_settings_headset">耳机线控控制启动播放</string>
@@ -237,6 +245,7 @@
     <string name="music_lyric_size_medium">标准</string>
     <string name="music_lyric_size_large">大</string>
     <string name="music_lyric_no_data">暂时没有歌词数据</string>
+    <string name="music_lyric_timeout">歌词加载超时，点击重试</string>
     <string name="music_panel_added">已添加到播放列表</string>
     <string name="music_add_songs_title">添加歌曲</string>
     <string name="music_quality_chip">标准</string>

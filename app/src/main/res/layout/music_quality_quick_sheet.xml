@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/music_quality_title"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_24" />
 
         <TextView
@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/music_quality_temp_hint"
-            android:textColor="@color/ui_text_tertiary"
+            android:textColor="@color/music_sheet_text_tertiary"
             android:textSize="@dimen/ts_14" />
 
         <ScrollView

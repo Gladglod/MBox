@@ -73,6 +73,7 @@ import com.github.tvbox.osc.music.LxSourceStore;
 import com.github.tvbox.osc.music.Lyric;
 import com.github.tvbox.osc.music.MusicAudioCache;
 import com.github.tvbox.osc.music.MusicLibrary;
+import com.github.tvbox.osc.music.MusicSourceBalancer;
 import com.github.tvbox.osc.music.MusicNotificationService;
 import com.github.tvbox.osc.music.MusicStats;
 import com.github.tvbox.osc.music.MusicTrack;
@@ -114,6 +115,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -159,6 +161,21 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int PAGE_QUALITY = 18;
     /** 解析播放地址时最多再试几个平台，避免网络差时一直转 */
     private static final int FALLBACK_MAX_PLATFORMS = 4;
+    /** 聚合源自己已经切过源，外层只少量兜底 */
+    private static final int AGGREGATE_FALLBACK_MAX = 2;
+    /** 确认没有可用音源后，等这么久自动切下一首 */
+    private static final long AUTO_SKIP_DELAY_MS = 4000L;
+    /** 音源一直加载不出来时，超过这个时间就按「没有源」处理 */
+    private static final long ENGINE_LOAD_TIMEOUT_MS = 15_000L;
+    /** 聚合源内部串多个平台，给更长的解析时间 */
+    private static final long AGGREGATE_RESOLVE_TIMEOUT_MS = 45_000L;
+    /** 限流时随机延迟 2~6 秒重试，而不是立刻切源 */
+    private static final long RATE_LIMIT_RETRY_MIN_MS = 2000L;
+    private static final long RATE_LIMIT_RETRY_MAX_MS = 6000L;
+    /** 歌词跨平台找一圈的总超时，别让用户对着「加载中」干等 */
+    private static final long LYRIC_TIMEOUT_MS = 20_000L;
+    /** 确认没歌词的曲目，1 分钟内不再重复打一圈接口 */
+    private static final long LYRIC_NEGATIVE_CACHE_MS = 60_000L;
     /** 暂停前淡出的时长；结尾淡出按剩余时长走，最多这么久 */
     private static final long FADE_OUT_MS = 240;
     /** 播放时淡入的时长 */
@@ -330,6 +347,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvPlayWithOthers;
     private SwitchCompat swSettingLockLyric;
     private SwitchCompat swAutoPlay;
+    private SwitchCompat swAutoSkipError;
     private SwitchCompat swHeadset;
     /** 设置页状态（与 SP 同步，避免每次都读盘） */
     private boolean lyricDesktopOn;
@@ -613,6 +631,23 @@ public class AudioPlayerActivity extends BaseActivity {
     private int pendingLxIndex = -1;
     private boolean pendingLxAutoPlay;
 
+    /** 播放地址 / 歌词分开记健康度，避免失效平台反复被点名 */
+    private final MusicSourceBalancer sourceBalancer = new MusicSourceBalancer();
+    /** 解析彻底失败后的自动切歌倒计时 */
+    private final Handler autoSkipHandler = new Handler(Looper.getMainLooper());
+    private Runnable autoSkipRunnable;
+    private Runnable engineLoadTimeoutRunnable;
+    /** 音源加载回调已经结束（成功或失败），避免一直停在「正在加载」 */
+    private boolean sourcesLoadFinished;
+    private int resolveFailStreak;
+    private int lastFailedIndex = -1;
+    /** 歌词请求防串歌：切歌后旧请求的结果直接丢掉 */
+    private int lyricToken;
+    private final Handler lyricTimeoutHandler = new Handler(Looper.getMainLooper());
+    private Runnable lyricTimeoutRunnable;
+    /** 确认没有歌词的歌，短时间内不再跨平台翻一遍 */
+    private final Map<String, Long> lyricFailureCache = new HashMap<>();
+
     @Override
     protected int getLayoutResID() {
         return R.layout.activity_audio_player;
@@ -759,6 +794,7 @@ public class AudioPlayerActivity extends BaseActivity {
         playSettingsPage = findViewById(R.id.musicPlaySettingsPage);
         tvPlayWithOthers = findViewById(R.id.tvPlayWithOthers);
         swAutoPlay = findViewById(R.id.swAutoPlay);
+        swAutoSkipError = findViewById(R.id.swAutoSkipError);
         swHeadset = findViewById(R.id.swHeadset);
 
         desktopLyricPage = findViewById(R.id.musicDesktopLyricPage);
@@ -2078,12 +2114,11 @@ public class AudioPlayerActivity extends BaseActivity {
                 showPlayerTrackSheet();
             }
         });
-        // 点那句歌词切换完整歌词页（顶栏留给了搜索）
+        // 点小行歌词直接进完整歌词页（有返回按钮/返回键可退出）
         tvLyric.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                lyricsVisible = !lyricsVisible;
-                applyLyricVisibility();
+                openLyricPage();
             }
         });
         btnPlayerSearch.setOnClickListener(new View.OnClickListener() {
@@ -2256,6 +2291,11 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private void openLyricPage() {
+        // 收起播放页内的展开歌词态，避免返回后停在遮罩/无封面的中间状态
+        if (lyricsVisible) {
+            lyricsVisible = false;
+            applyLyricVisibility();
+        }
         showPage(PAGE_LYRIC, true);
         MusicTrack track = currentTrack();
         if (track == null) return;
@@ -2315,9 +2355,14 @@ public class AudioPlayerActivity extends BaseActivity {
                     ? getString(R.string.music_lyric_no_data) : lyricError);
             empty.setGravity(Gravity.CENTER_HORIZONTAL);
             empty.setOnClickListener(v -> {
+                MusicTrack current = currentTrack();
+                if (current != null) {
+                    // 手动点重试：绕过短期负缓存，用户明确要求再试一次
+                    lyricFailureCache.remove(current.source + ":" + current.id);
+                }
                 lyricError = "";
                 lyricCacheKey = "";
-                loadLyric(currentTrack());
+                loadLyric(current);
             });
             empty.setTextSize(TypedValue.COMPLEX_UNIT_PX, spToPx(lyricSizeSp));
             empty.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
@@ -2345,43 +2390,107 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 按平台拉歌词（含逐字）；当前平台没有就跨平台找同名同歌手的那首的歌词 */
     private void loadLyric(MusicTrack track) {
         if (track == null || track.isLocal()) return;
-        String key = track.source + ":" + track.id;
+        final String key = track.source + ":" + track.id;
         if (key.equals(lyricCacheKey)) return;
         lyricCacheKey = key;
         lyricError = "";
         lyricData.clear();
         lyricHasRealWords = false;
+        final int token = ++lyricToken;
+        cancelLyricTimeout();
+        // 刚确认过没有歌词的曲目，先别再打一圈接口；点歌词行仍可手动重试
+        Long failedAt = lyricFailureCache.get(key);
+        if (failedAt != null && System.currentTimeMillis() - failedAt < LYRIC_NEGATIVE_CACHE_MS) {
+            showLyricError(getString(R.string.music_lyric_no_data));
+            return;
+        }
+        lyricFailureCache.remove(key);
         final String title = track.title;
         final String artist = track.artist;
         final String source = track.source;
-        PlatformApi.lyricRich(track.source, track.id, title, artist,
+        final List<String> ranked = rankedLyricPlatforms(source);
+        // 所有平台都在冷却时仍要试一次，否则永远没人恢复
+        if (ranked.isEmpty()) ranked.addAll(browsePlatforms());
+        lyricTimeoutRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || token != lyricToken) return;
+                for (String platform : ranked) {
+                    sourceBalancer.recordFailure(platform, MusicSourceBalancer.LANE_LYRIC, "歌词加载超时");
+                }
+                lyricFailed(token, key, getString(R.string.music_lyric_timeout));
+            }
+        };
+        lyricTimeoutHandler.postDelayed(lyricTimeoutRunnable, LYRIC_TIMEOUT_MS);
+        PlatformApi.lyricRich(source, track.id, title, artist,
                 new PlatformApi.LyricRichCallback() {
                     @Override
                     public void onResult(PlatformApi.LyricResult result) {
-                        if (isFinishing() || !key.equals(lyricCacheKey)) return;
+                        if (isFinishing() || token != lyricToken) return;
+                        cancelLyricTimeout();
+                        sourceBalancer.recordSuccess(source, MusicSourceBalancer.LANE_LYRIC);
+                        lyricFailureCache.remove(key);
                         applyLyric(result);
                     }
 
                     @Override
                     public void onError(String message) {
-                        if (isFinishing() || !key.equals(lyricCacheKey)) return;
-                        // 本平台没歌词：拿歌名+歌手去别的平台找，找到就无缝换过来
-                        PlatformApi.lyricRichFallback(title, artist, browsePlatforms(), source,
+                        if (isFinishing() || token != lyricToken) return;
+                        sourceBalancer.recordFailure(source, MusicSourceBalancer.LANE_LYRIC, message);
+                        // 本平台没歌词：按健康度去别的平台找，找到就无缝换过来
+                        PlatformApi.lyricRichFallback(title, artist, ranked, "",
                                 new PlatformApi.LyricRichCallback() {
                                     @Override
                                     public void onResult(PlatformApi.LyricResult result) {
-                                        if (isFinishing() || !key.equals(lyricCacheKey)) return;
+                                        if (isFinishing() || token != lyricToken) return;
+                                        cancelLyricTimeout();
+                                        lyricFailureCache.remove(key);
                                         applyLyric(result);
                                     }
 
                                     @Override
                                     public void onError(String error) {
-                                        if (isFinishing() || !key.equals(lyricCacheKey)) return;
-                                        showLyricError(message);
+                                        if (isFinishing() || token != lyricToken) return;
+                                        lyricFailed(token, key, message);
+                                    }
+                                }, new PlatformApi.LyricAttemptListener() {
+                                    @Override
+                                    public void onAttempt(String platform, boolean success, String msg) {
+                                        if (success) sourceBalancer.recordSuccess(platform, MusicSourceBalancer.LANE_LYRIC);
+                                        else sourceBalancer.recordFailure(platform, MusicSourceBalancer.LANE_LYRIC, msg);
                                     }
                                 });
                     }
                 });
+    }
+
+    /** 跨平台找歌词时，按健康度和轮转次数排平台；熔断中的排最后 */
+    private List<String> rankedLyricPlatforms(String source) {
+        List<String> candidates = new ArrayList<>();
+        for (String platform : browsePlatforms()) {
+            if (!TextUtils.equals(platform, source)) candidates.add(platform);
+        }
+        List<String> ranked = sourceBalancer.rank(candidates, MusicSourceBalancer.LANE_LYRIC, null);
+        List<String> healthy = new ArrayList<>();
+        for (String platform : ranked) {
+            if (!sourceBalancer.isCoolingDown(platform, MusicSourceBalancer.LANE_LYRIC)) {
+                healthy.add(platform);
+            }
+        }
+        return healthy.isEmpty() ? ranked : healthy;
+    }
+
+    private void lyricFailed(int token, String key, String message) {
+        if (isFinishing() || token != lyricToken) return;
+        cancelLyricTimeout();
+        lyricFailureCache.put(key, System.currentTimeMillis());
+        showLyricError(message);
+    }
+
+    private void cancelLyricTimeout() {
+        if (lyricTimeoutRunnable == null) return;
+        lyricTimeoutHandler.removeCallbacks(lyricTimeoutRunnable);
+        lyricTimeoutRunnable = null;
     }
 
     private void applyLyric(PlatformApi.LyricResult result) {
@@ -4591,6 +4700,10 @@ public class AudioPlayerActivity extends BaseActivity {
             applyAutoPlaySetting();
         });
 
+        swAutoSkipError.setChecked(getSetting("auto_skip_error", true));
+        swAutoSkipError.setOnCheckedChangeListener((button, checked) ->
+                saveSetting("auto_skip_error", checked));
+
         swHeadset.setChecked(getSetting("headset", true));
         swHeadset.setOnCheckedChangeListener((button, checked) -> {
             headsetControl = checked;
@@ -5503,6 +5616,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void stopForSleepTimer() {
         clearSleepTimer(false);
+        cancelAutoSkip();
         if (player != null && player.isPlaying()) player.pause();
         updatePlayButton();
         pushNotification(true);
@@ -5524,7 +5638,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 TextView tick = new TextView(this);
                 tick.setText(String.valueOf(minute));
                 tick.setGravity(Gravity.CENTER);
-                tick.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+                tick.setTextColor(ContextCompat.getColor(this, R.color.music_sheet_text_tertiary));
                 tick.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                         getResources().getDimension(R.dimen.ts_14));
                 tick.setLayoutParams(new LinearLayout.LayoutParams(
@@ -5533,14 +5647,14 @@ public class AudioPlayerActivity extends BaseActivity {
             }
         }
         check.setImageResource(sleepTimerFinishCurrent
-                ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+                ? R.drawable.bg_music_sheet_check_on : R.drawable.bg_music_sheet_check_off);
         View finishRow = dialog.findViewById(R.id.rowTimerFinishCurrent);
         finishRow.setOnClickListener(v -> {
             sleepTimerFinishCurrent = !sleepTimerFinishCurrent;
             getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE).edit()
                     .putBoolean("timer_finish_current", sleepTimerFinishCurrent).apply();
             check.setImageResource(sleepTimerFinishCurrent
-                    ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+                    ? R.drawable.bg_music_sheet_check_on : R.drawable.bg_music_sheet_check_off);
         });
 
         SeekBar bar = dialog.findViewById(R.id.sbTimer);
@@ -5591,6 +5705,7 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 播放设置子页的开关按磁盘配置重刷（setChecked 只在值变化时回调，不会误触发保存） */
     private void refreshPlaySettings() {
         if (swAutoPlay != null) swAutoPlay.setChecked(getSetting("auto_play", true));
+        if (swAutoSkipError != null) swAutoSkipError.setChecked(getSetting("auto_skip_error", true));
         if (swHeadset != null) swHeadset.setChecked(getSetting("headset", true));
         refreshSettingsLabels();
     }
@@ -5607,6 +5722,8 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void playAt(int index, boolean autoPlay) {
         if (index < 0 || index >= queue.size()) return;
+        // 用户主动切歌 / 自动切歌生效：上一首排的倒计时作废
+        cancelAutoSkip();
         currentIndex = index;
         MusicTrack track = queue.get(index);
         addRecent(track);
@@ -5627,30 +5744,69 @@ public class AudioPlayerActivity extends BaseActivity {
         if (lxEngine == null || !lxEngine.isReady()) {
             pendingLxIndex = currentIndex;
             pendingLxAutoPlay = autoPlay;
-            tvEngineStatus.setText(R.string.audio_engine_loading);
+            if (sourcesLoadFinished) {
+                // 音源已经加载完还是没有：别让用户一直停在「正在加载」
+                handleResolveFailed(track, currentIndex, getString(R.string.music_no_source));
+            } else {
+                tvEngineStatus.setText(R.string.audio_engine_loading);
+                scheduleEngineLoadTimeout(currentIndex, track);
+            }
             return;
         }
+        cancelEngineLoadTimeout();
         pendingLxIndex = -1;
         final int index = currentIndex;
+        qualityIndex = currentQualityIndex();
+        // 原平台正在熔断：别再白等一次超时，直接按健康度找别的平台
+        if (sourceBalancer.isCoolingDown(track.source, MusicSourceBalancer.LANE_URL)) {
+            tvEngineStatus.setText(getString(R.string.audio_source_cooldown,
+                    sourceBalancer.cooldownSeconds(track.source, MusicSourceBalancer.LANE_URL)));
+            findFallbackSource(track, 0, new SourceFoundCallback() {
+                @Override
+                public void onFound(MusicTrack candidate) {
+                    if (isFinishing() || currentIndex != index) return;
+                    resolveWithFallback(candidate, autoPlay, index, 1, false);
+                }
+
+                @Override
+                public void onNone() {
+                    if (isFinishing() || currentIndex != index) return;
+                    // 所有平台都在冷却，也得给原平台一次机会，否则永远没人恢复
+                    tvEngineStatus.setText(R.string.audio_resolving);
+                    resolveWithFallback(track, autoPlay, index, 0, false);
+                }
+            });
+            return;
+        }
         tvEngineStatus.setText(R.string.audio_resolving);
-        resolveWithFallback(track, autoPlay, index, 0);
+        resolveWithFallback(track, autoPlay, index, 0, false);
     }
 
     /**
      * 解析播放地址；本平台解析不出来就按「歌名 + 歌手」去别的平台找同款再解析。
      * 只在真正拿到地址时才替换播放源，用户不会察觉中间换过平台。
      *
-     * @param attempt 已经尝试到第几个回退平台（0 表示原始曲目）
+     * @param attempt          已经尝试到第几个回退平台（0 表示原始曲目）
+     * @param retriedRateLimit 限流延迟重试已经做过一次，避免无限循环
      */
     private void resolveWithFallback(final MusicTrack track, final boolean autoPlay,
-                                     final int index, final int attempt) {
+                                     final int index, final int attempt,
+                                     final boolean retriedRateLimit) {
         if (lxEngine == null || !lxEngine.isReady()) return;
         // 每次解析都按当前网络取对应的音质偏好，WiFi 切换后立刻生效
         qualityIndex = currentQualityIndex();
-        lxEngine.resolveMusicUrl(track, QUALITIES[qualityIndex], new LxSourceEngine.UrlCallback() {
+        final String source = track.source;
+        final LxSourceEngine.SourceInfo info = lxEngine.findSource(source);
+        final boolean aggregate = info != null && info.aggregate;
+        final String quality = pickQuality(source);
+        sourceBalancer.markUsed(source, MusicSourceBalancer.LANE_URL);
+        lxEngine.resolveMusicUrl(track, quality, new LxSourceEngine.UrlCallback() {
             @Override
             public void onSuccess(String url) {
                 if (isFinishing() || currentIndex != index) return;
+                sourceBalancer.recordSuccess(source, MusicSourceBalancer.LANE_URL);
+                resolveFailStreak = 0;
+                lastFailedIndex = -1;
                 track.url = url;
                 tvEngineStatus.setText(R.string.audio_engine_ready);
                 if (attempt > 0) {
@@ -5667,29 +5823,146 @@ public class AudioPlayerActivity extends BaseActivity {
             @Override
             public void onError(String message) {
                 if (isFinishing() || currentIndex != index) return;
-                if (attempt >= FALLBACK_MAX_PLATFORMS) {
-                    tvEngineStatus.setText(R.string.audio_resolve_failed);
-                    toast(TextUtils.isEmpty(message)
-                            ? getString(R.string.audio_resolve_failed) : message);
+                sourceBalancer.recordFailure(source, MusicSourceBalancer.LANE_URL, message);
+                // 限流不切源，跟 LX 一样随机等几秒再试一次
+                if (!retriedRateLimit && MusicSourceBalancer.isRateLimited(message)) {
+                    delayRateLimitRetry(track, autoPlay, index, attempt);
+                    return;
+                }
+                int max = aggregate ? AGGREGATE_FALLBACK_MAX : FALLBACK_MAX_PLATFORMS;
+                if (attempt >= max) {
+                    handleResolveFailed(track, index, message);
                     return;
                 }
                 findFallbackSource(track, attempt, new SourceFoundCallback() {
                     @Override
                     public void onFound(MusicTrack candidate) {
                         if (isFinishing() || currentIndex != index) return;
-                        resolveWithFallback(candidate, autoPlay, index, attempt + 1);
+                        resolveWithFallback(candidate, autoPlay, index, attempt + 1, false);
                     }
 
                     @Override
                     public void onNone() {
                         if (isFinishing() || currentIndex != index) return;
-                        tvEngineStatus.setText(R.string.audio_resolve_failed);
-                        toast(TextUtils.isEmpty(message)
-                                ? getString(R.string.audio_resolve_failed) : message);
+                        handleResolveFailed(track, index, message);
                     }
                 });
             }
-        });
+        }, aggregate ? AGGREGATE_RESOLVE_TIMEOUT_MS : 0L);
+    }
+
+    /** 平台声明了音质列表时，从用户偏好往下挑一个它真能给的，避免一上来就失败 */
+    private String pickQuality(String source) {
+        String wanted = QUALITIES[qualityIndex];
+        LxSourceEngine.SourceInfo info = lxEngine == null ? null : lxEngine.findSource(source);
+        if (info == null || info.qualitys == null || info.qualitys.isEmpty()
+                || info.qualitys.contains(wanted)) return wanted;
+        for (int i = qualityIndex - 1; i >= 0; i--) {
+            if (info.qualitys.contains(QUALITIES[i])) return QUALITIES[i];
+        }
+        return QUALITIES[0];
+    }
+
+    private void delayRateLimitRetry(final MusicTrack track, final boolean autoPlay,
+                                     final int index, final int attempt) {
+        long delay = RATE_LIMIT_RETRY_MIN_MS
+                + (long) (Math.random() * (RATE_LIMIT_RETRY_MAX_MS - RATE_LIMIT_RETRY_MIN_MS));
+        int seconds = Math.max(1, (int) ((delay + 500) / 1000));
+        tvEngineStatus.setText(getString(R.string.audio_rate_limit_retry, seconds));
+        autoSkipHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || currentIndex != index) return;
+                resolveWithFallback(track, autoPlay, index, attempt, true);
+            }
+        }, delay);
+    }
+
+    /**
+     * 所有平台都拿不到播放地址：明确告诉用户是哪首歌、什么原因，然后自动下一首。
+     * 连续失败到覆盖整队列就停下，避免列表里全是坏歌时无限空转。
+     */
+    private void handleResolveFailed(MusicTrack track, int index, String message) {
+        if (isFinishing() || currentIndex != index) return;
+        // 直接在播放器界面上提示，不能只弹一个一闪而过的 toast
+        final String noSource = getString(R.string.music_no_source);
+        showNoSourceOnPlayer(noSource);
+        toast(noSource);
+        if (!getSetting("auto_skip_error", true) || queue.size() <= 1) return;
+        if (index != lastFailedIndex) {
+            resolveFailStreak++;
+            lastFailedIndex = index;
+        }
+        if (resolveFailStreak >= queue.size()) {
+            tvEngineStatus.setText(noSource + "\n" + getString(R.string.audio_resolve_all_failed));
+            toast(getString(R.string.audio_resolve_all_failed));
+            resolveFailStreak = 0;
+            return;
+        }
+        scheduleAutoSkip(index);
+    }
+
+    /** 主播放页的状态行和小歌词行都换成提示，切歌时由 bindTrack 恢复 */
+    private void showNoSourceOnPlayer(String noSource) {
+        tvEngineStatus.setText(noSource);
+        tvEngineStatus.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+        if (tvLyric != null) {
+            tvLyric.setText(noSource);
+            tvLyric.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+        }
+        if (tvFullLyric != null) tvFullLyric.setText(noSource);
+        setCurrentLyricLine(noSource);
+    }
+
+    private void scheduleAutoSkip(final int index) {
+        cancelAutoSkip();
+        final int[] left = {(int) (AUTO_SKIP_DELAY_MS / 1000)};
+        final Runnable tick = new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || currentIndex != index) {
+                    autoSkipRunnable = null;
+                    return;
+                }
+                if (left[0] <= 0) {
+                    autoSkipRunnable = null;
+                    playNext(true);
+                    return;
+                }
+                tvEngineStatus.setText(getString(R.string.music_no_source) + "\n"
+                        + getString(R.string.audio_auto_skip_countdown, left[0]));
+                left[0]--;
+                autoSkipHandler.postDelayed(this, 1000L);
+            }
+        };
+        autoSkipRunnable = tick;
+        tick.run();
+    }
+
+    private void cancelAutoSkip() {
+        autoSkipHandler.removeCallbacksAndMessages(null);
+        autoSkipRunnable = null;
+    }
+
+    /** 音源加载迟迟没结果，也不能无限等：超时后按「没有源」提示并切歌 */
+    private void scheduleEngineLoadTimeout(final int index, final MusicTrack track) {
+        cancelEngineLoadTimeout();
+        engineLoadTimeoutRunnable = new Runnable() {
+            @Override
+            public void run() {
+                engineLoadTimeoutRunnable = null;
+                if (isFinishing() || currentIndex != index || lxEngine != null && lxEngine.isReady()) return;
+                sourcesLoadFinished = true;
+                handleResolveFailed(track, index, getString(R.string.music_no_source));
+            }
+        };
+        autoSkipHandler.postDelayed(engineLoadTimeoutRunnable, ENGINE_LOAD_TIMEOUT_MS);
+    }
+
+    private void cancelEngineLoadTimeout() {
+        if (engineLoadTimeoutRunnable == null) return;
+        autoSkipHandler.removeCallbacks(engineLoadTimeoutRunnable);
+        engineLoadTimeoutRunnable = null;
     }
 
     private interface SourceFoundCallback {
@@ -5720,11 +5993,22 @@ public class AudioPlayerActivity extends BaseActivity {
      */
     private void findFallbackSource(final MusicTrack origin, final int attempt,
                                     final SourceFoundCallback callback) {
-        final List<String> platforms = new ArrayList<>();
+        final List<String> candidates = new ArrayList<>();
         for (String platform : browsePlatforms()) {
             if (TextUtils.equals(platform, origin.source)) continue;
-            if (!platforms.contains(platform)) platforms.add(platform);
+            // 没装对应 LX 源的平台，找到同款也解析不出地址，别浪费一次网络搜索
+            if (lxEngine == null || lxEngine.findSource(platform) == null) continue;
+            if (!candidates.contains(platform)) candidates.add(platform);
         }
+        // 按健康度 + 使用次数轮转，熔断中的平台排到后面（全熔断时才用）
+        List<String> ranked = sourceBalancer.rank(candidates, MusicSourceBalancer.LANE_URL, null);
+        List<String> healthy = new ArrayList<>();
+        for (String platform : ranked) {
+            if (!sourceBalancer.isCoolingDown(platform, MusicSourceBalancer.LANE_URL)) {
+                healthy.add(platform);
+            }
+        }
+        final List<String> platforms = healthy.isEmpty() ? ranked : healthy;
         if (attempt >= platforms.size()) {
             callback.onNone();
             return;
@@ -5745,6 +6029,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
             @Override
             public void onError(String message) {
+                sourceBalancer.recordFailure(platform, MusicSourceBalancer.LANE_URL, message);
                 findFallbackSource(origin, attempt + 1, callback);
             }
         });
@@ -5818,6 +6103,9 @@ public class AudioPlayerActivity extends BaseActivity {
         beginPlayRecord(track);
         tvSongTitle.setText(track.title);
         tvSongArtist.setText(track.artist);
+        // 上一首可能留下「暂无该歌曲源」的警示色，切歌先恢复常态
+        tvEngineStatus.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        tvLyric.setTextColor(ContextCompat.getColor(this, R.color.ui_text_primary));
         seekBar.setProgress(0);
         tvPosition.setText(R.string._00_00);
         tvDuration.setText(R.string._00_00);
@@ -6345,7 +6633,8 @@ public class AudioPlayerActivity extends BaseActivity {
             ((TextView) row.findViewById(R.id.tvQualityName)).setText(QUALITY_NAMES[i]);
             ((TextView) row.findViewById(R.id.tvQualityDesc)).setText(QUALITY_SIZES[i]);
             ((ImageView) row.findViewById(R.id.ivQualityCheck)).setImageResource(
-                    i == selected ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+                    i == selected ? R.drawable.bg_music_sheet_check_on
+                            : R.drawable.bg_music_sheet_check_off);
             row.setOnClickListener(v -> {
                 tempQualityIndex = index;
                 updateQualityLabel();
@@ -6465,6 +6754,8 @@ public class AudioPlayerActivity extends BaseActivity {
 
         tvEngineStatus.setText(R.string.audio_engine_loading);
         if (tvEngineDetail != null) tvEngineDetail.setText(R.string.audio_engine_loading);
+        sourcesLoadFinished = false;
+        cancelEngineLoadTimeout();
         if (lxEngine != null) lxEngine.destroy();
         lxEngine = new LxSourceEngine(this);
         renderSourceRows(null);
@@ -6476,8 +6767,11 @@ public class AudioPlayerActivity extends BaseActivity {
             @Override
             public void onReady(List<LxSourceEngine.SourceInfo> sources) {
                 if (isFinishing()) return;
-                tvEngineStatus.setText(R.string.audio_engine_ready);
+                sourcesLoadFinished = true;
+                cancelEngineLoadTimeout();
                 int count = sources == null ? 0 : sources.size();
+                tvEngineStatus.setText(count == 0
+                        ? R.string.music_no_source : R.string.audio_engine_ready);
                 tvEngineDetail.setText(count == 0
                         ? getString(R.string.music_source_none)
                         : getString(R.string.music_source_loaded, count));
@@ -6497,18 +6791,30 @@ public class AudioPlayerActivity extends BaseActivity {
                     int index = pendingLxIndex;
                     boolean auto = pendingLxAutoPlay;
                     pendingLxIndex = -1;
-                    if (index == currentIndex) playAt(index, auto);
+                    if (index != currentIndex) return;
+                    if (count == 0) {
+                        // 加载完成但没有音源：提示并倒计时切歌，不再回到 resolveLxTrack 死等
+                        handleResolveFailed(currentTrack(), index, getString(R.string.music_no_source));
+                    } else {
+                        playAt(index, auto);
+                    }
                 }
             }
 
             @Override
             public void onError(String message) {
                 if (isFinishing()) return;
+                sourcesLoadFinished = true;
+                cancelEngineLoadTimeout();
+                final int pending = pendingLxIndex;
                 pendingLxIndex = -1;
                 tvEngineStatus.setText(R.string.audio_engine_failed);
                 tvEngineDetail.setText(TextUtils.isEmpty(message)
                         ? getString(R.string.audio_engine_failed) : message);
                 renderSourceRows(null);
+                if (pending >= 0 && pending == currentIndex) {
+                    handleResolveFailed(currentTrack(), pending, getString(R.string.music_no_source));
+                }
             }
         });
     }
@@ -6969,6 +7275,8 @@ public class AudioPlayerActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         progressHandler.removeCallbacksAndMessages(null);
+        cancelAutoSkip();
+        cancelLyricTimeout();
         cancelVolumeAnimator();
         // 退出模块前把正在听的这首结算掉，否则这一次播放会丢
         flushPlayRecord();

@@ -19,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="2"
-        android:background="@color/music_track_sheet_bg"
+        android:background="@drawable/bg_music_sheet"
         android:clickable="true"
         android:elevation="@dimen/vs_8"
         android:focusable="true"
@@ -56,7 +56,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/ui_text_primary"
+                    android:textColor="@color/music_sheet_text_primary"
                     android:textSize="@dimen/ts_20" />
 
                 <TextView
@@ -66,7 +66,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/ui_text_tertiary"
+                    android:textColor="@color/music_sheet_text_tertiary"
                     android:textSize="@dimen/ts_14" />
             </LinearLayout>
 
@@ -91,7 +91,8 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_music_mode_sequence" />
+                    android:src="@drawable/ic_music_mode_sequence"
+                    android:tint="@color/music_sheet_text_primary" />
 
                 <TextView
                     android:id="@+id/tvPlayerTrackMode"
@@ -99,7 +100,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:layout_marginLeft="4dp"
-                    android:textColor="@color/ui_text_secondary"
+                    android:textColor="@color/music_sheet_text_secondary"
                     android:textSize="@dimen/ts_14" />
             </LinearLayout>
         </LinearLayout>
@@ -126,14 +127,15 @@
                     android:background="@drawable/bg_music_icon_circle_white"
                     android:importantForAccessibility="no"
                     android:padding="11dp"
-                    android:src="@drawable/ic_music_add_to_sheet" />
+                    android:src="@drawable/ic_music_add_to_sheet"
+                    android:tint="@color/music_sheet_text_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/music_add_to_short"
-                    android:textColor="@color/ui_text_secondary"
+                    android:textColor="@color/music_sheet_text_secondary"
                     android:textSize="@dimen/ts_14" />
             </LinearLayout>
 
@@ -153,14 +155,15 @@
                     android:background="@drawable/bg_music_icon_circle_white"
                     android:importantForAccessibility="no"
                     android:padding="11dp"
-                    android:src="@drawable/ic_music_download_sheet" />
+                    android:src="@drawable/ic_music_download_sheet"
+                    android:tint="@color/music_sheet_text_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/music_download"
-                    android:textColor="@color/ui_text_secondary"
+                    android:textColor="@color/music_sheet_text_secondary"
                     android:textSize="@dimen/ts_14" />
             </LinearLayout>
 
@@ -180,14 +183,15 @@
                     android:background="@drawable/bg_music_icon_circle_white"
                     android:importantForAccessibility="no"
                     android:padding="11dp"
-                    android:src="@drawable/ic_music_effect_sheet" />
+                    android:src="@drawable/ic_music_effect_sheet"
+                    android:tint="@color/music_sheet_text_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/music_sound_effect"
-                    android:textColor="@color/ui_text_secondary"
+                    android:textColor="@color/music_sheet_text_secondary"
                     android:textSize="@dimen/ts_14" />
             </LinearLayout>
         </LinearLayout>
@@ -208,7 +212,7 @@
                     android:id="@+id/rowPlayerTrackArtist"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
-                    android:background="@drawable/bg_settings_row"
+                    android:background="@drawable/bg_music_sheet_row"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -223,7 +227,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_music_artist"
-                        android:tint="@color/ui_text_tertiary" />
+                        android:tint="@color/music_sheet_text_tertiary" />
 
                     <TextView
                         android:id="@+id/tvPlayerTrackArtistRow"
@@ -234,7 +238,7 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="@color/ui_text_primary"
+                        android:textColor="@color/music_sheet_text_primary"
                         android:textSize="@dimen/ts_18" />
                 </LinearLayout>
 
@@ -243,7 +247,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
                     android:layout_marginTop="3dp"
-                    android:background="@drawable/bg_settings_row"
+                    android:background="@drawable/bg_music_sheet_row"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -258,7 +262,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_music_detail"
-                        android:tint="@color/ui_text_tertiary" />
+                        android:tint="@color/music_sheet_text_tertiary" />
 
                     <TextView
                         android:id="@+id/tvPlayerTrackAlbumRow"
@@ -269,7 +273,7 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="@color/ui_text_primary"
+                        android:textColor="@color/music_sheet_text_primary"
                         android:textSize="@dimen/ts_18" />
                 </LinearLayout>
 
@@ -278,7 +282,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
                     android:layout_marginTop="3dp"
-                    android:background="@drawable/bg_settings_row"
+                    android:background="@drawable/bg_music_sheet_row"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -293,7 +297,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_music_timer"
-                        android:tint="@color/ui_text_tertiary" />
+                        android:tint="@color/music_sheet_text_tertiary" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -302,14 +306,14 @@
                         android:layout_marginLeft="12dp"
                         android:layout_weight="1"
                         android:text="@string/music_settings_timer"
-                        android:textColor="@color/ui_text_primary"
+                        android:textColor="@color/music_sheet_text_primary"
                         android:textSize="@dimen/ts_18" />
 
                     <TextView
                         android:id="@+id/tvPlayerTrackTimerValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/ui_text_tertiary"
+                        android:textColor="@color/music_sheet_text_tertiary"
                         android:textSize="@dimen/ts_16" />
                 </LinearLayout>
 
@@ -318,7 +322,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"
                     android:layout_marginTop="3dp"
-                    android:background="@drawable/bg_settings_row"
+                    android:background="@drawable/bg_music_sheet_row"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -333,7 +337,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_music_settings"
-                        android:tint="@color/ui_text_tertiary" />
+                        android:tint="@color/music_sheet_text_tertiary" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -342,14 +346,14 @@
                         android:layout_marginLeft="12dp"
                         android:layout_weight="1"
                         android:text="@string/music_quality_title"
-                        android:textColor="@color/ui_text_primary"
+                        android:textColor="@color/music_sheet_text_primary"
                         android:textSize="@dimen/ts_18" />
 
                     <TextView
                         android:id="@+id/tvPlayerTrackQuality"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/ui_text_tertiary"
+                        android:textColor="@color/music_sheet_text_tertiary"
                         android:textSize="@dimen/ts_16" />
                 </LinearLayout>
             </LinearLayout>

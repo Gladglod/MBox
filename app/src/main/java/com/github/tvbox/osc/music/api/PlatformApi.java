@@ -872,9 +872,21 @@ public final class PlatformApi {
      * 跨平台找歌词（含逐字）：按歌名 + 歌手逐平台搜索，匹配到同款再取歌词。
      * 找到哪家就用哪家的，找不到再报错。
      */
+    /** 每个平台的尝试结果，供上层做音源健康度统计 */
+    public interface LyricAttemptListener {
+        void onAttempt(String platform, boolean success, String message);
+    }
+
     public static void lyricRichFallback(final String title, final String artist,
                                          final List<String> platforms, final String skipPlatform,
                                          final LyricRichCallback callback) {
+        lyricRichFallback(title, artist, platforms, skipPlatform, callback, null);
+    }
+
+    public static void lyricRichFallback(final String title, final String artist,
+                                         final List<String> platforms, final String skipPlatform,
+                                         final LyricRichCallback callback,
+                                         final LyricAttemptListener listener) {
         if (callback == null) return;
         final List<String> order = new ArrayList<>();
         if (platforms != null) {
@@ -887,12 +899,13 @@ public final class PlatformApi {
             MAIN.post(() -> callback.onError("没有找到歌词"));
             return;
         }
-        tryRichNext(title, artist, order, 0, callback);
+        tryRichNext(title, artist, order, 0, callback, listener);
     }
 
     private static void tryRichNext(final String title, final String artist,
                                     final List<String> order, final int index,
-                                    final LyricRichCallback callback) {
+                                    final LyricRichCallback callback,
+                                    final LyricAttemptListener listener) {
         if (index >= order.size()) {
             MAIN.post(() -> callback.onError("没有找到歌词"));
             return;
@@ -904,25 +917,29 @@ public final class PlatformApi {
             public void onResult(List<MusicTrack> songs) {
                 MusicTrack hit = pickSameSong(songs, title, artist);
                 if (hit == null) {
-                    tryRichNext(title, artist, order, index + 1, callback);
+                    if (listener != null) listener.onAttempt(platform, false, "没有找到同款歌曲");
+                    tryRichNext(title, artist, order, index + 1, callback, listener);
                     return;
                 }
                 lyricRich(platform, hit.id, title, artist, new LyricRichCallback() {
                     @Override
                     public void onResult(LyricResult result) {
+                        if (listener != null) listener.onAttempt(platform, true, null);
                         callback.onResult(result);
                     }
 
                     @Override
                     public void onError(String message) {
-                        tryRichNext(title, artist, order, index + 1, callback);
+                        if (listener != null) listener.onAttempt(platform, false, message);
+                        tryRichNext(title, artist, order, index + 1, callback, listener);
                     }
                 });
             }
 
             @Override
             public void onError(String message) {
-                tryRichNext(title, artist, order, index + 1, callback);
+                if (listener != null) listener.onAttempt(platform, false, message);
+                tryRichNext(title, artist, order, index + 1, callback, listener);
             }
         });
     }

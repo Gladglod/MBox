@@ -80,4 +80,22 @@
     <color name="music_scrim_bottom">#F20E0E12</color>
     <color name="music_favorite_red">#FFFF5C7A</color>
     <color name="music_search_icon">#FF9CA3AF</color>
+
+    <!-- 音乐向上抽屉：夜间改为深底浅字，与整体 UI 一致 -->
+    <color name="music_track_sheet_bg">#FF14141A</color>
+    <color name="music_sheet_text_primary">#FFFFFFFF</color>
+    <color name="music_sheet_text_secondary">#BBFFFFFF</color>
+    <color name="music_sheet_text_tertiary">#8CFFFFFF</color>
+    <color name="music_sheet_text_hint">#66FFFFFF</color>
+    <color name="music_sheet_card">#FF1E1F26</color>
+    <color name="music_sheet_chip_bg">#FF2A2B33</color>
+    <color name="music_sheet_surface_alt">#FF23242C</color>
+    <color name="music_sheet_surface_pressed">#FF34353F</color>
+    <color name="music_sheet_divider">#1FFFFFFF</color>
+    <color name="music_sheet_check">#FF4DC997</color>
+    <color name="music_sheet_danger">#FFFF6B6B</color>
+    <color name="music_sheet_glass_fill">#33FFFFFF</color>
+    <color name="music_sheet_glass_fill_top">#4DFFFFFF</color>
+    <color name="music_sheet_glass_stroke">#33FFFFFF</color>
+    <color name="music_sheet_mode_stroke">#99FFFFFF</color>
 </resources>

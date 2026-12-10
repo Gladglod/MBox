@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/audio_panel_playlist"
-                android:textColor="@color/ui_text_primary"
+                android:textColor="@color/music_sheet_text_primary"
                 android:textSize="@dimen/ts_24" />
 
             <ImageView
@@ -59,7 +59,7 @@
                 android:focusable="true"
                 android:padding="@dimen/vs_14"
                 android:src="@drawable/ic_music_add_song"
-                android:tint="@color/ui_text_primary" />
+                android:tint="@color/music_sheet_text_primary" />
 
             <ImageView
                 android:id="@+id/btnPanelMode"
@@ -73,7 +73,7 @@
                 android:focusable="true"
                 android:padding="@dimen/vs_14"
                 android:src="@drawable/ic_music_repeat"
-                android:tint="@color/ui_text_primary" />
+                android:tint="@color/music_sheet_text_primary" />
 
             <ImageView
                 android:id="@+id/btnPanelClose"
@@ -87,7 +87,7 @@
                 android:focusable="true"
                 android:padding="@dimen/vs_14"
                 android:src="@drawable/ic_player_close"
-                android:tint="@color/ui_text_primary" />
+                android:tint="@color/music_sheet_text_primary" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView

@@ -89,6 +89,30 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/music_settings_auto_skip"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="@dimen/ts_18" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/swAutoSkipError"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/rowPlayWithOthers"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"

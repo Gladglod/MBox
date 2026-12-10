@@ -56,7 +56,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/ui_text_primary"
+                    android:textColor="@color/music_sheet_text_primary"
                     android:textSize="@dimen/ts_22" />
 
                 <TextView
@@ -66,7 +66,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/ui_text_tertiary"
+                    android:textColor="@color/music_sheet_text_tertiary"
                     android:textSize="@dimen/ts_16" />
             </LinearLayout>
 
@@ -74,7 +74,7 @@
                 android:id="@+id/btnTrackActionFav"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:background="@drawable/bg_music_glass_circle"
+                android:background="@drawable/bg_music_sheet_glass_circle"
                 android:clickable="true"
                 android:contentDescription="@string/music_favorite"
                 android:focusable="true"
@@ -103,12 +103,12 @@
                     android:drawableStart="@drawable/ic_music_download"
                     android:drawableLeft="@drawable/ic_music_download"
                     android:drawablePadding="16dp"
-                    android:drawableTint="@color/ui_text_primary"
+                    android:drawableTint="@color/music_sheet_text_primary"
                     android:drawableTintMode="src_in"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:text="@string/music_download"
-                    android:textColor="@color/ui_text_primary"
+                    android:textColor="@color/music_sheet_text_primary"
                     android:textSize="@dimen/ts_20" />
 
                 <TextView
@@ -120,12 +120,12 @@
                     android:drawableStart="@drawable/ic_music_queue"
                     android:drawableLeft="@drawable/ic_music_queue"
                     android:drawablePadding="16dp"
-                    android:drawableTint="@color/ui_text_primary"
+                    android:drawableTint="@color/music_sheet_text_primary"
                     android:drawableTintMode="src_in"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:text="@string/music_play_next"
-                    android:textColor="@color/ui_text_primary"
+                    android:textColor="@color/music_sheet_text_primary"
                     android:textSize="@dimen/ts_20" />
 
                 <TextView
@@ -137,12 +137,12 @@
                     android:drawableStart="@drawable/ic_music_delete"
                     android:drawableLeft="@drawable/ic_music_delete"
                     android:drawablePadding="16dp"
-                    android:drawableTint="@color/ui_text_primary"
+                    android:drawableTint="@color/music_sheet_text_primary"
                     android:drawableTintMode="src_in"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:text="@string/music_track_remove"
-                    android:textColor="@color/ui_text_primary"
+                    android:textColor="@color/music_sheet_text_primary"
                     android:textSize="@dimen/ts_20" />
 
                 <TextView
@@ -154,12 +154,12 @@
                     android:drawableStart="@drawable/ic_music_add_list"
                     android:drawableLeft="@drawable/ic_music_add_list"
                     android:drawablePadding="16dp"
-                    android:drawableTint="@color/ui_text_primary"
+                    android:drawableTint="@color/music_sheet_text_primary"
                     android:drawableTintMode="src_in"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:text="@string/music_add_to_playlist"
-                    android:textColor="@color/ui_text_primary"
+                    android:textColor="@color/music_sheet_text_primary"
                     android:textSize="@dimen/ts_20" />
 
                 <TextView
@@ -171,12 +171,12 @@
                     android:drawableStart="@drawable/ic_music_artist"
                     android:drawableLeft="@drawable/ic_music_artist"
                     android:drawablePadding="16dp"
-                    android:drawableTint="@color/ui_text_primary"
+                    android:drawableTint="@color/music_sheet_text_primary"
                     android:drawableTintMode="src_in"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:text="@string/music_artist_prefix"
-                    android:textColor="@color/ui_text_primary"
+                    android:textColor="@color/music_sheet_text_primary"
                     android:textSize="@dimen/ts_20" />
             </LinearLayout>
         </ScrollView>

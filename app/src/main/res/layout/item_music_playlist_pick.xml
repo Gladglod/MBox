@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_20" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/ui_text_tertiary"
+            android:textColor="@color/music_sheet_text_tertiary"
             android:textSize="@dimen/ts_14" />
     </LinearLayout>
 </LinearLayout>

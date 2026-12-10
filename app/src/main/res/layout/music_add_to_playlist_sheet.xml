@@ -34,7 +34,7 @@
             android:paddingEnd="20dp"
             android:paddingRight="20dp"
             android:text="@string/music_add_to_playlist"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_24" />
 
         <ScrollView
@@ -59,12 +59,12 @@
             android:id="@+id/btnAddPlaylistCancel"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:background="@drawable/bg_chip"
+            android:background="@drawable/bg_music_sheet_chip"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="@string/music_cancel"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_18" />
     </LinearLayout>
 </LinearLayout>

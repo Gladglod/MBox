@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抽屉内分组卡片：固定白色圆角 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/music_sheet_card" />
+    <corners android:radius="@dimen/radius_20" />
+</shape>

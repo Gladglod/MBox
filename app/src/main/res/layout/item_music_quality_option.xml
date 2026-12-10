@@ -3,7 +3,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_settings_row"
+    android:background="@drawable/bg_music_sheet_row"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
@@ -26,7 +26,7 @@
             android:id="@+id/tvQualityName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_18" />
 
         <TextView
@@ -34,7 +34,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/ui_text_tertiary"
+            android:textColor="@color/music_sheet_text_tertiary"
             android:textSize="@dimen/ts_14" />
     </LinearLayout>
 
@@ -45,5 +45,5 @@
         android:layout_marginStart="8dp"
         android:layout_marginLeft="8dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/bg_check_circle_off" />
+        android:src="@drawable/bg_music_sheet_check_off" />
 </LinearLayout>

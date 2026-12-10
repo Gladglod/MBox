@@ -187,4 +187,24 @@
     <color name="ic_launcher_background">#FFE4F9E4</color>
     <!-- 播放页歌曲详情抽屉底色 -->
     <color name="music_track_sheet_bg">#EDECF2</color>
+
+    <!--
+      音乐模块向上抽屉专用配色：日间浅底深字，夜间深底浅字。
+      values-night 里有对应的一组覆盖，保证抽屉与整体主题一致。
+    -->
+    <color name="music_sheet_text_primary">#FF17181D</color>
+    <color name="music_sheet_text_secondary">#99000000</color>
+    <color name="music_sheet_text_tertiary">#4D000000</color>
+    <color name="music_sheet_text_hint">#66000000</color>
+    <color name="music_sheet_card">#FFFFFFFF</color>
+    <color name="music_sheet_chip_bg">#FFE4E6EC</color>
+    <color name="music_sheet_surface_alt">#FFF0F1F5</color>
+    <color name="music_sheet_surface_pressed">#FFD8DAE2</color>
+    <color name="music_sheet_divider">#14000000</color>
+    <color name="music_sheet_check">#FF2A6BE0</color>
+    <color name="music_sheet_danger">#FFD9343C</color>
+    <color name="music_sheet_glass_fill">#A6FFFFFF</color>
+    <color name="music_sheet_glass_fill_top">#CCFFFFFF</color>
+    <color name="music_sheet_glass_stroke">#1F000000</color>
+    <color name="music_sheet_mode_stroke">#FF515151</color>
 </resources>

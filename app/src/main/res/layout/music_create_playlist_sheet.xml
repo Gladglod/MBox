@@ -35,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/music_new_playlist"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_24" />
 
         <EditText
@@ -43,14 +43,14 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/vs_100"
             android:layout_marginTop="16dp"
-            android:background="@drawable/bg_music_search"
+            android:background="@drawable/bg_music_sheet_search"
             android:hint="@string/music_new_playlist_hint"
             android:importantForAutofill="no"
             android:paddingStart="12dp"
             android:paddingLeft="12dp"
             android:singleLine="true"
-            android:textColor="@color/ui_text_primary"
-            android:textColorHint="@color/ui_text_hint"
+            android:textColor="@color/music_sheet_text_primary"
+            android:textColorHint="@color/music_sheet_text_hint"
             android:textSize="@dimen/ts_18" />
 
         <TextView
@@ -58,7 +58,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="16dp"
-            android:background="@drawable/bg_chip"
+            android:background="@drawable/bg_music_sheet_chip"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"

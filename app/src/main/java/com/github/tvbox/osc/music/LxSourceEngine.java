@@ -74,15 +74,18 @@ public class LxSourceEngine {
         public final String scriptName;
         public final List<String> actions;
         public final List<String> qualitys;
+        /** 聚合源：脚本内部已经做了多平台尝试，外层要少叠几层回退 */
+        public final boolean aggregate;
 
         SourceInfo(String id, String name, String scriptId, String scriptName,
-                   List<String> actions, List<String> qualitys) {
+                   List<String> actions, List<String> qualitys, boolean aggregate) {
             this.id = id;
             this.name = name;
             this.scriptId = scriptId;
             this.scriptName = scriptName;
             this.actions = actions;
             this.qualitys = qualitys;
+            this.aggregate = aggregate;
         }
 
         public boolean supports(String action) {
@@ -214,6 +217,14 @@ public class LxSourceEngine {
      * 让音源脚本解析某首歌的播放地址。回调在主线程执行。
      */
     public void resolveMusicUrl(final MusicTrack track, final String quality, final UrlCallback callback) {
+        resolveMusicUrl(track, quality, callback, RESOLVE_TIMEOUT_MS);
+    }
+
+    /**
+     * 同上，但允许指定超时。聚合源内部要串好几个平台，用默认 25 秒太容易误判成失败。
+     */
+    public void resolveMusicUrl(final MusicTrack track, final String quality,
+                                final UrlCallback callback, final long timeoutMs) {
         if (track == null || callback == null) return;
         if (destroyed || ctx == null) {
             callback.onError("音源尚未就绪");
@@ -235,7 +246,7 @@ public class LxSourceEngine {
             }
         };
         pendingTimeouts.put(requestKey, timeout);
-        mainHandler.postDelayed(timeout, RESOLVE_TIMEOUT_MS);
+        mainHandler.postDelayed(timeout, timeoutMs > 0 ? timeoutMs : RESOLVE_TIMEOUT_MS);
 
         jsExecutor.execute(new Runnable() {
             @Override
@@ -399,9 +410,12 @@ public class LxSourceEngine {
             JSONObject item = sourceJson.optJSONObject(id);
             if (item == null) continue;
             if (!"music".equals(item.optString("type"))) continue;
-            sources.put(id, new SourceInfo(id, item.optString("name", id), scriptId, scriptName,
+            String sourceName = item.optString("name", id);
+            boolean aggregate = item.optBoolean("aggregate",
+                    MusicSourceBalancer.isAggregate(id, sourceName, scriptName));
+            sources.put(id, new SourceInfo(id, sourceName, scriptId, scriptName,
                     toStringList(item.optJSONArray("actions")),
-                    toStringList(item.optJSONArray("qualitys"))));
+                    toStringList(item.optJSONArray("qualitys")), aggregate));
         }
         mainHandler.removeCallbacks(readyFallback);
         notifyReady();

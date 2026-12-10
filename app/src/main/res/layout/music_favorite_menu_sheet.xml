@@ -35,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/music_fav_title"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_24" />
 
         <TextView
@@ -48,12 +48,12 @@
             android:drawableStart="@drawable/ic_music_import"
             android:drawableLeft="@drawable/ic_music_import"
             android:drawablePadding="16dp"
-            android:drawableTint="@color/ui_text_primary"
+            android:drawableTint="@color/music_sheet_text_primary"
             android:drawableTintMode="src_in"
             android:focusable="true"
             android:gravity="center_vertical"
             android:text="@string/music_menu_add_from_recent"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_20" />
 
         <TextView
@@ -65,11 +65,11 @@
             android:drawableStart="@drawable/ic_music_sort"
             android:drawableLeft="@drawable/ic_music_sort"
             android:drawablePadding="16dp"
-            android:drawableTint="@color/ui_text_primary"
+            android:drawableTint="@color/music_sheet_text_primary"
             android:drawableTintMode="src_in"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_20" />
 
         <TextView
@@ -77,12 +77,12 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_chip"
+            android:background="@drawable/bg_music_sheet_chip"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="@string/music_cancel"
-            android:textColor="@color/ui_text_secondary"
+            android:textColor="@color/music_sheet_text_secondary"
             android:textSize="@dimen/ts_18" />
     </LinearLayout>
 </LinearLayout>

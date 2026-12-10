@@ -26,7 +26,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/music_lyric_config_title"
-        android:textColor="@color/ui_text_primary"
+        android:textColor="@color/music_sheet_text_primary"
         android:textSize="@dimen/ts_24" />
 
     <LinearLayout
@@ -41,7 +41,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/music_lyric_font"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_18" />
 
         <Spinner
@@ -64,19 +64,19 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/music_lyric_size"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_18" />
 
         <TextView
             android:id="@+id/btnLyricSizeMinus"
             android:layout_width="@dimen/vs_90"
             android:layout_height="@dimen/vs_90"
-            android:background="@drawable/bg_music_circle_soft"
+            android:background="@drawable/bg_music_sheet_circle_soft"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="－"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_20" />
 
         <SeekBar
@@ -98,12 +98,12 @@
             android:id="@+id/btnLyricSizePlus"
             android:layout_width="@dimen/vs_90"
             android:layout_height="@dimen/vs_90"
-            android:background="@drawable/bg_music_circle_soft"
+            android:background="@drawable/bg_music_sheet_circle_soft"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="＋"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_20" />
     </LinearLayout>
 
@@ -119,7 +119,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/music_lyric_blur"
-            android:textColor="@color/ui_text_primary"
+            android:textColor="@color/music_sheet_text_primary"
             android:textSize="@dimen/ts_18" />
 
         <androidx.appcompat.widget.SwitchCompat
@@ -146,7 +146,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/music_lyric_word"
-                android:textColor="@color/ui_text_primary"
+                android:textColor="@color/music_sheet_text_primary"
                 android:textSize="@dimen/ts_18" />
 
             <TextView
@@ -154,7 +154,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/ui_text_tertiary"
+                android:textColor="@color/music_sheet_text_tertiary"
                 android:textSize="@dimen/ts_14" />
         </LinearLayout>
 
@@ -170,6 +170,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="@string/music_sheet_outside_hint"
-        android:textColor="@color/ui_text_tertiary"
+        android:textColor="@color/music_sheet_text_tertiary"
         android:textSize="@dimen/ts_10" />
 </LinearLayout>
