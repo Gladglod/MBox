@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -6682,7 +6681,7 @@ public class AudioPlayerActivity extends BaseActivity {
         dialog.show();
     }
 
-    /** 抽屉右上角的文件夹：从本地/收藏/最近里挑一首追加到当前队列 */
+    /** 抽屉右上角的文件夹：从本地/收藏/最近里挑一首追加到当前队列（向上抽屉） */
     private void showAddSongsDialog() {
         final List<MusicTrack> candidates = new ArrayList<>();
         for (MusicTrack track : allTracks) {
@@ -6698,23 +6697,32 @@ public class AudioPlayerActivity extends BaseActivity {
             toast(getString(R.string.music_playlist_empty));
             return;
         }
-        CharSequence[] names = new CharSequence[candidates.size()];
+        final Dialog dialog = showBottomSheet(R.layout.music_add_songs_sheet);
+        Window window = dialog.getWindow();
+        if (window != null) window.setWindowAnimations(R.style.BottomSheetDialogAnim);
+        dialog.findViewById(R.id.addSongsScrim).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.btnAddSongsClose).setOnClickListener(v -> dialog.dismiss());
+
+        LinearLayout list = dialog.findViewById(R.id.addSongsList);
+        if (list == null) return;
+        list.removeAllViews();
         for (int i = 0; i < candidates.size(); i++) {
-            names[i] = candidates.get(i).title + " - " + candidates.get(i).artist;
+            final MusicTrack track = candidates.get(i);
+            View row = getLayoutInflater().inflate(R.layout.item_music_add_song_row, list, false);
+            ((TextView) row.findViewById(R.id.tvAddSongTitle)).setText(track.title);
+            ((TextView) row.findViewById(R.id.tvAddSongArtist)).setText(track.artist);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.topMargin = dp(2);
+            row.setLayoutParams(lp);
+            row.setOnClickListener(v -> {
+                queue.add(track);
+                panelAdapter.notifyDataSetChanged();
+                toast(getString(R.string.music_panel_added));
+                dialog.dismiss();
+            });
+            list.addView(row);
         }
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.music_add_songs_title)
-                .setItems(names, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        if (which < 0 || which >= candidates.size()) return;
-                        queue.add(candidates.get(which));
-                        panelAdapter.notifyDataSetChanged();
-                        toast(getString(R.string.music_panel_added));
-                    }
-                })
-                .setNegativeButton(R.string.music_cancel, null)
-                .show();
     }
 
     private static boolean containsTrack(List<MusicTrack> list, MusicTrack track) {
