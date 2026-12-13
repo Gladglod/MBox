@@ -51,6 +51,13 @@
             android:visibility="gone" />
 
         <include
+            android:id="@+id/musicEffectPage"
+            layout="@layout/music_effect_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <include
             android:id="@+id/musicDesktopLyricPage"
             layout="@layout/music_desktop_lyric_page"
             android:layout_width="match_parent"

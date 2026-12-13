@@ -96,6 +96,50 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/rowEffectSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/music_settings_effect"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="@dimen/ts_18" />
+
+                        <TextView
+                            android:id="@+id/tvEffectSettingsSummary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/ui_text_tertiary"
+                            android:textSize="@dimen/ts_14" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/rowDownload"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/vs_120"

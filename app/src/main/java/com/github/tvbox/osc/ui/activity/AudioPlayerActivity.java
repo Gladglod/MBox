@@ -16,6 +16,8 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -78,23 +80,34 @@ import com.github.tvbox.osc.music.MusicStats;
 import com.github.tvbox.osc.music.MusicTrack;
 import com.github.tvbox.osc.music.PlayHistory;
 import com.github.tvbox.osc.music.PlayRecord;
+import com.github.tvbox.osc.music.dsp.OutputRoute;
+import com.github.tvbox.osc.music.dsp.SoundEffectEngine;
+import com.github.tvbox.osc.music.dsp.SoundEffectRenderersFactory;
+import com.github.tvbox.osc.music.dsp.SoundPreset;
+import com.github.tvbox.osc.music.dsp.SoundPresetStore;
+import com.github.tvbox.osc.music.dsp.SystemEffectDetector;
 import com.github.tvbox.osc.music.api.MusicBoard;
 import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
 import com.github.tvbox.osc.ui.dialog.ManualResolveDialog;
 import com.github.tvbox.osc.ui.dialog.SourceUrlDialog;
 import com.github.tvbox.osc.ui.adapter.MusicPlaylistAdapter;
+import com.github.tvbox.osc.ui.widget.EffectEqView;
 import com.github.tvbox.osc.ui.widget.MusicCoverView;
 import com.github.tvbox.osc.ui.widget.MusicMiniPlayerView;
 import com.github.tvbox.osc.util.LunarCalendarUtils;
 import com.bumptech.glide.Glide;
 import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.ExoPlayer;
+import com.google.android.exoplayer2.Format;
 import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.Player;
+import com.google.android.exoplayer2.analytics.AnalyticsListener;
 import com.google.android.exoplayer2.audio.AudioAttributes;
+import com.google.android.exoplayer2.decoder.DecoderReuseEvaluation;
 import com.google.android.exoplayer2.source.DefaultMediaSourceFactory;
+import com.google.android.exoplayer2.util.MimeTypes;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -158,6 +171,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int PAGE_DESKTOP_LYRIC = 16;
     private static final int PAGE_MUSIC_STATS = 17;
     private static final int PAGE_QUALITY = 18;
+    private static final int PAGE_EFFECT = 19;
+    /** 高级设置折叠状态，跟着配置走 */
+    private static final String KEY_EFFECT_ADVANCED = "effect_advanced";
+    /** 快速调节的频段映射：低音 31/62/125Hz，高音 4k/8k/16k，人声 500/1k/2k */
+    private static final int[] QUICK_BASS_BANDS = {0, 1, 2};
+    private static final int[] QUICK_TREBLE_BANDS = {7, 8, 9};
+    private static final int[] QUICK_VOCAL_BANDS = {4, 5, 6};
     /** 解析播放地址时最多再试几个平台，避免网络差时一直转 */
     private static final int FALLBACK_MAX_PLATFORMS = 4;
     /** 聚合源自己已经切过源，外层只少量兜底 */
@@ -207,6 +227,8 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final String KEY_TRACKS = "tracks";
     private static final int REQUEST_PICK_SOURCE = 0x51;
     private static final int REQUEST_OVERLAY = 0x52;
+    private static final int REQUEST_EFFECT_EXPORT = 0x61;
+    private static final int REQUEST_EFFECT_IMPORT = 0x62;
 
     private static final String[] QUALITIES = {"128k", "320k", "flac", "flac24bit"};
     private static final String[] QUALITY_LABELS = {"128k", "320k", "FLAC", "FLAC 24bit"};
@@ -221,6 +243,12 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int[] TIMER_MINUTES = {0, 15, 30, 45, 60, 90, 120};
     private static final int MODE_SEQUENCE = 0;
     private static final int MODE_SINGLE = 1;
+
+    /** 音频处理模式：自动让位 / 始终软件 / 始终系统 */
+    private static final int SYSTEM_EFFECT_AUTO = 0;
+    private static final int SYSTEM_EFFECT_SOFTWARE = 1;
+    private static final int SYSTEM_EFFECT_SYSTEM = 2;
+    private static final String KEY_SYSTEM_EFFECT_MODE = "system_effect_mode";
 
     private static final int[] CARD_COLORS = {
             0xFF3D6FB4, 0xFF2E8B72, 0xFF8A5AA8,
@@ -565,6 +593,67 @@ public class AudioPlayerActivity extends BaseActivity {
     private ImageView btnPanelMode;
     private RecyclerView playlistList;
 
+    // 音效
+    private SoundEffectEngine soundEffects;
+    private View effectPage;
+    /** 预设卡片分三组横滑：音色风格 / 使用场景 / 我的预设 */
+    private LinearLayout effectStyleList;
+    private LinearLayout effectSceneList;
+    private LinearLayout effectCustomList;
+    private View effectCustomSection;
+    /** 抽屉里的那一份预设列表，抽屉关掉就置空，免得角标刷到已销毁的视图上 */
+    private LinearLayout effectSheetPresetList;
+    private LinearLayout effectModeList;
+    private EffectEqView effectEqView;
+    private TextView tvEffectHighPass;
+    private TextView tvEffectTarget;
+    private TextView tvEffectLimiter;
+    private TextView tvEffectLoudnessGain;
+    private TextView tvEffectRoute;
+    private View effectStatusBar;
+    private TextView tvEffectStatus;
+    private SwitchCompat swEffectLoudness;
+    private SwitchCompat swEffectDeviceMemory;
+    private SwitchCompat swEffectFine;
+    private TextView btnEffectBypass;
+    private View effectFinePanel;
+    private TextView tvEffectFineBand;
+    private SeekBar sbEffectFreq;
+    private TextView tvEffectFreq;
+    private SeekBar sbEffectQ;
+    private TextView tvEffectQ;
+    private SeekBar sbEffectBass;
+    private TextView tvEffectBass;
+    private TextView tvEffectCenter;
+    private SeekBar sbEffectReverb;
+    private TextView tvEffectReverb;
+    private TextView tvEffectCrossfeed;
+    private SeekBar sbEffectWidth;
+    private TextView tvEffectWidth;
+    /** 快速调节：低音 / 高音 / 人声，各自映射一段 EQ 频段 */
+    private SeekBar sbEffectQuickBass;
+    private SeekBar sbEffectQuickTreble;
+    private SeekBar sbEffectQuickVocal;
+    private TextView tvEffectQuickBass;
+    private TextView tvEffectQuickTreble;
+    private TextView tvEffectQuickVocal;
+    private View effectAdvancedPanel;
+    private TextView tvEffectAdvancedToggle;
+    private TextView tvEffectSettingsSummary;
+    /** 参数 EQ 当前选中的频段 */
+    private int effectFineBand;
+    /** 当前音频内容的声道数与 mime，用来做交叉馈送智能旁通与提示 */
+    private int audioContentChannels = 2;
+    private String audioContentMime = "";
+    /** 导出时暂存待写入的 JSON，SAF 回调里再落盘 */
+    private String pendingExportJson;
+    /** 当前输出路径：外放 / 有线 / 蓝牙 / USB */
+    private int effectRoute = OutputRoute.SPEAKER;
+    /** 当前选中的场景预设 id；参数以引擎里的实时值为准 */
+    private String activePresetId = "flat";
+    private int systemEffectMode = SYSTEM_EFFECT_AUTO;
+    private AudioDeviceCallback audioDeviceCallback;
+
     private int currentPage = PAGE_HOME;
     private int currentIndex = -1;
     private int qualityIndex = 0;
@@ -661,6 +750,7 @@ public class AudioPlayerActivity extends BaseActivity {
     protected void init() {
         bindViews();
         loadLyricConfig();
+        initSoundEffects();
         initPlayer();
         buildDemoLibrary();
         initHome();
@@ -677,6 +767,7 @@ public class AudioPlayerActivity extends BaseActivity {
         loadQualityPrefs();
         restoreSleepTimer();
         initQualityPage();
+        initEffectPage();
         updateQualityLabel();
         updateModeLabel();
         showPage(PAGE_HOME, false);
@@ -775,6 +866,8 @@ public class AudioPlayerActivity extends BaseActivity {
         tvSettingQuality = findViewById(R.id.tvSettingQuality);
         tvTimerValue = findViewById(R.id.tvTimerValue);
         qualitySettingsPage = findViewById(R.id.musicQualitySettingsPage);
+        effectPage = findViewById(R.id.musicEffectPage);
+        tvEffectSettingsSummary = findViewById(R.id.tvEffectSettingsSummary);
         wifiQualityList = findViewById(R.id.wifiQualityList);
         mobileQualityList = findViewById(R.id.mobileQualityList);
         tvSettingDesktopLyric = findViewById(R.id.tvSettingDesktopLyric);
@@ -923,15 +1016,34 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private void initPlayer() {
-        player = new ExoPlayer.Builder(this).build();
+        // 音频出口换成带自研效果链的 sink：EQ / 响度 / 限幅都挂在这条链上
+        player = new ExoPlayer.Builder(this)
+                .setRenderersFactory(new SoundEffectRenderersFactory(this, soundEffects))
+                .build();
         // 「与其他应用一起播放」开启时不处理音频焦点，可以和别的 App 同时出声
         playWithOthers = getSetting("play_with_others", false);
         player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build(), !playWithOthers);
-        player.addListener(new Player.Listener() {
+        // 音频内容格式：多声道 / 空间音频时交叉馈送要自动让位，避免和系统外化叠两层
+        player.addAnalyticsListener(new AnalyticsListener() {
             @Override
+            public void onAudioInputFormatChanged(EventTime eventTime, Format format,
+                                                  DecoderReuseEvaluation reuse) {
+                if (format == null) return;
+                int ch = format.channelCount;
+                String mime = format.sampleMimeType == null ? "" : format.sampleMimeType;
+                if (ch == audioContentChannels && mime.equals(audioContentMime)) return;
+                audioContentChannels = ch;
+                audioContentMime = mime;
+                if (soundEffects != null) {
+                    soundEffects.setMultichannel(ch > 2 || isSpatialMime(mime));
+                }
+                if (currentPage == PAGE_EFFECT) refreshEffectPage();
+            }
+        });
+        player.addListener(new Player.Listener() {            @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 updatePlayButton();
                 // 播放状态一变，通知栏的按钮图标和锁屏进度都要跟着换
@@ -4668,6 +4780,9 @@ public class AudioPlayerActivity extends BaseActivity {
         findViewById(R.id.rowPlaySettings).setOnClickListener(v -> showPage(PAGE_PLAY_SETTINGS, true));
         findViewById(R.id.btnPlaySettingsBack).setOnClickListener(v -> onBackPressed());
 
+        // 音效设置：完整的音效面板从这里也能进
+        findViewById(R.id.rowEffectSettings).setOnClickListener(v -> showPage(PAGE_EFFECT, true));
+
         // 还没做的项：给个明确提示，不做成假开关
         findViewById(R.id.rowDownload).setOnClickListener(
                 v -> toast(getString(R.string.music_settings_soon)));
@@ -5549,7 +5664,20 @@ public class AudioPlayerActivity extends BaseActivity {
             tvPlayWithOthers.setText(playWithOthers
                     ? R.string.music_settings_on : R.string.music_settings_off);
         }
+        refreshEffectSummary();
         refreshTimerLabel();
+    }
+
+    /** 设置页那一行的副标题：当前用的是哪个音色风格 */
+    private void refreshEffectSummary() {
+        if (tvEffectSettingsSummary == null) return;
+        SoundPreset active = SoundPresetStore.findPreset(this, activePresetId);
+        if (active == null) {
+            tvEffectSettingsSummary.setText(R.string.music_effect_summary_off);
+            return;
+        }
+        tvEffectSettingsSummary.setText(active.nameRes != 0
+                ? getString(active.nameRes) : active.name);
     }
 
     private void restoreSleepTimer() {
@@ -6066,6 +6194,8 @@ public class AudioPlayerActivity extends BaseActivity {
         try {
             resetVolume();
             endFadeStarted = false;
+            // 换歌了：响度匹配按新曲目的缓存值换增益，没缓存就等这一遍测完
+            if (soundEffects != null) soundEffects.setTrack(loudnessKey(track));
             // 先停掉旧媒体源，再按当前缓存上限取缓存；上限改过时这里会安全重建缓存
             player.stop();
             if (track.isLocal()) {
@@ -6214,6 +6344,19 @@ public class AudioPlayerActivity extends BaseActivity {
         pushNotification(true);
     }
 
+    /** 淡入淡出改由 DSP 增益节点执行：与响度增益、切歌斜坡共用一个乘数，不会互相打架 */
+    private float currentFade() {
+        return soundEffects != null ? soundEffects.getFadeGain() : 1f;
+    }
+
+    private void setFade(float value) {
+        if (soundEffects != null) {
+            soundEffects.setFadeGain(value);
+        } else if (player != null) {
+            player.setVolume(value);
+        }
+    }
+
     /** 从当前音量线性淡到 0，结束后执行 action */
     private void fadeOutThen(final Runnable action) {
         if (player == null) {
@@ -6221,13 +6364,13 @@ public class AudioPlayerActivity extends BaseActivity {
             return;
         }
         cancelVolumeAnimator();
-        final ValueAnimator animator = ValueAnimator.ofFloat(player.getVolume(), 0f);
+        final ValueAnimator animator = ValueAnimator.ofFloat(currentFade(), 0f);
         animator.setDuration(FADE_OUT_MS);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
-                if (player != null) player.setVolume((Float) animation.getAnimatedValue());
+                setFade((Float) animation.getAnimatedValue());
             }
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -6253,21 +6396,21 @@ public class AudioPlayerActivity extends BaseActivity {
     private void fadeIn() {
         if (player == null) return;
         cancelVolumeAnimator();
-        player.setVolume(0f);
+        setFade(0f);
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(FADE_IN_MS);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
-                if (player != null) player.setVolume((Float) animation.getAnimatedValue());
+                setFade((Float) animation.getAnimatedValue());
             }
         });
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
                 if (volumeAnimator == animator) volumeAnimator = null;
-                if (player != null) player.setVolume(1f);
+                setFade(1f);
             }
         });
         volumeAnimator = animator;
@@ -6278,13 +6421,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private void startEndFade(long durationMs) {
         if (player == null) return;
         cancelVolumeAnimator();
-        final ValueAnimator animator = ValueAnimator.ofFloat(player.getVolume(), 0f);
+        final ValueAnimator animator = ValueAnimator.ofFloat(currentFade(), 0f);
         animator.setDuration(Math.max(300, durationMs));
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
-                if (player != null) player.setVolume((Float) animation.getAnimatedValue());
+                setFade((Float) animation.getAnimatedValue());
             }
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -6299,6 +6442,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void resetVolume() {
         cancelVolumeAnimator();
+        setFade(1f);
         if (player != null) player.setVolume(1f);
     }
 
@@ -6404,6 +6548,1072 @@ public class AudioPlayerActivity extends BaseActivity {
         refreshQualitySettings();
     }
 
+    // ------------------------------------------------------------------ 音效
+
+    private void initSoundEffects() {
+        soundEffects = SoundEffectEngine.get();
+        soundEffects.init(this);
+        systemEffectMode = getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE)
+                .getInt(KEY_SYSTEM_EFFECT_MODE, SYSTEM_EFFECT_AUTO);
+        effectRoute = OutputRoute.detect(this);
+        // 恢复当前输出路径上的配置（没存过就用场景预设 + 设备基线）
+        applyRouteConfig();
+        registerAudioDeviceCallback();
+    }
+
+    private void registerAudioDeviceCallback() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        audioDeviceCallback = new AudioDeviceCallback() {
+            @Override
+            public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
+                onOutputRouteMaybeChanged();
+            }
+
+            @Override
+            public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
+                onOutputRouteMaybeChanged();
+            }
+        };
+        try {
+            am.registerAudioDeviceCallback(audioDeviceCallback, progressHandler);
+        } catch (Throwable ignored) {
+            // 个别机型会抛异常，路由就固定为启动时的那条
+        }
+    }
+
+    private void unregisterAudioDeviceCallback() {
+        if (audioDeviceCallback == null) return;
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+            try {
+                am.unregisterAudioDeviceCallback(audioDeviceCallback);
+            } catch (Throwable ignored) {
+            }
+        }
+        audioDeviceCallback = null;
+    }
+
+    private void onOutputRouteMaybeChanged() {
+        int route = OutputRoute.detect(this);
+        if (route == effectRoute) return;
+        // 先把当前路径上的改动落盘，再切到新路径的配置
+        saveActiveRouteState();
+        effectRoute = route;
+        applyRouteConfig();
+        if (currentPage == PAGE_EFFECT) refreshEffectPage();
+    }
+
+    /** 按当前输出路径恢复配置：有记忆就用记忆，没有就用「场景预设 + 设备基线」 */
+    private void applyRouteConfig() {
+        // 低音上限跟着输出路径走：外放 30%、蓝牙 60%、有线/USB 不限
+        soundEffects.setBassCap(SoundPresetStore.bassCap(effectRoute));
+        SoundPreset saved = SoundPresetStore.isDeviceMemoryEnabled(this)
+                ? SoundPresetStore.loadRouteState(this, effectRoute) : null;
+        if (saved != null) {
+            activePresetId = saved.id == null || saved.id.isEmpty() ? "flat" : saved.id;
+            applyPresetToEngine(saved);
+        } else {
+            applyScenePreset(activePresetId);
+        }
+        updateSystemTakeover();
+    }
+
+    private void applyScenePreset(String id) {
+        SoundPreset scene = SoundPresetStore.findPreset(this, id);
+        if (scene == null) scene = SoundPresetStore.findPreset(this, "flat");
+        if (scene == null) return;
+        activePresetId = scene.id;
+        applyPresetToEngine(mergeWithBaseline(scene, effectRoute));
+    }
+
+    /** 把一条预设的所有参数推给引擎；freq/Q 为 null 时回到 ISO 默认 */
+    private void applyPresetToEngine(SoundPreset p) {
+        soundEffects.setEqGains(p.eq);
+        if (p.eqFreq == null && p.eqQ == null) {
+            soundEffects.resetEqParams();
+        } else {
+            soundEffects.setEqParams(p.eqFreq, p.eqQ);
+        }
+        soundEffects.setHighPassHz(p.highPassHz);
+        soundEffects.setPreampDb(p.preampDb);
+        soundEffects.setBass(p.bass);
+        soundEffects.setWidth(p.width);
+        soundEffects.setCrossfeed(p.crossfeed);
+        soundEffects.setCenterCancel(p.centerCancel);
+        soundEffects.setReverbMix(p.reverbMix);
+        soundEffects.setReverbDecay(p.reverbDecay);
+    }
+
+    /**
+     * 设备修正层叠加：高通取两者较大值（设备保护优先），EQ 与预增益相加。
+     * 这样「通勤」在外放上会多一点高通，在 USB DAC 上基本原样。
+     */
+    private SoundPreset mergeWithBaseline(SoundPreset scene, int route) {
+        SoundPreset base = SoundPresetStore.deviceBaseline(route);
+        SoundPreset out = scene.copy();
+        out.highPassHz = Math.max(scene.highPassHz, base.highPassHz);
+        out.preampDb = scene.preampDb + base.preampDb;
+        // 设备基线目前不设这几项，相加等于原样保留；将来给某类设备加修正时不用改这里
+        out.bass = Math.min(1f, scene.bass + base.bass);
+        out.width = Math.min(0.3f, scene.width + base.width);
+        out.crossfeed = Math.max(scene.crossfeed, base.crossfeed);
+        out.centerCancel = Math.max(scene.centerCancel, base.centerCancel);
+        out.reverbMix = Math.min(0.15f, scene.reverbMix + base.reverbMix);
+        out.reverbDecay = base.reverbMix > 0f ? base.reverbDecay : scene.reverbDecay;
+        for (int i = 0; i < SoundEffectEngine.EQ_BANDS; i++) {
+            float v = scene.eq[i] + base.eq[i];
+            if (v > SoundEffectEngine.EQ_GAIN_LIMIT) v = SoundEffectEngine.EQ_GAIN_LIMIT;
+            else if (v < -SoundEffectEngine.EQ_GAIN_LIMIT) v = -SoundEffectEngine.EQ_GAIN_LIMIT;
+            out.eq[i] = v;
+        }
+        return out;
+    }
+
+    private void saveActiveRouteState() {
+        if (soundEffects == null) return;
+        if (!SoundPresetStore.isDeviceMemoryEnabled(this)) return;
+        SoundPreset p = currentParamsAsPreset();
+        p.id = activePresetId;
+        p.category = SoundPreset.CATEGORY_SCENE;
+        p.modified = isActiveModified();
+        SoundPresetStore.saveRouteState(this, effectRoute, p);
+    }
+
+    private SoundPreset currentParamsAsPreset() {
+        SoundPreset p = new SoundPreset();
+        p.eq = soundEffects.getEqGains();
+        p.eqFreq = soundEffects.getEqFreqs();
+        p.eqQ = soundEffects.getEqQs();
+        p.highPassHz = soundEffects.getHighPassHz();
+        p.preampDb = soundEffects.getPreampDb();
+        p.bass = soundEffects.getBass();
+        p.width = soundEffects.getWidth();
+        p.crossfeed = soundEffects.getCrossfeed();
+        p.centerCancel = soundEffects.getCenterCancel();
+        p.reverbMix = soundEffects.getReverbMix();
+        p.reverbDecay = soundEffects.getReverbDecay();
+        return p;
+    }
+
+    private boolean isActiveModified() {
+        SoundPreset scene = SoundPresetStore.findPreset(this, activePresetId);
+        if (scene == null) return false;
+        return !mergeWithBaseline(scene, effectRoute).sameParams(currentParamsAsPreset());
+    }
+
+    /** 三档：自动让位 / 始终软件 / 始终系统。只有 API 32+ 的 Spatializer 够格做自动判断 */
+    private void updateSystemTakeover() {
+        if (soundEffects == null) return;
+        boolean takeover;
+        if (systemEffectMode == SYSTEM_EFFECT_SYSTEM) {
+            takeover = true;
+        } else if (systemEffectMode == SYSTEM_EFFECT_SOFTWARE) {
+            takeover = false;
+        } else {
+            takeover = SystemEffectDetector.detect(this).active;
+        }
+        soundEffects.setSystemTakeover(takeover);
+    }
+
+    private void saveSystemEffectMode() {
+        getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE).edit()
+                .putInt(KEY_SYSTEM_EFFECT_MODE, systemEffectMode).apply();
+    }
+
+    /** 响度缓存键：只用「平台 + 歌曲 id」，换音质不影响 */
+    private String loudnessKey(MusicTrack track) {
+        String id = TextUtils.isEmpty(track.id)
+                ? String.valueOf(track.url == null ? 0 : track.url.hashCode()) : track.id;
+        return track.source + ":" + id;
+    }
+
+    private void initEffectPage() {
+        if (effectPage == null) return;
+        effectPage.findViewById(R.id.btnEffectBack).setOnClickListener(v -> onBackPressed());
+        effectStyleList = effectPage.findViewById(R.id.effectStyleList);
+        effectSceneList = effectPage.findViewById(R.id.effectSceneList);
+        effectCustomList = effectPage.findViewById(R.id.effectCustomList);
+        effectCustomSection = effectPage.findViewById(R.id.effectCustomSection);
+        effectModeList = effectPage.findViewById(R.id.effectModeList);
+        effectEqView = effectPage.findViewById(R.id.effectEqView);
+        tvEffectHighPass = effectPage.findViewById(R.id.tvEffectHighPass);
+        tvEffectTarget = effectPage.findViewById(R.id.tvEffectTarget);
+        tvEffectLimiter = effectPage.findViewById(R.id.tvEffectLimiter);
+        tvEffectLoudnessGain = effectPage.findViewById(R.id.tvEffectLoudnessGain);
+        tvEffectRoute = effectPage.findViewById(R.id.tvEffectRoute);
+        effectStatusBar = effectPage.findViewById(R.id.effectStatusBar);
+        tvEffectStatus = effectPage.findViewById(R.id.tvEffectStatus);
+        swEffectLoudness = effectPage.findViewById(R.id.swEffectLoudness);
+        swEffectDeviceMemory = effectPage.findViewById(R.id.swEffectDeviceMemory);
+        swEffectFine = effectPage.findViewById(R.id.swEffectFine);
+        btnEffectBypass = effectPage.findViewById(R.id.btnEffectBypass);
+        effectFinePanel = effectPage.findViewById(R.id.effectFinePanel);
+        tvEffectFineBand = effectPage.findViewById(R.id.tvEffectFineBand);
+        sbEffectFreq = effectPage.findViewById(R.id.sbEffectFreq);
+        tvEffectFreq = effectPage.findViewById(R.id.tvEffectFreq);
+        sbEffectQ = effectPage.findViewById(R.id.sbEffectQ);
+        tvEffectQ = effectPage.findViewById(R.id.tvEffectQ);
+        sbEffectBass = effectPage.findViewById(R.id.sbEffectBass);
+        tvEffectBass = effectPage.findViewById(R.id.tvEffectBass);
+        tvEffectCenter = effectPage.findViewById(R.id.tvEffectCenter);
+        sbEffectReverb = effectPage.findViewById(R.id.sbEffectReverb);
+        tvEffectReverb = effectPage.findViewById(R.id.tvEffectReverb);
+        tvEffectCrossfeed = effectPage.findViewById(R.id.tvEffectCrossfeed);
+        sbEffectWidth = effectPage.findViewById(R.id.sbEffectWidth);
+        tvEffectWidth = effectPage.findViewById(R.id.tvEffectWidth);
+        sbEffectQuickBass = effectPage.findViewById(R.id.sbEffectQuickBass);
+        sbEffectQuickTreble = effectPage.findViewById(R.id.sbEffectQuickTreble);
+        sbEffectQuickVocal = effectPage.findViewById(R.id.sbEffectQuickVocal);
+        tvEffectQuickBass = effectPage.findViewById(R.id.tvEffectQuickBass);
+        tvEffectQuickTreble = effectPage.findViewById(R.id.tvEffectQuickTreble);
+        tvEffectQuickVocal = effectPage.findViewById(R.id.tvEffectQuickVocal);
+        effectAdvancedPanel = effectPage.findViewById(R.id.effectAdvancedPanel);
+        tvEffectAdvancedToggle = effectPage.findViewById(R.id.tvEffectAdvancedToggle);
+
+        effectEqView.setOnGainChanged(new EffectEqView.OnGainChanged() {
+            @Override
+            public void onBandSelected(int band) {
+                effectFineBand = band;
+                if (swEffectFine != null && swEffectFine.isChecked()) refreshFinePanel();
+            }
+
+            @Override
+            public void onGainChanged(int band, float db) {
+                soundEffects.setEqBand(band, db);
+                // 拖动过程中只更新「已修改」角标，重建列表会卡手
+                updatePresetBadges();
+                if (swEffectFine != null && swEffectFine.isChecked()) refreshFinePanel();
+            }
+
+            @Override
+            public void onGainCommitted() {
+                saveActiveRouteState();
+                refreshEffectPage();
+            }
+        });
+
+        effectPage.findViewById(R.id.rowEffectHighPass).setOnClickListener(v -> cycleHighPass());
+
+        swEffectLoudness.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            soundEffects.setLoudnessEnabled(isChecked);
+            refreshEffectPage();
+        });
+        swEffectDeviceMemory.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            SoundPresetStore.setDeviceMemoryEnabled(this, isChecked);
+            if (isChecked) saveActiveRouteState();
+        });
+        swEffectFine.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (effectFinePanel != null) {
+                effectFinePanel.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+            }
+            if (isChecked) {
+                effectEqView.setActiveBand(effectFineBand);
+                refreshFinePanel();
+            }
+        });
+
+        bindFineSliders();
+        bindEnhanceSliders();
+        bindQuickSliders();
+        bindAdvancedToggle();
+
+        effectPage.findViewById(R.id.rowEffectCenter).setOnClickListener(v -> cycleCenterCancel());
+        effectPage.findViewById(R.id.rowEffectCrossfeed).setOnClickListener(v -> cycleCrossfeed());
+        effectPage.findViewById(R.id.rowEffectManage).setOnClickListener(v -> showEffectManageSheet());
+
+        // 二级页的 A/B 旁通：按住即时对比，松手恢复
+        btnEffectBypass.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    soundEffects.setUserBypass(true);
+                    v.setAlpha(0.6f);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    soundEffects.setUserBypass(false);
+                    v.setAlpha(1f);
+                    return true;
+                default:
+                    return false;
+            }
+        });
+
+        effectPage.findViewById(R.id.rowEffectTarget).setOnClickListener(v -> cycleTargetLufs());
+        effectPage.findViewById(R.id.rowEffectLimiter).setOnClickListener(v -> {
+            soundEffects.setLimiterEnabled(!soundEffects.isLimiterEnabled());
+            refreshEffectPage();
+        });
+        effectPage.findViewById(R.id.btnEffectTakeBack).setOnClickListener(v -> {
+            systemEffectMode = SYSTEM_EFFECT_SOFTWARE;
+            saveSystemEffectMode();
+            updateSystemTakeover();
+            refreshEffectPage();
+        });
+
+        buildModeRows();
+        buildPresetCards();
+    }
+
+    // ------------------------------------------------------------------ 快速调节 / 高级设置
+
+    /** 三个滑块各管一段 EQ，映射表在 {@link #QUICK_BASS_BANDS} 等常量里 */
+    private void bindQuickSliders() {
+        bindQuickSlider(sbEffectQuickBass, tvEffectQuickBass, QUICK_BASS_BANDS);
+        bindQuickSlider(sbEffectQuickTreble, tvEffectQuickTreble, QUICK_TREBLE_BANDS);
+        bindQuickSlider(sbEffectQuickVocal, tvEffectQuickVocal, QUICK_VOCAL_BANDS);
+    }
+
+    private void bindQuickSlider(final SeekBar sb, final TextView tv, final int[] bands) {
+        if (sb == null) return;
+        sb.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                applyQuickBands(bands, progressToDb(progress));
+                if (tv != null) tv.setText(quickDbText(progress));
+                // 高级面板里的 EQ 曲线跟着动，用户展开时看到的是同一条曲线
+                if (effectEqView != null) effectEqView.setGains(soundEffects.getEqGains());
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+                refreshEffectPage();
+            }
+        });
+    }
+
+    /** 快速调节是「组」操作：整组频段一起动，会覆盖这几段的独立设置 */
+    private void applyQuickBands(int[] bands, float db) {
+        if (bands == null || bands.length == 0) return;
+        float[] gains = soundEffects.getEqGains();
+        for (int band : bands) {
+            if (band >= 0 && band < gains.length) gains[band] = db;
+        }
+        soundEffects.setEqGains(gains);
+    }
+
+    private void syncQuickSliders() {
+        syncQuickSlider(sbEffectQuickBass, tvEffectQuickBass, QUICK_BASS_BANDS);
+        syncQuickSlider(sbEffectQuickTreble, tvEffectQuickTreble, QUICK_TREBLE_BANDS);
+        syncQuickSlider(sbEffectQuickVocal, tvEffectQuickVocal, QUICK_VOCAL_BANDS);
+    }
+
+    /** 一组频段取平均回填滑块，预设切换后滑块跟着变 */
+    private void syncQuickSlider(SeekBar sb, TextView tv, int[] bands) {
+        if (sb == null || bands == null || bands.length == 0) return;
+        float[] gains = soundEffects.getEqGains();
+        float sum = 0f;
+        for (int band : bands) {
+            if (band >= 0 && band < gains.length) sum += gains[band];
+        }
+        int progress = dbToProgress(sum / bands.length);
+        sb.setProgress(progress);
+        if (tv != null) tv.setText(quickDbText(progress));
+    }
+
+    /** 高级设置默认收起，展开状态记在配置里 */
+    private void bindAdvancedToggle() {
+        applyAdvancedExpanded(getSetting(KEY_EFFECT_ADVANCED, false));
+        View row = effectPage.findViewById(R.id.rowEffectAdvanced);
+        if (row != null) {
+            row.setOnClickListener(v -> {
+                boolean next = effectAdvancedPanel == null
+                        || effectAdvancedPanel.getVisibility() != View.VISIBLE;
+                applyAdvancedExpanded(next);
+                saveSetting(KEY_EFFECT_ADVANCED, next);
+            });
+        }
+    }
+
+    private void applyAdvancedExpanded(boolean expanded) {
+        if (effectAdvancedPanel != null) {
+            effectAdvancedPanel.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        }
+        if (tvEffectAdvancedToggle != null) {
+            tvEffectAdvancedToggle.setText(expanded
+                    ? R.string.music_effect_collapse : R.string.music_effect_expand);
+        }
+    }
+
+    /** 参数 EQ：频率走对数映射（20Hz–20kHz），Q 也是对数（0.3–8） */
+    private void bindFineSliders() {
+        sbEffectFreq.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                float freq = freqFromProgress(progress);
+                tvEffectFreq.setText(formatFreq(freq));
+                soundEffects.setEqBandParams(effectFineBand, freq, soundEffects.getEqQs()[effectFineBand]);
+                effectEqView.setBandFreqs(soundEffects.getEqFreqs());
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+                refreshFinePanel();
+            }
+        });
+        sbEffectQ.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                float q = qFromProgress(progress);
+                tvEffectQ.setText(String.format(Locale.US, "%.2f", q));
+                soundEffects.setEqBandParams(effectFineBand,
+                        soundEffects.getEqFreqs()[effectFineBand], q);
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+                refreshFinePanel();
+            }
+        });
+    }
+
+    /** 增强与空间：滑块只做比例映射，具体上限由引擎和路由限制兜住 */
+    private void bindEnhanceSliders() {
+        sbEffectBass.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                soundEffects.setBass(progress / 100f);
+                tvEffectBass.setText(progress + "%");
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+            }
+        });
+        sbEffectReverb.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                soundEffects.setReverbMix(progress / 100f);
+                tvEffectReverb.setText(progress + "%");
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+            }
+        });
+        sbEffectWidth.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                soundEffects.setWidth(progress / 100f);
+                tvEffectWidth.setText(progress + "%");
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+            }
+        });
+    }
+
+    private void refreshFinePanel() {
+        if (effectFinePanel == null || tvEffectFineBand == null) return;
+        float[] freqs = soundEffects.getEqFreqs();
+        float[] qs = soundEffects.getEqQs();
+        float[] gains = soundEffects.getEqGains();
+        int band = effectFineBand < 0 || effectFineBand >= SoundEffectEngine.EQ_BANDS ? 0 : effectFineBand;
+        effectFineBand = band;
+        tvEffectFineBand.setText(getString(R.string.music_effect_fine_band,
+                formatFreq(freqs[band]) + " · " + String.format(Locale.US, "%+.1fdB", gains[band])));
+        sbEffectFreq.setProgress(freqProgress(freqs[band]));
+        sbEffectQ.setProgress(qProgress(qs[band]));
+        tvEffectFreq.setText(formatFreq(freqs[band]));
+        tvEffectQ.setText(String.format(Locale.US, "%.2f", qs[band]));
+    }
+
+    private void cycleCenterCancel() {
+        float k = soundEffects.getCenterCancel();
+        float next;
+        if (k <= 0.01f) next = 0.25f;
+        else if (k < 0.3f) next = 0.5f;
+        else if (k < 0.8f) next = 1f;
+        else next = 0f;
+        soundEffects.setCenterCancel(next);
+        saveActiveRouteState();
+        refreshEffectPage();
+    }
+
+    private void cycleCrossfeed() {
+        float g = soundEffects.getCrossfeed();
+        float next;
+        if (g <= 0.01f) next = 0.6f;
+        else if (g < 0.65f) next = 0.71f;
+        else if (g < 0.8f) next = 0.84f;
+        else next = 0f;
+        soundEffects.setCrossfeed(next);
+        saveActiveRouteState();
+        refreshEffectPage();
+    }
+
+    private static float freqFromProgress(int progress) {
+        return (float) (20.0 * Math.pow(1000.0, progress / 100.0));
+    }
+
+    private static int freqProgress(float freq) {
+        double p = 100.0 * Math.log(freq / 20.0) / Math.log(1000.0);
+        return (int) Math.max(0, Math.min(100, Math.round(p)));
+    }
+
+    private static float qFromProgress(int progress) {
+        return (float) (0.3 * Math.pow(8.0 / 0.3, progress / 100.0));
+    }
+
+    private static int qProgress(float q) {
+        double p = 100.0 * Math.log(q / 0.3) / Math.log(8.0 / 0.3);
+        return (int) Math.max(0, Math.min(100, Math.round(p)));
+    }
+
+    private static String formatFreq(float freq) {
+        if (freq < 1000f) return Math.round(freq) + "Hz";
+        return String.format(Locale.US, "%.1fkHz", freq / 1000f).replace(".0kHz", "kHz");
+    }
+
+    private static String centerLabel(float k) {
+        if (k <= 0.01f) return "关闭";
+        return Math.round(k * 100) + "%";
+    }
+
+    private static boolean isSpatialMime(String mime) {
+        if (TextUtils.isEmpty(mime)) return false;
+        return MimeTypes.AUDIO_E_AC3_JOC.equals(mime)
+                || MimeTypes.AUDIO_AC3.equals(mime)
+                || MimeTypes.AUDIO_DTS.equals(mime)
+                || MimeTypes.AUDIO_DTS_HD.equals(mime);
+    }
+
+    private static String crossfeedLabel(float g) {
+        if (g <= 0.01f) return "关闭";
+        if (g < 0.65f) return "轻";
+        if (g < 0.8f) return "标准";
+        return "强";
+    }
+
+    /** SeekBar 只关心进度变化与抬手，起点不用处理 */
+    private abstract static class SimpleSeekListener implements SeekBar.OnSeekBarChangeListener {
+        @Override
+        public void onStartTrackingTouch(SeekBar seekBar) {
+        }
+    }
+
+    // ------------------------------------------------------------------ 预设管理
+
+    private void showEffectManageSheet() {
+        final Dialog dialog = showBottomSheet(R.layout.music_effect_manage_sheet);
+        dialog.findViewById(R.id.manageScrim).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.rowManageSave).setOnClickListener(v -> {
+            dialog.dismiss();
+            showSavePresetDialog();
+        });
+        dialog.findViewById(R.id.rowManageReset).setOnClickListener(v -> {
+            dialog.dismiss();
+            resetToPresetDefault();
+        });
+        dialog.findViewById(R.id.rowManageExport).setOnClickListener(v -> {
+            dialog.dismiss();
+            exportPresets();
+        });
+        dialog.findViewById(R.id.rowManageImport).setOnClickListener(v -> {
+            dialog.dismiss();
+            importPresets();
+        });
+    }
+
+    private void showSavePresetDialog() {
+        final EditText input = new EditText(this);
+        input.setHint(R.string.music_effect_save_hint);
+        SoundPreset current = SoundPresetStore.findPreset(this, activePresetId);
+        if (current != null) {
+            input.setText(current.nameRes != 0 ? getString(current.nameRes) : current.name);
+            input.setSelection(input.getText().length());
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.music_effect_manage_save)
+                .setView(input)
+                .setPositiveButton(R.string.music_confirm, (dialog, which) -> {
+                    String name = input.getText() == null ? "" : input.getText().toString().trim();
+                    if (TextUtils.isEmpty(name)) return;
+                    SoundPreset p = currentParamsAsPreset();
+                    p.id = "custom_" + System.currentTimeMillis();
+                    p.name = name;
+                    p.nameRes = 0;
+                    p.category = SoundPreset.CATEGORY_CUSTOM;
+                    p.modified = false;
+                    SoundPresetStore.saveCustom(this, p);
+                    activePresetId = p.id;
+                    buildPresetCards();
+                    refreshEffectPage();
+                    toast(getString(R.string.music_effect_saved, name));
+                })
+                .setNegativeButton(R.string.music_cancel, null)
+                .show();
+    }
+
+    /** 恢复默认 = 丢掉当前路由的记忆，回到「场景预设 + 设备基线」 */
+    private void resetToPresetDefault() {
+        SoundPresetStore.clearRouteState(this, effectRoute);
+        SoundPreset scene = SoundPresetStore.findPreset(this, activePresetId);
+        if (scene == null) activePresetId = "flat";
+        applyScenePreset(activePresetId);
+        refreshEffectPage();
+        toast(getString(R.string.music_effect_reset_done));
+    }
+
+    private void exportPresets() {
+        String json = SoundPresetStore.exportJson(this);
+        if (TextUtils.isEmpty(json)) {
+            toast(getString(R.string.music_effect_export_failed));
+            return;
+        }
+        pendingExportJson = json;
+        try {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, "mbox_effect_presets.json");
+            startActivityForResult(intent, REQUEST_EFFECT_EXPORT);
+        } catch (Throwable th) {
+            toast(getString(R.string.music_effect_export_failed));
+        }
+    }
+
+    private void importPresets() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            // 部分机型不给 application/json 过滤，放开成任意文件更稳
+            intent.setType("*/*");
+            startActivityForResult(intent, REQUEST_EFFECT_IMPORT);
+        } catch (Throwable th) {
+            toast(getString(R.string.music_effect_import_failed));
+        }
+    }
+
+    private void handleExportResult(Uri uri) {
+        if (uri == null || TextUtils.isEmpty(pendingExportJson)) return;
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+            if (out == null) throw new IllegalStateException();
+            out.write(pendingExportJson.getBytes("UTF-8"));
+            out.flush();
+            toast(getString(R.string.music_effect_export_done));
+        } catch (Throwable th) {
+            toast(getString(R.string.music_effect_export_failed));
+        } finally {
+            pendingExportJson = null;
+        }
+    }
+
+    private void handleImportResult(Uri uri) {
+        if (uri == null) return;
+        String raw = readTextLimited(uri, 256 * 1024);
+        if (TextUtils.isEmpty(raw)) {
+            toast(getString(R.string.music_effect_import_failed));
+            return;
+        }
+        int count = SoundPresetStore.importJson(this, raw);
+        if (count < 0) {
+            toast(getString(R.string.music_effect_import_failed));
+        } else if (count == 0) {
+            toast(getString(R.string.music_effect_import_empty));
+        } else {
+            buildPresetCards();
+            refreshEffectPage();
+            toast(getString(R.string.music_effect_import_done, count));
+        }
+    }
+
+    private String readTextLimited(Uri uri, int limit) {
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) return "";
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                total += read;
+                if (total > limit) return "";
+                bos.write(buffer, 0, read);
+            }
+            return bos.toString("UTF-8");
+        } catch (Throwable th) {
+            return "";
+        }
+    }
+
+    private void buildModeRows() {
+        if (effectModeList == null) return;
+        effectModeList.removeAllViews();
+        String[] names = {
+                getString(R.string.music_effect_system_auto),
+                getString(R.string.music_effect_system_software),
+                getString(R.string.music_effect_system_system)
+        };
+        String[] descs = {
+                getString(R.string.music_effect_system_auto_desc),
+                getString(R.string.music_effect_system_software_desc),
+                getString(R.string.music_effect_system_system_desc)
+        };
+        for (int i = 0; i < names.length; i++) {
+            final int mode = i;
+            View row = getLayoutInflater().inflate(R.layout.item_music_quality_option, effectModeList, false);
+            ((TextView) row.findViewById(R.id.tvQualityName)).setText(names[i]);
+            ((TextView) row.findViewById(R.id.tvQualityDesc)).setText(descs[i]);
+            row.setOnClickListener(v -> {
+                systemEffectMode = mode;
+                saveSystemEffectMode();
+                updateSystemTakeover();
+                refreshEffectPage();
+            });
+            effectModeList.addView(row);
+        }
+    }
+
+    /** 二级页：音色风格 / 使用场景 / 我的预设 分三组渲染 */
+    private void buildPresetCards() {
+        if (soundEffects == null) return;
+        fillPresetRow(effectStyleList, SoundPresetStore.styles(), null);
+        fillPresetRow(effectSceneList, SoundPresetStore.scenes(), null);
+        List<SoundPreset> custom = SoundPresetStore.loadCustom(this);
+        if (effectCustomSection != null) {
+            effectCustomSection.setVisibility(custom.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        fillPresetRow(effectCustomList, custom, null);
+        updatePresetBadges();
+    }
+
+    /**
+     * 抽屉：只有一条横滑列表，风格在前、场景居中、自定义收尾。
+     *
+     * @param afterApply 选完预设后的额外同步（抽屉里要顺带刷新手上的两个快捷滑块）
+     */
+    private void buildPresetCards(LinearLayout container, final Runnable afterApply) {
+        if (container == null || soundEffects == null) return;
+        List<SoundPreset> all = new ArrayList<>(SoundPresetStore.styles());
+        all.addAll(SoundPresetStore.scenes());
+        all.addAll(SoundPresetStore.loadCustom(this));
+        fillPresetRow(container, all, afterApply);
+        updatePresetBadges();
+    }
+
+    private void fillPresetRow(LinearLayout container, List<SoundPreset> presets,
+                               final Runnable afterApply) {
+        if (container == null) return;
+        container.removeAllViews();
+        for (final SoundPreset preset : presets) {
+            View card = getLayoutInflater().inflate(R.layout.item_effect_preset, container, false);
+            String label = preset.nameRes != 0 ? getString(preset.nameRes) : preset.name;
+            // 卡片副标题优先用人话描述；自定义预设没有描述，才回落到参数摘要
+            String desc = preset.descRes != 0 ? getString(preset.descRes) : preset.summary();
+            ((TextView) card.findViewById(R.id.tvPresetName)).setText(label);
+            ((TextView) card.findViewById(R.id.tvPresetSummary)).setText(desc);
+            card.setTag(preset.id);
+            ViewGroup.LayoutParams params = card.getLayoutParams();
+            if (params instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) params).setMarginEnd(dp(8));
+            }
+            card.setOnClickListener(v -> {
+                applyScenePreset(preset.id);
+                saveActiveRouteState();
+                refreshEffectPage();
+                if (afterApply != null) afterApply.run();
+            });
+            card.setOnLongClickListener(v -> {
+                showPresetActions(preset);
+                return true;
+            });
+            container.addView(card);
+        }
+    }
+
+    /** 长按预设卡片：另存为；自定义预设额外给删除 */
+    private void showPresetActions(final SoundPreset preset) {
+        final boolean custom = preset.category == SoundPreset.CATEGORY_CUSTOM;
+        String[] items = custom
+                ? new String[]{getString(R.string.music_effect_manage_save), "删除预设"}
+                : new String[]{getString(R.string.music_effect_manage_save)};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(preset.nameRes != 0 ? getString(preset.nameRes) : preset.name)
+                .setItems(items, (dialog, which) -> {
+                    if (which == 0) {
+                        activePresetId = preset.id;
+                        applyScenePreset(preset.id);
+                        showSavePresetDialog();
+                    } else if (which == 1 && custom) {
+                        SoundPresetStore.deleteCustom(this, preset.id);
+                        if (preset.id != null && preset.id.equals(activePresetId)) {
+                            activePresetId = "flat";
+                            applyScenePreset("flat");
+                        }
+                        buildPresetCards();
+                        refreshEffectPage();
+                    }
+                })
+                .show();
+    }
+
+    /** 只更新选中态与「已修改」角标，供拖动 EQ 时高频调用 */
+    private void updatePresetBadges() {
+        boolean modified = isActiveModified();
+        applyPresetBadges(effectStyleList, modified);
+        applyPresetBadges(effectSceneList, modified);
+        applyPresetBadges(effectCustomList, modified);
+        applyPresetBadges(effectSheetPresetList, modified);
+    }
+
+    private void applyPresetBadges(LinearLayout list, boolean modified) {
+        if (list == null) return;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View card = list.getChildAt(i);
+            Object tag = card.getTag();
+            boolean selected = tag != null && tag.equals(activePresetId);
+            card.findViewById(R.id.viewPresetIndicator)
+                    .setVisibility(selected ? View.VISIBLE : View.INVISIBLE);
+            card.findViewById(R.id.tvPresetBadge)
+                    .setVisibility(selected && modified ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void refreshEffectPage() {
+        if (effectPage == null || soundEffects == null) return;
+        updateSystemTakeover();
+
+        boolean takeover = soundEffects.isSystemTakeover();
+        if (effectStatusBar != null) {
+            effectStatusBar.setVisibility(takeover ? View.VISIBLE : View.GONE);
+            if (takeover && tvEffectStatus != null) {
+                tvEffectStatus.setText(systemEffectMode == SYSTEM_EFFECT_SYSTEM
+                        ? getString(R.string.music_effect_system_passthrough)
+                        : getString(R.string.music_effect_system_active));
+            }
+        }
+
+        if (effectModeList != null) {
+            for (int i = 0; i < effectModeList.getChildCount(); i++) {
+                View row = effectModeList.getChildAt(i);
+                ((ImageView) row.findViewById(R.id.ivQualityCheck)).setImageResource(
+                        i == systemEffectMode ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+            }
+        }
+
+        if (effectEqView != null) {
+            effectEqView.setGains(soundEffects.getEqGains());
+            effectEqView.setBandFreqs(soundEffects.getEqFreqs());
+            if (swEffectFine != null && swEffectFine.isChecked()) effectEqView.setActiveBand(effectFineBand);
+        }
+        updatePresetBadges();
+        syncQuickSliders();
+        if (swEffectFine != null && swEffectFine.isChecked()) refreshFinePanel();
+
+        if (sbEffectBass != null) {
+            sbEffectBass.setProgress(Math.round(soundEffects.getBass() * 100f));
+            tvEffectBass.setText(Math.round(soundEffects.getBass() * 100f) + "%");
+        }
+        if (sbEffectReverb != null) {
+            sbEffectReverb.setProgress(Math.round(soundEffects.getReverbMix() * 100f));
+            tvEffectReverb.setText(Math.round(soundEffects.getReverbMix() * 100f) + "%");
+        }
+        if (sbEffectWidth != null) {
+            sbEffectWidth.setProgress(Math.round(soundEffects.getWidth() * 100f));
+            tvEffectWidth.setText(Math.round(soundEffects.getWidth() * 100f) + "%");
+        }
+        if (tvEffectCenter != null) {
+            tvEffectCenter.setText(centerLabel(soundEffects.getCenterCancel()));
+        }
+        if (tvEffectCrossfeed != null) {
+            tvEffectCrossfeed.setText(soundEffects.isMultichannel()
+                    ? getString(R.string.music_effect_multichannel)
+                    : crossfeedLabel(soundEffects.getCrossfeed()));
+        }
+
+        float hp = soundEffects.getHighPassHz();
+        if (tvEffectHighPass != null) {
+            tvEffectHighPass.setText(hp > 0f
+                    ? Math.round(hp) + "Hz" : getString(R.string.music_effect_high_pass_off));
+        }
+        if (tvEffectTarget != null) {
+            tvEffectTarget.setText(String.format(Locale.US, "%.0f LUFS", soundEffects.getTargetLufs()));
+        }
+        if (tvEffectLimiter != null) {
+            tvEffectLimiter.setText(soundEffects.isLimiterEnabled()
+                    ? getString(R.string.music_effect_limiter_on)
+                    : getString(R.string.music_effect_limiter_off));
+        }
+        if (tvEffectLoudnessGain != null) {
+            if (!soundEffects.isLoudnessEnabled()) {
+                tvEffectLoudnessGain.setText(getString(R.string.music_effect_off));
+            } else if (Math.abs(soundEffects.getLoudnessGainDb()) < 0.05f) {
+                tvEffectLoudnessGain.setText(getString(R.string.music_effect_loudness_waiting));
+            } else {
+                tvEffectLoudnessGain.setText(String.format(Locale.US, "%+.1f dB",
+                        soundEffects.getLoudnessGainDb()));
+            }
+        }
+        if (tvEffectRoute != null) tvEffectRoute.setText(OutputRoute.labelRes(effectRoute));
+        if (swEffectLoudness != null) swEffectLoudness.setChecked(soundEffects.isLoudnessEnabled());
+        if (swEffectDeviceMemory != null) {
+            swEffectDeviceMemory.setChecked(SoundPresetStore.isDeviceMemoryEnabled(this));
+        }
+    }
+
+    private void cycleHighPass() {
+        float hp = soundEffects.getHighPassHz();
+        float next;
+        if (hp <= 0f) next = 60f;
+        else if (hp < 70f) next = 80f;
+        else if (hp < 90f) next = 100f;
+        else if (hp < 110f) next = 120f;
+        else next = 0f;
+        soundEffects.setHighPassHz(next);
+        saveActiveRouteState();
+        refreshEffectPage();
+    }
+
+    private void cycleTargetLufs() {
+        float current = soundEffects.getTargetLufs();
+        int index = 0;
+        float best = Float.MAX_VALUE;
+        for (int i = 0; i < SoundEffectEngine.TARGET_LUFS.length; i++) {
+            float diff = Math.abs(SoundEffectEngine.TARGET_LUFS[i] - current);
+            if (diff < best) {
+                best = diff;
+                index = i;
+            }
+        }
+        index = (index + 1) % SoundEffectEngine.TARGET_LUFS.length;
+        soundEffects.setTargetLufs(SoundEffectEngine.TARGET_LUFS[index]);
+        refreshEffectPage();
+    }
+
+    /** 一级入口：预设 + 低音/高音双滑块 + 旁通，覆盖轻量需求 */
+    private void showEffectSheet() {
+        if (soundEffects == null) return;
+        final Dialog dialog = showBottomSheet(R.layout.music_effect_sheet);
+        dialog.findViewById(R.id.effectSheetScrim).setOnClickListener(v -> dialog.dismiss());
+
+        final LinearLayout presetList = dialog.findViewById(R.id.sheetPresetList);
+        effectSheetPresetList = presetList;
+        dialog.setOnDismissListener(d -> effectSheetPresetList = null);
+        final SeekBar sbBass = dialog.findViewById(R.id.sbEffectBass);
+        final SeekBar sbTreble = dialog.findViewById(R.id.sbEffectTreble);
+        final TextView tvBass = dialog.findViewById(R.id.tvEffectBass);
+        final TextView tvTreble = dialog.findViewById(R.id.tvEffectTreble);
+        syncQuickSliders(sbBass, sbTreble, tvBass, tvTreble);
+        buildPresetCards(presetList, new Runnable() {
+            @Override
+            public void run() {
+                syncQuickSliders(sbBass, sbTreble, tvBass, tvTreble);
+            }
+        });
+
+        sbBass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                applyQuickBand(0, 2, progress);
+                tvBass.setText(quickDbText(progress));
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+            }
+        });
+        sbTreble.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                applyQuickBand(7, 9, progress);
+                tvTreble.setText(quickDbText(progress));
+                updatePresetBadges();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                saveActiveRouteState();
+            }
+        });
+
+        // 旁通：按住即时对比，松手恢复。翻的是同一个 toneBypass 位，不是重建链路
+        dialog.findViewById(R.id.btnEffectSheetBypass).setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    soundEffects.setUserBypass(true);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    soundEffects.setUserBypass(false);
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        dialog.findViewById(R.id.btnEffectMore).setOnClickListener(v -> {
+            dialog.dismiss();
+            showPage(PAGE_EFFECT, true);
+        });
+    }
+
+    /** 快捷滑块是「组」操作：低音管 31/62/125Hz，高音管 4k/8k/16kHz，会覆盖这三段的独立设置 */
+    private void applyQuickBand(int from, int to, int progress) {
+        float[] gains = soundEffects.getEqGains();
+        float db = progressToDb(progress);
+        for (int i = from; i <= to && i < gains.length; i++) {
+            gains[i] = db;
+        }
+        soundEffects.setEqGains(gains);
+    }
+
+    private void syncQuickSliders(SeekBar bass, SeekBar treble, TextView tvBass, TextView tvTreble) {
+        float[] gains = soundEffects.getEqGains();
+        int bassProgress = dbToProgress((gains[0] + gains[1] + gains[2]) / 3f);
+        int trebleProgress = dbToProgress((gains[7] + gains[8] + gains[9]) / 3f);
+        bass.setProgress(bassProgress);
+        treble.setProgress(trebleProgress);
+        tvBass.setText(quickDbText(bassProgress));
+        tvTreble.setText(quickDbText(trebleProgress));
+    }
+
+    private static int progressToDb(int progress) {
+        return progress - 6;
+    }
+
+    private static int dbToProgress(float db) {
+        int v = Math.round(db) + 6;
+        if (v < 0) v = 0;
+        if (v > 12) v = 12;
+        return v;
+    }
+
+    private static String quickDbText(int progress) {
+        int db = progressToDb(progress);
+        return (db > 0 ? "+" : "") + db + "dB";
+    }
+
     private void refreshQualitySettings() {
         buildQualityRows(wifiQualityList, true);
         buildQualityRows(mobileQualityList, false);
@@ -6472,6 +7682,7 @@ public class AudioPlayerActivity extends BaseActivity {
         else if (page == PAGE_DESKTOP_LYRIC) refreshDesktopLyricLabels();
         else if (page == PAGE_MUSIC_STATS) buildStatsPage(true);
         else if (page == PAGE_QUALITY) refreshQualitySettings();
+        else if (page == PAGE_EFFECT) refreshEffectPage();
         else if (page == PAGE_MINE) refreshMineTitle();
         View target = page == PAGE_HOME ? musicHome
                 : page == PAGE_NOW_PLAYING ? nowPlayingPage
@@ -6480,6 +7691,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 : page == PAGE_DESKTOP_LYRIC ? desktopLyricPage
                 : page == PAGE_MUSIC_STATS ? statsPage
                 : page == PAGE_QUALITY ? qualitySettingsPage
+                : page == PAGE_EFFECT ? effectPage
                 : page == PAGE_MINE ? minePage
                 : page == PAGE_FAVORITE ? favoritePage
                 : page == PAGE_RECENT ? recentPage
@@ -6502,6 +7714,7 @@ public class AudioPlayerActivity extends BaseActivity {
         setPageVisible(desktopLyricPage, page == PAGE_DESKTOP_LYRIC);
         setPageVisible(statsPage, page == PAGE_MUSIC_STATS);
         setPageVisible(qualitySettingsPage, page == PAGE_QUALITY);
+        setPageVisible(effectPage, page == PAGE_EFFECT);
         setPageVisible(minePage, page == PAGE_MINE);
         setPageVisible(lyricPage, page == PAGE_LYRIC);
         setPageVisible(favoritePage, page == PAGE_FAVORITE);
@@ -6519,6 +7732,7 @@ public class AudioPlayerActivity extends BaseActivity {
             bottomBar.setVisibility(page == PAGE_NOW_PLAYING || page == PAGE_LYRIC
                     || page == PAGE_SETTINGS || page == PAGE_PLAY_SETTINGS
                     || page == PAGE_DESKTOP_LYRIC || page == PAGE_QUALITY
+                    || page == PAGE_EFFECT
                     || page == PAGE_ADD_FROM_RECENT || page == PAGE_BATCH_SELECT
                     || page == PAGE_PLAYLIST_BATCH
                     ? View.GONE : View.VISIBLE);
@@ -6607,8 +7821,10 @@ public class AudioPlayerActivity extends BaseActivity {
             showTimerSheet();
         });
 
-        dialog.findViewById(R.id.btnPlayerTrackEffect).setOnClickListener(v ->
-                toast(getString(R.string.mine_toast_soon)));
+        dialog.findViewById(R.id.btnPlayerTrackEffect).setOnClickListener(v -> {
+            dialog.dismiss();
+            showEffectSheet();
+        });
 
         ((TextView) dialog.findViewById(R.id.tvPlayerTrackQuality)).setText(
                 QUALITY_LABELS[currentQualityIndex()]);
@@ -7295,6 +8511,9 @@ public class AudioPlayerActivity extends BaseActivity {
             desktopLyric = null;
         }
         unregisterNoisyReceiver();
+        unregisterAudioDeviceCallback();
+        // 退出前把当前输出路径上的音效配置落盘
+        saveActiveRouteState();
         if (player != null) {
             player.release();
             player = null;
@@ -7309,6 +8528,14 @@ public class AudioPlayerActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_EFFECT_EXPORT) {
+            if (resultCode == RESULT_OK && data != null) handleExportResult(data.getData());
+            return;
+        }
+        if (requestCode == REQUEST_EFFECT_IMPORT) {
+            if (resultCode == RESULT_OK && data != null) handleImportResult(data.getData());
+            return;
+        }
         if (requestCode == REQUEST_PICK_SOURCE) {
             if (resultCode != RESULT_OK || data == null) return;
             Uri uri = data.getData();
@@ -7395,6 +8622,11 @@ public class AudioPlayerActivity extends BaseActivity {
         if (currentPage == PAGE_PLAY_SETTINGS || currentPage == PAGE_DESKTOP_LYRIC
                 || currentPage == PAGE_QUALITY) {
             showPage(PAGE_SETTINGS, true);
+            return;
+        }
+        if (currentPage == PAGE_EFFECT) {
+            // 音效是从播放页的歌曲抽屉进来的，退回去也回播放页
+            showPage(PAGE_NOW_PLAYING, true);
             return;
         }
         if (currentPage == PAGE_MUSIC_STATS) {

@@ -22,6 +22,7 @@
 | 通知与后台 | `music/MusicNotificationService.java` | 前台服务 + `MediaSessionCompat`，通知栏 / 锁屏 / 蓝牙控制 |
 | 桌面歌词 | `music/DesktopLyricWindow.java` | `TYPE_APPLICATION_OVERLAY` 悬浮窗 |
 | 缓存 | `music/MusicAudioCache.java` | ExoPlayer `SimpleCache` + `CacheDataSource` |
+| 音效 | `music/dsp/` | 自研 DSP 链（EQ / 高通 / 响度 / 限幅）、预设、输出路径、系统音效探测，见 `design-sound-effects.md` |
 | 统计 | `music/PlayRecord.java`、`PlayHistory.java`、`MusicStats.java` | 播放记录、持久化、周期统计 |
 | 自定义 View | `ui/widget/MusicCoverView`、`MusicAmbientDrawable`、`SnapHorizontalScrollView`、`SwipeCardLayout`、`StatsTrendView`、`StatsHourBarView`、`StatsDonutView` | 封面裁切、封面色背景、卡片吸附、上下滑切歌、三张统计图 |
 | 工具 | `util/LunarCalendarUtils.java` | 农历与二十四节气 |
@@ -57,6 +58,7 @@
 | `PAGE_DESKTOP_LYRIC` | 16 | 桌面歌词 | `music_desktop_lyric_page.xml` |
 | `PAGE_MUSIC_STATS` | 17 | 听歌画像 | `music_stats_page.xml` |
 | `PAGE_QUALITY` | 18 | 音质选择 | `music_quality_settings_page.xml` |
+| `PAGE_EFFECT` | 19 | 音效 | `music_effect_page.xml` |
 
 返回键在 `onBackPressed()` 里按页面层级逐层退；全部歌单页的搜索框展开时先收搜索框再退出。
 
@@ -323,6 +325,10 @@
 | `music_playlist_sort` | 自建歌单内排序（按歌单 id） |
 | `music_play_history` | 播放记录（≤2000） |
 | `music_audio_cache` | 音频缓存上限（MB） |
+| `music_effect_route_state` | 四个输出路径各自的音效参数快照（JSON） |
+| `music_effect_options` | 按设备记忆、限幅、响度匹配、目标电平、音频处理模式 |
+| `music_settings` 内 `effect_advanced` | 音效页「高级设置」是否展开 |
+| `music_loudness` | 曲目响度缓存（`平台:歌曲id` → LUFS） |
 | `music_desktop_lyric` | 桌面歌词字号/透明度/颜色/行数/对齐/位置/锁定 |
 | `lx_music_sources` | 音源脚本元信息与启用状态 |
 | `music_downloads` / `music_cache` | 下载与缓存目录（文件系统） |
@@ -340,19 +346,23 @@
 
 ## 九、已知限制与待完成
 
-- 「下载」「音效」「分享」「下载设置」「推荐黑名单」「导入歌单」目前是占位入口，点击只提示未完成。
+- 「下载」「分享」「下载设置」「推荐黑名单」「导入歌单」目前是占位入口，点击只提示未完成。
+- 音效已做两阶段（10 段图形 + 参数 EQ / 场景预设 / 虚拟低音 / 展宽 / 交叉馈送 / 人声消除 / 混响 /
+  响度两段式 / 真峰限幅 / 按设备记忆 / 系统音效让位 / 预设导入导出），HRTF 与车载噪声补偿未做，
+  见 `design-sound-effects.md`。
 - 平台接口均为公开无签名接口，平台改字段或加风控会失效；解析已尽量防御式，但仍需随平台调整。
 - 音源脚本是第三方脚本，上游接口失效时表现为「能搜到、播不了」，需要用户更换脚本。
 - 播放模式只保留顺序与单曲，随机模式已移除。
 - 音乐模块按手机竖屏设计，未做 TV / 平板 / 横屏适配。
 
-## 十、迭代记录（2026-12-07 ~ 12-09）
+## 十、迭代记录（2026-12-07 ~ 12-13）
 
 | 日期 | 主要改动 |
 | --- | --- |
 | 12-07 | 新增音乐模块（`5c79a17`）：LX 音源引擎、五平台接口、单 Activity 页面骨架；应用图标改矢量自适应；统一音乐图标；独立搜索页与自建歌单页；首页五平台随机汇总 + 咪咕；类喜欢集合详情与全量歌曲；首页滚动隔离、全部歌单页；歌词跨平台回退、逐字歌词与点击跳转；首页卡片吸附、设置页重做；通知栏服务、桌面歌词、队列记忆、淡入淡出、上下滑切歌 |
 | 12-08 | 播放页返回固定到「我的」；控制组件尺寸统一；Mine 歌单标签；全部歌单页返回来源；Mine 标题农历节气；删除内置演示源；PlatformApi 补齐；封面主色环境背景；切歌进度闪回修复；QQ / 网易云 / 酷我歌单解析修复；听歌画像（记录、统计、三张 Canvas 图）；缓存管理、本地导入、音源启停 |
 | 12-09 | 播放设置精简、音质选择二级页、定时关闭；歌曲详情抽屉与临时音质；桌面歌词扩展（字号/透明度/颜色/行数/对齐）；全局主题色统一 #4DC997；音频缓存与上限抽屉；批量替换模块图标；LX 混淆脚本导入兼容与预加载优化 |
+| 12-13 | 音效第一阶段落地：自研 DSP 链（10 段图形 EQ / 外放高通 / 响度两段式 / 前瞻真峰限幅 / 增益斜坡）接入 ExoPlayer 音频出口；6 条场景预设 + 4 条设备基线叠加；按输出路径记忆；系统音效三档让位；音效抽屉与 `PAGE_EFFECT` 二级页；淡入淡出从 `player.setVolume` 迁到 DSP 增益节点。第二阶段：参数 EQ（对数坐标 + 精细视图）、虚拟低音、立体声展宽、交叉馈送（多声道自动旁通）、人声消除、Schroeder 混响、预设另存为与 SAF 导入导出。第三阶段前置：新增 8 条音色风格预设（流行/摇滚/古典/爵士/电子/人声/重低音/轻音乐），音效页重排为「风格 + 场景 + 快速调节（低音/高音/人声）」并把专业参数折叠进「高级设置」；设置页新增「音效设置」入口行 |
 
 ## 十一、构建验证
 
