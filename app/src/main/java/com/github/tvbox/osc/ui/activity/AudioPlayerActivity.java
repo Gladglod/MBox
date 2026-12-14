@@ -5884,27 +5884,9 @@ public class AudioPlayerActivity extends BaseActivity {
         pendingLxIndex = -1;
         final int index = currentIndex;
         qualityIndex = currentQualityIndex();
-        // 原平台正在熔断：别再白等一次超时，直接按健康度找别的平台
-        if (sourceBalancer.isCoolingDown(track.source, MusicSourceBalancer.LANE_URL)) {
-            tvEngineStatus.setText(getString(R.string.audio_source_cooldown,
-                    sourceBalancer.cooldownSeconds(track.source, MusicSourceBalancer.LANE_URL)));
-            findFallbackSource(track, 0, new SourceFoundCallback() {
-                @Override
-                public void onFound(MusicTrack candidate) {
-                    if (isFinishing() || currentIndex != index) return;
-                    resolveWithFallback(candidate, autoPlay, index, 1, false);
-                }
-
-                @Override
-                public void onNone() {
-                    if (isFinishing() || currentIndex != index) return;
-                    // 所有平台都在冷却，也得给原平台一次机会，否则永远没人恢复
-                    tvEngineStatus.setText(R.string.audio_resolving);
-                    resolveWithFallback(track, autoPlay, index, 0, false);
-                }
-            });
-            return;
-        }
+        // 熔断只影响「回退时优先找谁」，绝不能跳过这首曲子自己的平台。
+        // 之前冷却时直接去搜索别的平台，找到同款后原平台再也没被尝试，
+        // 于是本来有源的歌也被报成「暂无该歌曲源」，而且会一路传染下去。
         tvEngineStatus.setText(R.string.audio_resolving);
         resolveWithFallback(track, autoPlay, index, 0, false);
     }
@@ -6020,11 +6002,11 @@ public class AudioPlayerActivity extends BaseActivity {
             resolveFailStreak++;
             lastFailedIndex = index;
         }
+        // 整队都失败也照样往后切：这里原来直接 return，界面就永久停在
+        // 「暂无该歌曲源」不动了，用户以为后面有源的歌也坏了。
         if (resolveFailStreak >= queue.size()) {
-            tvEngineStatus.setText(noSource + "\n" + getString(R.string.audio_resolve_all_failed));
             toast(getString(R.string.audio_resolve_all_failed));
             resolveFailStreak = 0;
-            return;
         }
         scheduleAutoSkip(index);
     }

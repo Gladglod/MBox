@@ -36,6 +36,16 @@ public final class MusicSourceBalancer {
             "聚合", "合集", "多源", "aggregate", "allinone", "all-in-one", "union"
     };
 
+    /**
+     * 这些是「这首歌没有」，不是「这个平台坏了」。
+     * 不能拿它们去熔断平台，否则一首冷门歌会把所有源都冷却，
+     * 后面本来有源的歌也跟着播不了。
+     */
+    private static final String[] CONTENT_MISS = {
+            "没有返回播放地址", "没有音源支持", "没有找到同款", "没有找到歌词",
+            "解析失败", "音源已关闭", "not found", "没有可播放"
+    };
+
     private static class Health {
         int failures;
         long coolDownUntil;
@@ -69,6 +79,7 @@ public final class MusicSourceBalancer {
      */
     public void recordFailure(String source, String lane, String error) {
         if (TextUtils.isEmpty(source)) return;
+        if (isContentMiss(error)) return;
         Health health = lane(lane).get(source);
         if (health == null) {
             health = new Health();
@@ -82,6 +93,15 @@ public final class MusicSourceBalancer {
             health.coolDownUntil = Math.min(System.currentTimeMillis() + backoff,
                     System.currentTimeMillis() + MAX_COOLDOWN_MS);
         }
+    }
+
+    private static boolean isContentMiss(String error) {
+        if (TextUtils.isEmpty(error)) return false;
+        String value = error.toLowerCase(Locale.ROOT);
+        for (String word : CONTENT_MISS) {
+            if (value.contains(word.toLowerCase(Locale.ROOT))) return true;
+        }
+        return false;
     }
 
     /** 记录一次实际请求，供轮转排序使用 */
