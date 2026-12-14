@@ -11,18 +11,16 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.base.BaseActivity;
-import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.ui.dialog.ConfirmClearDialog;
-import com.github.tvbox.osc.ui.tv.QRCodeGen;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.FileUtils;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.HistoryHelper;
+import com.github.tvbox.osc.util.MotionCompat;
 import com.github.tvbox.osc.util.ShortDramaConfig;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.hjq.permissions.OnPermissionCallback;
@@ -38,7 +36,7 @@ import java.util.List;
 
 import com.github.tvbox.osc.util.GlassTip;
 /**
- * 「数据源地址」页面：编辑点播 / 直播地址、扫码导入、本地配置文件导入，以及历史配置列表。
+ * 「数据源地址」页面：编辑点播 / 直播地址、本地配置文件导入，以及历史配置列表。
  * 历史配置记录在 {@link HawkConfig#API_HISTORY} 与 {@link HawkConfig#LIVE_API_HISTORY}，
  * 最新的排在最前面，可直接点选切换。
  */
@@ -87,25 +85,28 @@ public class ApiSettingActivity extends BaseActivity {
                 save();
             }
         });
-        findViewById(R.id.btnPickApi).setOnClickListener(new View.OnClickListener() {
+        bindPressable(R.id.btnPickApi, new Runnable() {
             @Override
-            public void onClick(View v) {
-                FastClickCheckUtil.check(v);
+            public void run() {
                 openLocalConfig(false);
             }
         });
-        findViewById(R.id.btnPickLive).setOnClickListener(new View.OnClickListener() {
+        bindPressable(R.id.btnPickLive, new Runnable() {
             @Override
-            public void onClick(View v) {
-                FastClickCheckUtil.check(v);
+            public void run() {
                 openLocalConfig(true);
             }
         });
-        findViewById(R.id.btnPermission).setOnClickListener(new View.OnClickListener() {
+        bindPressable(R.id.btnPermission, new Runnable() {
             @Override
-            public void onClick(View v) {
-                FastClickCheckUtil.check(v);
+            public void run() {
                 requestStoragePermission();
+            }
+        });
+        bindPressable(R.id.rowDramaSource, new Runnable() {
+            @Override
+            public void run() {
+                jumpActivity(ShortDramaSourceActivity.class);
             }
         });
         findViewById(R.id.tvClearHistory).setOnClickListener(new View.OnClickListener() {
@@ -120,17 +121,23 @@ public class ApiSettingActivity extends BaseActivity {
         inputLive.setText(Hawk.get(HawkConfig.LIVE_API_URL, ""));
 
         tvDramaSourceValue = findViewById(R.id.tvDramaSourceValue);
-        findViewById(R.id.rowDramaSource).setOnClickListener(new View.OnClickListener() {
+        refreshDramaSourceValue();
+
+        buildHistory();
+    }
+
+    /** 玻璃行 / 胶囊按钮统一按压反馈：整块轻微缩放，替代系统灰 ripple */
+    private void bindPressable(int viewId, final Runnable action) {
+        View view = findViewById(viewId);
+        if (view == null) return;
+        MotionCompat.attachPressScale(view);
+        view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
-                jumpActivity(ShortDramaSourceActivity.class);
+                action.run();
             }
         });
-        refreshDramaSourceValue();
-
-        refreshQRCode();
-        buildHistory();
     }
 
     @Override
@@ -218,11 +225,12 @@ public class ApiSettingActivity extends BaseActivity {
         if (history.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText("还没有历史配置，保存一次后会自动记录");
-            empty.setTextColor(getResources().getColor(R.color.ui_muted));
+            empty.setTextColor(getResources().getColor(R.color.ui_text_secondary));
             empty.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
-                    getResources().getDimensionPixelSize(R.dimen.ts_14));
-            int pad = dp(12);
-            empty.setPadding(pad, pad, pad, pad);
+                    getResources().getDimensionPixelSize(R.dimen.ts_16));
+            int padH = dp(14);
+            int padV = dp(16);
+            empty.setPadding(padH, padV, padH, padV);
             historyContainer.addView(empty);
             return;
         }
@@ -233,6 +241,7 @@ public class ApiSettingActivity extends BaseActivity {
             View row = inflater.inflate(R.layout.item_api_history_row, historyContainer, false);
             ((TextView) row.findViewById(R.id.tvApi)).setText(api);
             row.findViewById(R.id.tvCurrent).setVisibility(api.equals(current) ? View.VISIBLE : View.GONE);
+            MotionCompat.attachPressScale(row);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -289,8 +298,9 @@ public class ApiSettingActivity extends BaseActivity {
         divider.setBackgroundColor(getResources().getColor(R.color.ui_divider));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f)));
-        lp.leftMargin = dp(12);
-        lp.rightMargin = dp(12);
+        // 左右缩进对齐行内边距（14dp），与「我的」分组列表的分隔线一致
+        lp.leftMargin = dp(14);
+        lp.rightMargin = dp(14);
         divider.setLayoutParams(lp);
         return divider;
     }
@@ -299,20 +309,7 @@ public class ApiSettingActivity extends BaseActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    /* ============================ 扫码 / 本地文件 ============================ */
-
-    private void refreshQRCode() {
-        ImageView ivQRCode = findViewById(R.id.ivQRCode);
-        TextView tvAddress = findViewById(R.id.tvAddress);
-        try {
-            String address = ControlManager.get().getAddress(false);
-            tvAddress.setText(String.format("手机或电脑浏览器访问\n%s", address));
-            ivQRCode.setImageBitmap(QRCodeGen.generateBitmap(address + "api.html", dp(96), dp(96)));
-        } catch (Throwable th) {
-            tvAddress.setText("服务未启动，无法扫码导入");
-            ivQRCode.setImageDrawable(null);
-        }
-    }
+    /* ============================ 本地文件 / 权限 ============================ */
 
     private void requestStoragePermission() {
         if (XXPermissions.isGranted(this, Permission.Group.STORAGE)) {

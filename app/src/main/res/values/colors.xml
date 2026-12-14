@@ -201,7 +201,7 @@
     <color name="music_sheet_surface_alt">#FFF0F1F5</color>
     <color name="music_sheet_surface_pressed">#FFD8DAE2</color>
     <color name="music_sheet_divider">#14000000</color>
-    <color name="music_sheet_check">#FF2A6BE0</color>
+    <color name="music_sheet_check">#FF4DC997</color>
     <color name="music_sheet_danger">#FFD9343C</color>
     <color name="music_sheet_glass_fill">#A6FFFFFF</color>
     <color name="music_sheet_glass_fill_top">#CCFFFFFF</color>

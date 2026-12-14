@@ -120,6 +120,50 @@
                     android:textSize="@dimen/ts_14" />
             </LinearLayout>
 
+            <!-- 旁通说明条：只在「已旁通」时出现，解释这个按钮到底关了什么 -->
+            <LinearLayout
+                android:id="@+id/effectBypassBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_settings_group"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingLeft="14dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="14dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvEffectBypassHint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/music_effect_bypass_hint"
+                    android:textColor="@color/ui_text_secondary"
+                    android:textSize="@dimen/ts_14" />
+
+                <TextView
+                    android:id="@+id/btnEffectBypassRestore"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="8dp"
+                    android:paddingLeft="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="8dp"
+                    android:paddingRight="8dp"
+                    android:paddingBottom="4dp"
+                    android:text="@string/music_effect_bypass_restore"
+                    android:textColor="@color/ui_accent"
+                    android:textSize="@dimen/ts_14" />
+            </LinearLayout>
+
             <!-- ============================ 音色风格 ============================ -->
             <LinearLayout
                 android:layout_width="match_parent"

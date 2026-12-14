@@ -511,7 +511,6 @@
     <string name="music_effect_route_bluetooth">蓝牙耳机</string>
     <string name="music_effect_route_usb">USB / 外接 DAC</string>
     <string name="music_effect_bypass">旁通</string>
-    <string name="music_effect_bypass_hint">按住对比，松手恢复</string>
     <string name="music_effect_bass">低音</string>
     <string name="music_effect_treble">高音</string>
     <string name="music_effect_eq_hint">拖动频段调整增益，范围 ±12dB；EQ 在交叉馈送之前生效</string>
@@ -588,6 +587,9 @@
     <string name="music_effect_expand">展开</string>
     <string name="music_effect_collapse">收起</string>
     <string name="music_effect_summary_off">未启用</string>
+    <string name="music_effect_bypass_hint">旁通＝暂时跳过均衡器与各类音效，只保留原始音色，用来对比效果。点右上角「已旁通」即可恢复。</string>
+    <string name="music_effect_bypass_on">已旁通</string>
+    <string name="music_effect_bypass_restore">恢复音效</string>
     <string name="music_effect_preset_pop">流行</string>
     <string name="music_effect_preset_rock">摇滚</string>
     <string name="music_effect_preset_classical">古典</string>

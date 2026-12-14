@@ -612,6 +612,9 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvEffectRoute;
     private View effectStatusBar;
     private TextView tvEffectStatus;
+    private View effectBypassBar;
+    /** 音效页从哪进来的：设置页进来就退回设置页，抽屉进来就退回播放页 */
+    private int effectReturnPage = PAGE_NOW_PLAYING;
     private SwitchCompat swEffectLoudness;
     private SwitchCompat swEffectDeviceMemory;
     private SwitchCompat swEffectFine;
@@ -4781,7 +4784,7 @@ public class AudioPlayerActivity extends BaseActivity {
         findViewById(R.id.btnPlaySettingsBack).setOnClickListener(v -> onBackPressed());
 
         // 音效设置：完整的音效面板从这里也能进
-        findViewById(R.id.rowEffectSettings).setOnClickListener(v -> showPage(PAGE_EFFECT, true));
+        findViewById(R.id.rowEffectSettings).setOnClickListener(v -> openEffectPage(PAGE_SETTINGS));
 
         // 还没做的项：给个明确提示，不做成假开关
         findViewById(R.id.rowDownload).setOnClickListener(
@@ -6727,6 +6730,7 @@ public class AudioPlayerActivity extends BaseActivity {
         tvEffectRoute = effectPage.findViewById(R.id.tvEffectRoute);
         effectStatusBar = effectPage.findViewById(R.id.effectStatusBar);
         tvEffectStatus = effectPage.findViewById(R.id.tvEffectStatus);
+        effectBypassBar = effectPage.findViewById(R.id.effectBypassBar);
         swEffectLoudness = effectPage.findViewById(R.id.swEffectLoudness);
         swEffectDeviceMemory = effectPage.findViewById(R.id.swEffectDeviceMemory);
         swEffectFine = effectPage.findViewById(R.id.swEffectFine);
@@ -6805,22 +6809,10 @@ public class AudioPlayerActivity extends BaseActivity {
         effectPage.findViewById(R.id.rowEffectCrossfeed).setOnClickListener(v -> cycleCrossfeed());
         effectPage.findViewById(R.id.rowEffectManage).setOnClickListener(v -> showEffectManageSheet());
 
-        // 二级页的 A/B 旁通：按住即时对比，松手恢复
-        btnEffectBypass.setOnTouchListener((v, event) -> {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    soundEffects.setUserBypass(true);
-                    v.setAlpha(0.6f);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    soundEffects.setUserBypass(false);
-                    v.setAlpha(1f);
-                    return true;
-                default:
-                    return false;
-            }
-        });
+        // 二级页的旁通：点一下切换，状态常驻（以前是按住对比，手一松就恢复，点了像没反应）
+        btnEffectBypass.setOnClickListener(v -> toggleUserBypass());
+        View restoreBypass = effectPage.findViewById(R.id.btnEffectBypassRestore);
+        if (restoreBypass != null) restoreBypass.setOnClickListener(v -> setUserBypass(false));
 
         effectPage.findViewById(R.id.rowEffectTarget).setOnClickListener(v -> cycleTargetLufs());
         effectPage.findViewById(R.id.rowEffectLimiter).setOnClickListener(v -> {
@@ -7253,7 +7245,7 @@ public class AudioPlayerActivity extends BaseActivity {
         };
         for (int i = 0; i < names.length; i++) {
             final int mode = i;
-            View row = getLayoutInflater().inflate(R.layout.item_music_quality_option, effectModeList, false);
+            View row = getLayoutInflater().inflate(R.layout.item_effect_mode, effectModeList, false);
             ((TextView) row.findViewById(R.id.tvQualityName)).setText(names[i]);
             ((TextView) row.findViewById(R.id.tvQualityDesc)).setText(descs[i]);
             row.setOnClickListener(v -> {
@@ -7264,6 +7256,28 @@ public class AudioPlayerActivity extends BaseActivity {
             });
             effectModeList.addView(row);
         }
+    }
+
+    /**
+     * 进音效页，并记住是从哪进来的。设置页进来的要退回设置页，
+     * 歌曲抽屉进来的退回播放页，不然从设置点进来再返回会直接跳去播放界面。
+     */
+    private void openEffectPage(int from) {
+        effectReturnPage = from == PAGE_EFFECT ? PAGE_NOW_PLAYING : from;
+        // 播放列表浮层盖在页面之上，进二级页前先收起来
+        if (panelVisible) hidePanel();
+        showPage(PAGE_EFFECT, true);
+    }
+
+    /** 旁通开关：点一下切换，状态一直保持，直到再点一次 */    private void toggleUserBypass() {
+        if (soundEffects == null) return;
+        setUserBypass(!soundEffects.isUserBypass());
+    }
+
+    private void setUserBypass(boolean bypass) {
+        if (soundEffects == null) return;
+        soundEffects.setUserBypass(bypass);
+        refreshEffectPage();
     }
 
     /** 二级页：音色风格 / 使用场景 / 我的预设 分三组渲染 */
@@ -7385,11 +7399,24 @@ public class AudioPlayerActivity extends BaseActivity {
             }
         }
 
+        // 旁通状态：按钮文字与颜色跟着变，开着的时候顶部给一条说明
+        boolean bypassed = soundEffects.isUserBypass();
+        if (effectBypassBar != null) {
+            effectBypassBar.setVisibility(bypassed ? View.VISIBLE : View.GONE);
+        }
+        if (btnEffectBypass != null) {
+            btnEffectBypass.setText(bypassed
+                    ? R.string.music_effect_bypass_on : R.string.music_effect_bypass);
+            btnEffectBypass.setTextColor(bypassed
+                    ? ContextCompat.getColor(this, R.color.ui_accent)
+                    : ContextCompat.getColor(this, R.color.ui_text_secondary));
+        }
+
         if (effectModeList != null) {
             for (int i = 0; i < effectModeList.getChildCount(); i++) {
                 View row = effectModeList.getChildAt(i);
                 ((ImageView) row.findViewById(R.id.ivQualityCheck)).setImageResource(
-                        i == systemEffectMode ? R.drawable.bg_check_circle_on : R.drawable.bg_check_circle_off);
+                        i == systemEffectMode ? R.drawable.bg_effect_check_on : R.drawable.bg_effect_check_off);
             }
         }
 
@@ -7540,24 +7567,26 @@ public class AudioPlayerActivity extends BaseActivity {
             }
         });
 
-        // 旁通：按住即时对比，松手恢复。翻的是同一个 toneBypass 位，不是重建链路
-        dialog.findViewById(R.id.btnEffectSheetBypass).setOnTouchListener((v, event) -> {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    soundEffects.setUserBypass(true);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    soundEffects.setUserBypass(false);
-                    return true;
-                default:
-                    return false;
-            }
+        // 旁通：点一下切换，按钮文字跟着变。翻的是同一个 toneBypass 位，不是重建链路
+        final TextView btnSheetBypass = dialog.findViewById(R.id.btnEffectSheetBypass);
+        applySheetBypassLabel(btnSheetBypass);
+        btnSheetBypass.setOnClickListener(v -> {
+            soundEffects.setUserBypass(!soundEffects.isUserBypass());
+            applySheetBypassLabel(btnSheetBypass);
         });
         dialog.findViewById(R.id.btnEffectMore).setOnClickListener(v -> {
             dialog.dismiss();
-            showPage(PAGE_EFFECT, true);
+            openEffectPage(currentPage);
         });
+    }
+
+    /** 抽屉里的旁通按钮：开着显示「已旁通」并染色，关着显示「旁通」 */
+    private void applySheetBypassLabel(TextView button) {
+        if (button == null || soundEffects == null) return;
+        boolean bypassed = soundEffects.isUserBypass();
+        button.setText(bypassed ? R.string.music_effect_bypass_on : R.string.music_effect_bypass);
+        button.setTextColor(ContextCompat.getColor(this,
+                bypassed ? R.color.ui_accent : R.color.music_sheet_text_primary));
     }
 
     /** 快捷滑块是「组」操作：低音管 31/62/125Hz，高音管 4k/8k/16kHz，会覆盖这三段的独立设置 */
@@ -8607,8 +8636,8 @@ public class AudioPlayerActivity extends BaseActivity {
             return;
         }
         if (currentPage == PAGE_EFFECT) {
-            // 音效是从播放页的歌曲抽屉进来的，退回去也回播放页
-            showPage(PAGE_NOW_PLAYING, true);
+            // 退回进来时的那一页：设置进来的回设置，抽屉进来的回播放页
+            showPage(effectReturnPage == PAGE_EFFECT ? PAGE_NOW_PLAYING : effectReturnPage, true);
             return;
         }
         if (currentPage == PAGE_MUSIC_STATS) {

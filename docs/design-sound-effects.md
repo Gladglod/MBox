@@ -702,4 +702,72 @@ SAF 用 `ACTION_CREATE_DOCUMENT` 与 `ACTION_OPEN_DOCUMENT`，MIME `application/
 - 抽屉里仍然只有低音/高音两个滑块，没加第三个：浮层高度有限，第三个滑块会把「完整面板」按钮挤出屏幕。
 - 风格预设没有单独的「已修改」判定逻辑，沿用 `isActiveModified()` 的字段逐个比较。
 
+## 十七、三处交互问题修复（2026-12-14）
+
+### 17.1 旁通点了没反应
+
+**原因**：旁通按钮用的是 `OnTouchListener`，`ACTION_DOWN` 开、`ACTION_UP` 关。
+手指点一下，按下到抬起只有几十毫秒，旁通开了又立刻关掉，听起来、看起来都像没反应。
+这个手势本来是为「按住 A/B 对比」设计的，但没有任何提示，用户只会当成开关去点。
+
+**改法**：改成**点击切换、状态常驻**。
+
+- 二级页右上角按钮：`旁通` ⇄ `已旁通`，开着时文字用主题色（`ui_accent`）。
+- 抽屉里的按钮：同一套逻辑，`applySheetBypassLabel()` 负责改文字与颜色。
+- 开着时页面顶部出现一条说明条 `effectBypassBar`：
+  「旁通＝暂时跳过均衡器与各类音效，只保留原始音色，用来对比效果。点右上角「已旁通」即可恢复。」
+  右侧带一个「恢复音效」快捷按钮。
+- 状态不写进配置：重启后回到「不旁通」。旁通是临时对比用的，不该成为持久状态。
+
+翻的仍然是同一个 `toneBypass` 位（`userBypass || systemTakeover`），20ms `ToneMix` 斜坡，不重建链路。
+
+### 17.2 从设置进音效页，返回跳到播放页
+
+**原因**：`onBackPressed()` 里 `PAGE_EFFECT` 分支写死了 `showPage(PAGE_NOW_PLAYING)`，
+那是只有「歌曲抽屉 → 完整面板」这一条入口时才成立。设置页进来也走同一分支，于是返回越过了设置页。
+
+**改法**：加 `effectReturnPage` 记录来源页，入口统一走 `openEffectPage(int from)`：
+
+```java
+private void openEffectPage(int from) {
+    effectReturnPage = from == PAGE_EFFECT ? PAGE_NOW_PLAYING : from;
+    if (panelVisible) hidePanel();      // 播放列表浮层会盖在二级页上
+    showPage(PAGE_EFFECT, true);
+}
+```
+
+- 设置页：`openEffectPage(PAGE_SETTINGS)`
+- 歌曲抽屉：`openEffectPage(currentPage)`
+- 返回：`showPage(effectReturnPage, true)`
+
+顺带修掉一个潜在问题：进二级页前若播放列表浮层开着，先 `hidePanel()`，
+否则浮层会盖在音效页上。
+
+### 17.3 「音频处理」里的单选圈太大且是蓝色
+
+**原因**：这三行复用了音质页的 `item_music_quality_option.xml`，
+里面的 `ivQualityCheck` 是 `@dimen/vs_76`（32dp），
+选中态用 `bg_check_circle_on`，填充色是 `@color/ui_link`（#2A6BE0 链接蓝），不是主题绿。
+
+**改法**：新建音效页专用行 `item_effect_mode.xml` + 一对专用 drawable：
+
+| 项 | 原值 | 现值 |
+| --- | --- | --- |
+| 行背景 | `bg_music_sheet_row` | `bg_settings_row`（跟音效页其它行一致） |
+| 单选圈尺寸 | `vs_76`（32dp） | `vs_56`（22dp） |
+| 选中色 | `ui_link` #2A6BE0 | `ui_accent` #4DC997 |
+| 标题/说明色 | 抽屉色板 | `ui_text_primary` / `ui_text_tertiary` |
+
+只改了音效页这一处，`bg_check_circle_on` 在 TV 端弹窗与音质页仍按原样使用——
+那是另一套设计语言，不在这次范围内。
+
+### 17.4 自测
+
+19. 点右上角「旁通」：文字变「已旁通」并染成主题绿，顶部出现说明条，声音明显变「干」。
+20. 再点一次：恢复音效，说明条消失。
+21. 抽屉里点「旁通」：按钮变「已旁通」，关掉抽屉后进二级页，状态一致。
+22. 设置 → 音效设置 → 返回：回到设置页，不是播放页。
+23. 播放页 → 歌曲详情 → 音效 → 完整面板 → 返回：回到播放页。
+24. 音频处理三行：单选圈 22dp、选中为绿色，与页面其它行样式一致。
+
 

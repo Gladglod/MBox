@@ -114,6 +114,8 @@ public class MineSettingActivity extends BaseActivity {
     private String updateStatus = "";
     private boolean checkingUpdate;
     private TipDialog updateErrorTip;
+    /** 「从备份导入」的确认弹窗：按钮回调里要关掉它自己，所以挂在字段上 */
+    private TipDialog backupConfirmDialog;
 
     private interface Action {
         void run();
@@ -1571,6 +1573,9 @@ public class MineSettingActivity extends BaseActivity {
     /**
      * 备份 = 用户用系统文件选择器自选保存位置，把配置快照导出成 JSON；
      * 同步 = 在另一台设备（或重装后）选择备份文件读回，覆盖现有同名配置。
+     *
+     * <p>快照同时包含<b>观看历史（含播放进度）与收藏</b>：它们存在 Room 库里，
+     * 之前只备份设置项，换机后媒体数据全丢。</p>
      */
     private void buildBackup() {
         header("备份");
@@ -1578,10 +1583,16 @@ public class MineSettingActivity extends BaseActivity {
         addInfoRow("备份范围", new TextProvider() {
             @Override
             public String get() {
-                return "数据源配置 · 外观主题 · 播放与字幕 · 直播 · 弹幕 · 播放手势 · 短剧源。 观看记录与收藏等媒体数据。";
+                return "数据源 · 外观主题 · 播放与字幕 · 直播 · 弹幕 · 播放手势 · 短剧源 · 观看历史（含进度） · 收藏";
             }
         });
-        addActionRow("备份配置", "弹出系统文件选择器，自行选择保存位置与文件名", new Action() {
+        addInfoRow("本机数据", new TextProvider() {
+            @Override
+            public String get() {
+                return BackupUtil.localCounts().describe();
+            }
+        });
+        addActionRow("备份配置", "导出为 JSON 文件，自行选择保存位置与文件名", new Action() {
             @Override
             public void run() {
                 startBackupExport();
@@ -1590,7 +1601,7 @@ public class MineSettingActivity extends BaseActivity {
 
         header("同步");
         card();
-        addActionRow("从备份导入", "选择之前导出的备份文件，同一项设置将被覆盖", new Action() {
+        addActionRow("从备份导入", "同名设置会被覆盖；观看历史与收藏按条目合并，保留较新的一条", new Action() {
             @Override
             public void run() {
                 startBackupImport();
@@ -1640,7 +1651,8 @@ public class MineSettingActivity extends BaseActivity {
     private void writeBackupToUri(Uri uri) {
         OutputStream output = null;
         try {
-            byte[] data = BackupUtil.buildJson().getBytes(StandardCharsets.UTF_8);
+            BackupUtil.Snapshot snapshot = BackupUtil.buildSnapshot();
+            byte[] data = snapshot.json.getBytes(StandardCharsets.UTF_8);
             output = getContentResolver().openOutputStream(uri);
             if (output == null) {
                 GlassTip.show(this, "保存位置无法写入");
@@ -1648,7 +1660,8 @@ public class MineSettingActivity extends BaseActivity {
             }
             output.write(data);
             output.flush();
-            GlassTip.show(this, "备份成功（" + data.length / 1024 + " KB）");
+            int kb = Math.max(1, data.length / 1024);
+            GlassTip.show(this, "备份成功：" + snapshot.counts.describe() + "（" + kb + " KB）");
         } catch (Throwable th) {
             GlassTip.show(this, "备份失败：" + th.getMessage());
         } finally {
@@ -1673,7 +1686,47 @@ public class MineSettingActivity extends BaseActivity {
             while ((line = reader.readLine()) != null) {
                 sb.append(line).append('\n');
             }
-            BackupUtil.RestoreResult result = BackupUtil.restore(sb.toString());
+            final String json = sb.toString();
+            BackupUtil.Counts counts = BackupUtil.preview(json);
+            if (counts == null) {
+                GlassTip.show(this, "这不是有效的备份文件");
+                return;
+            }
+            // 导入会覆盖本机设置，先让用户确认一次（媒体数据是合并，不会清掉本机的）
+            TipDialog dialog = new TipDialog(this,
+                    "将导入 " + counts.describe() + "。\n同名设置会被覆盖，观看历史与收藏按条目合并（保留较新的一条）。",
+                    "取消", "开始导入", new TipDialog.OnListener() {
+                @Override
+                public void left() {
+                    dismissQuietly(backupConfirmDialog);
+                }
+
+                @Override
+                public void right() {
+                    dismissQuietly(backupConfirmDialog);
+                    applyBackupJson(json);
+                }
+
+                @Override
+                public void cancel() {
+                }
+            });
+            backupConfirmDialog = dialog;
+            dialog.show();
+        } catch (Throwable th) {
+            GlassTip.show(this, "读取备份失败：" + th.getMessage());
+        } finally {
+            try {
+                if (reader != null) reader.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** 真正落库：设置项 + 观看历史 / 收藏，并把需要即时生效的部分刷新掉 */
+    private void applyBackupJson(String json) {
+        try {
+            BackupUtil.RestoreResult result = BackupUtil.restore(json);
             // 即时生效的类型：主题 / 播放内核 / 弹幕事件
             if (result.uiModeChanged) {
                 ThemeUtil.setMode(Hawk.get(HawkConfig.UI_MODE, ThemeUtil.getMode()));
@@ -1684,18 +1737,30 @@ public class MineSettingActivity extends BaseActivity {
             if (result.danmuChanged) {
                 postDanmuSettings();
             }
+            if (result.mediaChanged()) {
+                // 播放历史 / 收藏页都监听这个事件，导完立刻能看到新数据
+                EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_HISTORY_REFRESH));
+            }
             refreshRows();
-            GlassTip.show(this, "已同步 " + result.count + " 项配置"
-                    + (isApiConfigIncluded(sb.toString()) ? "；数据源配置重启应用后生效" : ""));
+            StringBuilder msg = new StringBuilder("已导入 " + result.count + " 项设置");
+            if (result.historyCount > 0 || result.historyKept > 0) {
+                msg.append("；观看历史新增 ").append(result.historyCount);
+                if (result.historyKept > 0) msg.append("、保留本机较新 ").append(result.historyKept);
+                msg.append(" 条");
+            }
+            if (result.collectCount > 0 || result.collectKept > 0) {
+                msg.append("；收藏新增 ").append(result.collectCount);
+                if (result.collectKept > 0) msg.append("、已有 ").append(result.collectKept);
+                msg.append(" 个");
+            }
+            if (isApiConfigIncluded(json)) {
+                msg.append("。数据源配置重启应用后生效");
+            }
+            GlassTip.show(this, msg.toString());
         } catch (org.json.JSONException je) {
             GlassTip.show(this, "这不是有效的备份文件");
         } catch (Throwable th) {
             GlassTip.show(this, "读取备份失败：" + th.getMessage());
-        } finally {
-            try {
-                if (reader != null) reader.close();
-            } catch (Throwable ignored) {
-            }
         }
     }
 
