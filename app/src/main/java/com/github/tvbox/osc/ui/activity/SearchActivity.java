@@ -124,6 +124,9 @@ public class SearchActivity extends BaseActivity {
 
     /** 聚合搜索（默认）：搜索页只做发现 / 输入，结果交给 FastSearchActivity；关闭时本页直接出结果 */
     private boolean aggregateSearchMode;
+    /** 短剧页等入口带过来的限定源：本页搜索只查这个站点 */
+    private String limitSourceKey = "";
+    private String limitSourceName = "";
 
     @Override
     protected int getLayoutResID() {
@@ -135,7 +138,13 @@ public class SearchActivity extends BaseActivity {
     private static Boolean isSearchBack;
     @Override
     protected void init() {
-        aggregateSearchMode = isAggregateSearchMode();
+        Bundle extras = getIntent() == null ? null : getIntent().getExtras();
+        if (extras != null) {
+            limitSourceKey = extras.getString("limitSourceKey", "");
+            limitSourceName = extras.getString("limitSourceName", "");
+        }
+        // 限定源时只在当前页搜索，不再跳到全平台聚合页
+        aggregateSearchMode = TextUtils.isEmpty(limitSourceKey) && isAggregateSearchMode();
         initView();
         initViewModel();
         initData();
@@ -181,6 +190,11 @@ public class SearchActivity extends BaseActivity {
         discoverScroll = findViewById(R.id.discoverScroll);
         historySection = findViewById(R.id.historySection);
         etSearch = findViewById(R.id.etSearch);
+        if (!TextUtils.isEmpty(limitSourceName)) {
+            etSearch.setHint("在「" + limitSourceName + "」中搜索");
+            View checkbox = findViewById(R.id.tvSearchCheckboxBtn);
+            if (checkbox != null) checkbox.setVisibility(View.GONE);
+        }
         ivClearInput = findViewById(R.id.ivClearInput);
         tvCancel = findViewById(R.id.tvCancel);
         tvSearch = findViewById(R.id.tvSearch);
@@ -695,6 +709,10 @@ public class SearchActivity extends BaseActivity {
 
     private void initCheckedSourcesForSearch() {
         mCheckSources = SearchHelper.getSourcesForSearch();
+        if (!TextUtils.isEmpty(limitSourceKey)) {
+            mCheckSources = new HashMap<>();
+            mCheckSources.put(limitSourceKey, TextUtils.isEmpty(limitSourceName) ? limitSourceKey : limitSourceName);
+        }
     }
 
     public static void setCheckedSourcesForSearch(HashMap<String,String> checkedSources) {

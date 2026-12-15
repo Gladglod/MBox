@@ -53,6 +53,9 @@
             android:name=".ui.activity.LivePlayActivity"
             />
         <activity
+            android:name=".ui.activity.SourceResultActivity"
+            />
+        <activity
             android:name=".ui.activity.AudioPlayerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:launchMode="singleTop" />

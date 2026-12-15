@@ -131,6 +131,16 @@ public class ShortDramaFragment extends BaseLazyFragment {
         startScan(false);
     }
 
+    /** 供首页搜索钮使用：把搜索范围限制在当前短剧源 */
+    public String getCurrentSourceKey() {
+        return selected == null ? null : selected.sourceKey;
+    }
+
+    /** 当前短剧源的展示名（可能带分类后缀） */
+    public String getCurrentSourceName() {
+        return selected == null ? null : sourceLabel(selected);
+    }
+
     @Override
     protected void onFragmentResume() {
         super.onFragmentResume();

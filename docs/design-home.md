@@ -5,8 +5,13 @@
 ## 页签（没有顶栏）
 
 - **频道页签**（`mTabLayout`）常驻页面顶部，是切分类的主动作；第 0 页固定「热门推荐」。
-  有细分筛选的分类在文字右侧带漏斗图标，点击贴着该页签展开筛选面板（`openCategoryFilter()`）。
-  高度用 `minHeight + wrap_content`，字号跟随系统后也不会被裁掉。
+  保持纯文字风格，选中态改成**加粗文字 + `bg_home_tab_selected` 低透明度绿色圆角胶囊**，
+  与底部导航的绿色呼应。高度用 `minHeight + wrap_content`，字号跟随系统后也不会被裁掉。
+- **内联筛选**：带细分筛选的分类被选中时，文字右侧才出现漏斗；点它在页签下方展开
+  `inlineFilterBar`，维度名 + 可换行选项（`popup_category_filter_row.xml` + `FilterChipGroup`），
+  单选 / 再点取消，立即写回 `SortData.filterSelect` 并刷新分类页。
+  高度最多占内容区 1/3（`capInlineFilterHeight()`），超出在内部 ScrollView 滚动。
+  旧的 `CategoryFilterPopup` 弹窗已删除。
 - 顶栏（`topChrome` / `channelPill` / `tvMenu`）已整体删除：原来那个每秒刷新的日期
   `yyyy/MM/dd E HH:mm` 是 TV 版遗留，手机状态栏自带时间；片源选择也收进了胶囊串。
 
@@ -36,8 +41,8 @@
   第一枚是「返回上一级」，其后每个站点一枚胶囊；当前站点用
   `bg_glass_capsule_active` + `ui_on_accent` 高亮，点选即切源并收起。
   空状态的「换个数据源」会直接展开到第二级。
-- 错峰动画：`STAGGER_MS=45`、`OPEN_DURATION=340`、`CLOSE_DURATION=150`、`RISE_DP=26`，
-  逐枚从下往上浮起；收起时快速淡出。
+- 错峰动画：`STAGGER_MS=18`、`OPEN_DURATION=210`、`CLOSE_DURATION=120`、`RISE_DP=26`，
+  逐枚从下往上浮起，错峰总量封顶 200ms（源很多时不排队等待）；收起时快速淡出。
 - 长按手势直接挂在搜索钮上（系统长按超时 + 触感反馈），不再在
   `dispatchTouchEvent` 里旁路计时；海报卡片自己的长按行为不受影响。
 - 切换底部 Tab、`onPause`、返回键、打开其他弹层时自动收起（`dismissHomeDialogs()`）。
@@ -86,6 +91,24 @@ LoadSir 挂在内容区而不是顶栏，骨架按真实网格尺寸先占位（
   海报 + 剧名两行 + 站点胶囊 + 备注），结果标题行显示条数。
 - 无结果时展示空状态（`searchEmpty`）：标题 + 一句建议 + 「换个关键词 / 返回发现」按钮。
 - 聚合 / 普通搜索模式仍由 `HawkConfig.FAST_SEARCH_MODE` 决定。
+- 短剧页入口带 `limitSourceKey/limitSourceName` 时，本页强制走非聚合模式，并把
+  `mCheckSources` 收敛到该源，搜索范围只在当前短剧源内。
+
+## 聚合搜索结果（`FastSearchActivity`）
+
+按参考稿重排了聚合搜索结果页：
+
+- 顶部只有「搜索」标题与关闭钮；底部是玻璃输入框（可改词重搜）、清空钮与漏斗筛选钮。
+  漏斗菜单挂在 `android.R.id.content` 浮层里，因为锚点在页面底部，菜单改为**贴着按钮向上弹出**
+  （旧逻辑向下弹会落到屏幕外，看起来像没反应）。
+- `mResultGroups` 是纵向 RecyclerView，每个来源一组（`item_search_source_group.xml`）：
+  来源名、当前站点显示「当前」标记、「更多 ›」入口；组内是横滑卡片
+  （`SearchResultGroupAdapter` + `SearchResultCardAdapter` + `item_search_result_card.xml`）。
+- 角标直接读 XML 的 `note`：纯数字显示「★8.3」，「共40集」抽数字显示「40集」，年份单独一行。
+- 二级列表定位：`HomeCapsuleMenu.enterSourceLevel()` 展开片源后会把当前站点滚到可视区中部。
+- 点「更多 ›」打开 `SourceResultActivity`：顶部返回 + 来源名，主体是三列海报网格
+  （`item_source_result_grid.xml`），点海报进详情页；结果通过 Intent 以 Serializable 传入。
+- 网盘目录浏览仍走原来的 `mGridView` / `mGridViewFilter`，不参与分组排版。
 
 ## 短剧页（`ShortDramaFragment`）
 
@@ -98,4 +121,6 @@ LoadSir 挂在内容区而不是顶栏，骨架按真实网格尺寸先占位（
   `item_short_drama_card.xml`）。
 - 头部通过 `BaseQuickAdapter.addHeaderView()` 挂进网格；`GridSpacingItemDecoration(space, skipCount)`
   跳过 header，避免通栏头部被左右缩进。
+- 短剧页复用首页右下角的搜索钮：短按进 `SearchActivity`，但通过 `limitSourceKey` 只搜当前源；
+  长按不展开首页的胶囊串（`HomeCapsuleMenu.setMenuEnabled(false)`）。
 - 保留原有逻辑：渐进式识别短剧源、源切换、分页加载（LoadMoreView）、空状态与「去添加 / 重新识别 / 换个源」。

@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- 顶部栏：返回 · 搜索状态胶囊 · 筛选（iOS 玻璃钮，按压缩小回弹） -->
+    <!-- 顶部：搜索标题 + 关闭；筛选与输入框放在页面底部，和参考稿一致 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,46 +19,30 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <TextView
+            android:id="@+id/mSearchTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:includeFontPadding="false"
+            android:paddingStart="@dimen/vs_4"
+            android:paddingLeft="@dimen/vs_4"
+            android:text="@string/search_title"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_34"
+            android:textStyle="bold" />
+
         <ImageView
             android:id="@+id/ivFastSearchBack"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@drawable/bg_glass_card_circle"
             android:clickable="true"
+            android:contentDescription="@string/search_cancel"
             android:focusable="false"
             android:padding="10dp"
-            android:src="@drawable/icon_back"
-            android:tint="@color/ui_icon" />
-
-        <TextView
-            android:id="@+id/mSearchTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/vs_8"
-            android:layout_marginLeft="@dimen/vs_8"
-            android:layout_marginEnd="@dimen/vs_8"
-            android:layout_marginRight="@dimen/vs_8"
-            android:layout_weight="1"
-            android:background="@drawable/bg_fast_search_status"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:lines="2"
-            android:maxLines="2"
-            android:padding="@dimen/vs_8"
-            android:text="准备搜索\n结果 0"
-            android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_16" />
-
-        <ImageView
-            android:id="@+id/ivFastSearchFilter"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_glass_card_circle"
-            android:clickable="true"
-            android:focusable="false"
-            android:padding="10dp"
-            android:src="@drawable/icon_filter"
-            android:tint="@color/ui_accent" />
+            android:src="@drawable/ic_player_close"
+            android:tint="@color/ui_text_secondary" />
     </LinearLayout>
 
     <!-- 分词 -->
@@ -73,9 +57,10 @@
         android:paddingLeft="@dimen/vs_12"
         android:paddingEnd="@dimen/vs_12"
         android:paddingRight="@dimen/vs_12"
-        android:scrollbars="none" />
+        android:scrollbars="none"
+        android:visibility="gone" />
 
-    <!-- 搜索源过滤 -->
+    <!-- 搜索源过滤（保留逻辑，参考稿中不常驻这一行） -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/mGridViewWord"
         android:layout_width="match_parent"
@@ -87,7 +72,8 @@
         android:paddingLeft="@dimen/vs_12"
         android:paddingEnd="@dimen/vs_12"
         android:paddingRight="@dimen/vs_12"
-        android:scrollbars="none" />
+        android:scrollbars="none"
+        android:visibility="gone" />
 
     <!-- 搜索结果 -->
     <FrameLayout
@@ -97,6 +83,18 @@
         android:layout_marginTop="@dimen/vs_6"
         android:layout_weight="1">
 
+        <!-- 分组结果：每个来源一组，组内横滑卡片（参考稿的排版） -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/mResultGroups"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingBottom="@dimen/vs_12"
+            android:scrollbars="none"
+            tools:visibility="visible" />
+
+        <!-- 网盘目录浏览仍走原来的网格，平时不显示 -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/mGridView"
             android:layout_width="match_parent"
@@ -105,8 +103,7 @@
             android:overScrollMode="never"
             android:padding="@dimen/vs_8"
             android:scrollbars="none"
-            android:visibility="invisible"
-            tools:visibility="visible" />
+            android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/mGridViewFilter"
@@ -116,6 +113,85 @@
             android:overScrollMode="never"
             android:padding="@dimen/vs_8"
             android:scrollbars="none"
-            android:visibility="invisible" />
+            android:visibility="gone" />
     </FrameLayout>
+
+    <!-- 底部输入栏：玻璃搜索框 + 清空 + 筛选（筛选面板从这里弹出） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/vs_12"
+        android:paddingLeft="@dimen/vs_12"
+        android:paddingTop="@dimen/vs_8"
+        android:paddingEnd="@dimen/vs_12"
+        android:paddingRight="@dimen/vs_12"
+        android:paddingBottom="@dimen/vs_12">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bg_search_input_glass"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/vs_100"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/vs_14"
+            android:paddingLeft="@dimen/vs_14"
+            android:paddingEnd="@dimen/vs_6"
+            android:paddingRight="@dimen/vs_6">
+
+            <ImageView
+                android:layout_width="@dimen/vs_56"
+                android:layout_height="@dimen/vs_56"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                android:tint="@color/ui_text_secondary" />
+
+            <EditText
+                android:id="@+id/etFastQuery"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/vs_8"
+                android:layout_marginLeft="@dimen/vs_8"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:minHeight="@dimen/vs_100"
+                android:textColor="@color/ui_text_primary"
+                android:textColorHint="@color/ui_text_hint"
+                android:textSize="@dimen/ts_20" />
+
+            <ImageView
+                android:id="@+id/ivFastClearQuery"
+                android:layout_width="@dimen/vs_80"
+                android:layout_height="@dimen/vs_80"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/search_clear_input"
+                android:focusable="false"
+                android:padding="@dimen/vs_24"
+                android:src="@drawable/ic_player_close"
+                android:tint="@color/ui_text_secondary"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/ivFastSearchFilter"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="@dimen/vs_8"
+            android:layout_marginLeft="@dimen/vs_8"
+            android:background="@drawable/bg_glass_card_circle"
+            android:clickable="true"
+            android:contentDescription="@string/home_filter"
+            android:focusable="false"
+            android:padding="10dp"
+            android:src="@drawable/icon_filter"
+            android:tint="@color/ui_accent" />
+    </LinearLayout>
 </LinearLayout>

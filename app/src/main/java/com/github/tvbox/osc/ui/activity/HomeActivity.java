@@ -49,7 +49,7 @@ import com.github.tvbox.osc.ui.fragment.HotRecommendFragment;
 import com.github.tvbox.osc.ui.fragment.UserFragment;
 import com.github.tvbox.osc.ui.tv.widget.DefaultTransformer;
 import com.github.tvbox.osc.ui.tv.widget.FixedSpeedScroller;
-import com.github.tvbox.osc.ui.widget.CategoryFilterPopup;
+import com.github.tvbox.osc.ui.widget.FilterChipGroup;
 import com.github.tvbox.osc.ui.widget.GlassIndicatorView;
 import com.github.tvbox.osc.ui.widget.HomeCapsuleMenu;
 import com.github.tvbox.osc.ui.widget.LiquidTabBar;
@@ -68,7 +68,9 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.github.tvbox.osc.util.GlassTip;
 public class HomeActivity extends BaseActivity {
@@ -77,6 +79,8 @@ public class HomeActivity extends BaseActivity {
     private ViewPager mViewPager;
     private View homeContent;
     private View flFragment;
+    /** 当前挂到 flFragment 的子页，短剧页搜索需要读它的当前源 */
+    private Fragment subFragment;
     /** 覆盖在首页之上的浮层：蒙层 + 胶囊串 + 搜索玻璃钮 */
     private View homeOverlay;
     /** 两级快捷胶囊串 + 搜索玻璃钮的控制器 */
@@ -105,8 +109,11 @@ public class HomeActivity extends BaseActivity {
     private HomePageAdapter pageAdapter;
     /** 首页实际渲染的分类页（不含最左侧「热门推荐」），顺序即页序 - 1 */
     private final List<MovieSort.SortData> pageSorts = new ArrayList<>();
-    /** 分类标签旁展开的细分筛选面板 */
-    private CategoryFilterPopup mCategoryFilterPopup;
+    /** 页签下方的内联合选行：替代原来的分类筛选弹窗 */
+    private View inlineFilterBar;
+    private ScrollView inlineFilterScroll;
+    private LinearLayout inlineFilterRows;
+    private int inlineFilterPosition = -1;
     private AbsSortXml lastAbsXml;
     private int currentSelected = 0;
     private SourceBean previousHomeSource;
@@ -160,7 +167,18 @@ public class HomeActivity extends BaseActivity {
     private void initView() {
         this.mTabLayout = findViewById(R.id.mTabLayout);
         this.mViewPager = findViewById(R.id.mViewPager);
+        this.inlineFilterBar = findViewById(R.id.inlineFilterBar);
+        this.inlineFilterScroll = findViewById(R.id.inlineFilterScroll);
+        this.inlineFilterRows = findViewById(R.id.inlineFilterRows);
         this.sortAdapter = new SortAdapter();
+
+        findViewById(R.id.inlineFilterClose).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                hideInlineFilter();
+            }
+        });
 
         // 频道页签：切分类的主动作，选中即切 ViewPager；再点一次回到页顶
         this.mTabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -222,6 +240,18 @@ public class HomeActivity extends BaseActivity {
                 fab, fabSearch, fabClose, new HomeCapsuleMenu.Listener() {
             @Override
             public void onSearchClick() {
+                // 短剧页沿用同一枚搜索钮，但只搜当前短剧源
+                if (currentBottomTab == 1 && subFragment instanceof ShortDramaFragment) {
+                    ShortDramaFragment drama = (ShortDramaFragment) subFragment;
+                    String key = drama.getCurrentSourceKey();
+                    if (!TextUtils.isEmpty(key)) {
+                        Bundle bundle = new Bundle();
+                        bundle.putString("limitSourceKey", key);
+                        bundle.putString("limitSourceName", drama.getCurrentSourceName());
+                        jumpActivity(SearchActivity.class, bundle);
+                        return;
+                    }
+                }
                 startActivity(new Intent(HomeActivity.this, SearchActivity.class));
             }
 
@@ -322,15 +352,17 @@ public class HomeActivity extends BaseActivity {
         return getVisibleSortData().size() + 1;
     }
 
-    /** 搜索钮只在首页出现；短剧 / 我的 页不显示 */
+    /** 搜索钮在首页与短剧页都出现；长按胶囊只在首页有效 */
     private void updateChromeForTab() {
         boolean home = currentBottomTab == 0;
         if (capsuleMenu != null) {
-            capsuleMenu.setFabVisible(home);
+            capsuleMenu.setFabVisible(home || currentBottomTab == 1);
+            capsuleMenu.setMenuEnabled(home);
         }
     }
 
     private void selectPage(int position) {
+        hideInlineFilter();
         if (pageAdapter == null || position < 0 || position >= pageAdapter.getCount()) return;
         if (currentSelected == position) return;
         currentSelected = position;
@@ -356,7 +388,7 @@ public class HomeActivity extends BaseActivity {
     /** 频道列表变化后重建顶部页签，并恢复当前选中项 */
     private void setupTabs() {
         if (mTabLayout == null || sortAdapter == null) return;
-        dismissCategoryFilterPopup();
+        hideInlineFilter();
         if (currentSelected < 0 || currentSelected >= channelCount()) {
             currentSelected = 0;
         }
@@ -373,58 +405,125 @@ public class HomeActivity extends BaseActivity {
         if (current != null && !current.isSelected()) current.select();
     }
 
-    /** 分类页签：有细分筛选的分类在文字右侧多一枚可点的漏斗图标 */
+    /** 分类页签：纯文字 + 选中胶囊；带筛选的分类在选中时文字旁出现漏斗 */
     private void addHomeTab(String name, final MovieSort.SortData sortData) {
         final int pagePosition = mTabLayout.getTabCount();
         final String tabName = name == null ? "" : name;
         TabLayout.Tab tab = mTabLayout.newTab();
         tab.setText(tabName);
         View view = LayoutInflater.from(this).inflate(R.layout.item_home_tab, mTabLayout, false);
+        view.setTag(sortData);
         TextView label = view.findViewById(R.id.tabLabel);
         label.setText(tabName);
 
         ImageView filter = view.findViewById(R.id.tabFilter);
-        if (hasFilterOptions(sortData)) {
-            filter.setVisibility(View.VISIBLE);
-            filter.setContentDescription(getString(R.string.home_filter_for, tabName));
-            filter.setColorFilter(ContextCompat.getColor(this,
-                    sortData.filterSelectCount() > 0 ? R.color.ui_accent : R.color.ui_text_secondary));
-            filter.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    FastClickCheckUtil.check(v);
-                    openCategoryFilter(pagePosition, v, sortData);
-                }
-            });
-        }
+        filter.setVisibility(View.GONE);
+        filter.setContentDescription(getString(R.string.home_filter_for, tabName));
+        filter.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                toggleInlineFilter(pagePosition, sortData);
+            }
+        });
         tab.setCustomView(view);
         mTabLayout.addTab(tab);
     }
 
-    /** TabLayout 不会替 customView 里的文字换色，选中态要自己同步 */
+    /** 选中态：加粗文字 + 低透明度绿色圆角胶囊；漏斗只在选中且该分类有筛选时出现 */
     private void applyTabState(TabLayout.Tab tab, boolean selected) {
         if (tab == null || tab.getCustomView() == null) return;
-        TextView label = tab.getCustomView().findViewById(R.id.tabLabel);
+        View custom = tab.getCustomView();
+        View root = custom.findViewById(R.id.tabRoot);
+        TextView label = custom.findViewById(R.id.tabLabel);
         label.setTextColor(ContextCompat.getColor(this,
                 selected ? R.color.ui_text_primary : R.color.ui_text_secondary));
+        label.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        root.setBackgroundResource(selected ? R.drawable.bg_home_tab_selected : 0);
+        MovieSort.SortData data = (MovieSort.SortData) custom.getTag();
+        ImageView filter = custom.findViewById(R.id.tabFilter);
+        filter.setVisibility(selected && hasFilterOptions(data) ? View.VISIBLE : View.GONE);
+        if (hasFilterOptions(data)) {
+            filter.setColorFilter(ContextCompat.getColor(this,
+                    data.filterSelectCount() > 0 ? R.color.ui_accent : R.color.ui_text_secondary));
+        }
     }
 
-    /** 点顶栏的筛选钮：先确保切到该分类，再贴着筛选钮展开细分筛选面板 */
-    private void openCategoryFilter(final int position, View anchor, final MovieSort.SortData data) {
+    /** 点选中页签旁的漏斗：在内联行里展开/收起该分类的细分筛选 */
+    private void toggleInlineFilter(final int position, final MovieSort.SortData data) {
         if (isActivityUnavailable() || !hasFilterOptions(data)) return;
-        if (position != currentSelected) {
-            selectChannel(position);
+        if (position == inlineFilterPosition && inlineFilterBar.getVisibility() == View.VISIBLE) {
+            hideInlineFilter();
+            return;
         }
-        dismissCategoryFilterPopup();
-        mCategoryFilterPopup = new CategoryFilterPopup(this);
-        mCategoryFilterPopup.show(anchor, data, new CategoryFilterPopup.OnFilterClosedListener() {
+        if (position != currentSelected) selectChannel(position);
+        inlineFilterPosition = position;
+        buildInlineFilterRows(data);
+        inlineFilterBar.setVisibility(View.VISIBLE);
+        capInlineFilterHeight();
+    }
+
+    /** 筛选行最多占内容区 1/3，超出部分在内部滚动 */
+    private void capInlineFilterHeight() {
+        if (inlineFilterScroll == null || homeContent == null) return;
+        inlineFilterScroll.post(new Runnable() {
             @Override
-            public void onClosed(boolean changed) {
-                if (!changed) return;
-                updateFilterIcon(position, data);
-                refreshCategoryPage(position, data);
+            public void run() {
+                if (isActivityUnavailable() || homeContent.getVisibility() != View.VISIBLE) return;
+                int contentH = inlineFilterRows == null ? 0 : inlineFilterRows.getHeight();
+                int maxH = (int) (homeContent.getHeight() / 3.0f);
+                ViewGroup.LayoutParams lp = inlineFilterScroll.getLayoutParams();
+                int target = contentH > 0 && contentH <= maxH
+                        ? ViewGroup.LayoutParams.WRAP_CONTENT : Math.max(0, maxH);
+                if (lp.height != target) {
+                    lp.height = target;
+                    inlineFilterScroll.setLayoutParams(lp);
+                }
             }
         });
+    }
+
+    /** 把每个筛选维度铺在页签下方：维度名 + 可换行的选项，单选/再点取消 */
+    private void buildInlineFilterRows(final MovieSort.SortData data) {
+        inlineFilterRows.removeAllViews();
+        final int position = inlineFilterPosition;
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (final MovieSort.SortFilter filter : data.filters) {
+            if (filter == null || filter.values == null || filter.values.isEmpty()) continue;
+            final String key = filter.key;
+            View row = inflater.inflate(R.layout.popup_category_filter_row, inlineFilterRows, false);
+            TextView name = row.findViewById(R.id.filterName);
+            name.setText(filter.name);
+            FilterChipGroup chips = row.findViewById(R.id.filterChips);
+
+            String current = data.filterSelect == null ? null : data.filterSelect.get(key);
+            for (final Map.Entry<String, String> option : filter.values.entrySet()) {
+                TextView chip = (TextView) inflater.inflate(R.layout.item_category_filter_chip, chips, false);
+                chip.setText(option.getKey());
+                chip.setSelected(option.getValue() != null && option.getValue().equals(current));
+                chip.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        FastClickCheckUtil.check(v);
+                        boolean wasSelected = v.isSelected();
+                        for (int i = 0; i < chips.getChildCount(); i++) {
+                            chips.getChildAt(i).setSelected(false);
+                        }
+                        v.setSelected(!wasSelected);
+                        if (data.filterSelect == null) data.filterSelect = new HashMap<String, String>();
+                        if (wasSelected) {
+                            data.filterSelect.remove(key);
+                        } else {
+                            data.filterSelect.put(key, option.getValue());
+                        }
+                        updateFilterIcon(position, data);
+                        refreshCategoryPage(position, data);
+                    }
+                });
+                chips.addView(chip);
+            }
+            inlineFilterRows.addView(row);
+        }
     }
 
     /** 面板关闭后再刷新对应分类页；页面可能还没被 ViewPager 创建，延后一帧再取 */
@@ -450,14 +549,14 @@ public class HomeActivity extends BaseActivity {
         return false;
     }
 
-    /** 筛选面板关闭后更新对应页签上漏斗的着色（有选中筛选时用强调色） */
+    /** 漏斗只在选中的分类上出现；有生效筛选时用强调色 */
     private void updateFilterIcon(int position, MovieSort.SortData data) {
         if (mTabLayout == null) return;
         TabLayout.Tab tab = mTabLayout.getTabAt(position);
         if (tab == null || tab.getCustomView() == null) return;
         ImageView filter = tab.getCustomView().findViewById(R.id.tabFilter);
         boolean hasFilter = hasFilterOptions(data);
-        filter.setVisibility(hasFilter ? View.VISIBLE : View.GONE);
+        filter.setVisibility(hasFilter && position == currentSelected ? View.VISIBLE : View.GONE);
         if (hasFilter) {
             filter.setColorFilter(ContextCompat.getColor(this,
                     data.filterSelectCount() > 0 ? R.color.ui_accent : R.color.ui_text_secondary));
@@ -471,10 +570,10 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
-    private void dismissCategoryFilterPopup() {
-        if (mCategoryFilterPopup == null) return;
-        mCategoryFilterPopup.dismissImmediately();
-        mCategoryFilterPopup = null;
+    /** 收起内联合选行（切页签 / 切源 / 返回 / 页面销毁时调用） */
+    private void hideInlineFilter() {
+        inlineFilterPosition = -1;
+        if (inlineFilterBar != null) inlineFilterBar.setVisibility(View.GONE);
     }
 
     /** 首页要显示的分类（已按用户配置过滤 + 排序），不含「热门推荐」 */
@@ -604,14 +703,15 @@ public class HomeActivity extends BaseActivity {
     /** 打开音频播放页。音频入口不驻留在首页，返回后仍停在原来的 Tab。 */
     private void openAudioPlayer() {
         if (ivNavAudio != null) {
+            // 按压回弹幅度收敛：按钮变小后 0.86 的凹陷+1.8 的过冲会显得很“弹”
             ivNavAudio.animate().cancel();
-            ivNavAudio.setScaleX(0.86f);
-            ivNavAudio.setScaleY(0.86f);
+            ivNavAudio.setScaleX(0.94f);
+            ivNavAudio.setScaleY(0.94f);
             ivNavAudio.animate()
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(280)
-                    .setInterpolator(new OvershootInterpolator(1.8f))
+                    .setDuration(200)
+                    .setInterpolator(new OvershootInterpolator(1.4f))
                     .start();
         }
         startActivity(new Intent(HomeActivity.this, AudioPlayerActivity.class));
@@ -664,6 +764,7 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void showHomeContent() {
+        subFragment = null;
         if (flFragment != null) {
             flFragment.setVisibility(View.GONE);
         }
@@ -677,6 +778,7 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void showSubFragment(Fragment fragment) {
+        subFragment = fragment;
         if (homeContent != null) {
             homeContent.setVisibility(View.GONE);
         }
@@ -1139,7 +1241,7 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void clearHomePages() {
-        dismissCategoryFilterPopup();
+        hideInlineFilter();
         mHandler.removeCallbacks(mDataRunnable);
         currentSelected = 0;
         pageSorts.clear();
@@ -1361,7 +1463,7 @@ public class HomeActivity extends BaseActivity {
         if (capsuleMenu != null && capsuleMenu.isShowing()) {
             capsuleMenu.dismiss();
         }
-        dismissCategoryFilterPopup();
+        hideInlineFilter();
     }
 
     private void dismissConfigErrorDialog() {

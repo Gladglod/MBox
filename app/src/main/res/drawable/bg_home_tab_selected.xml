@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页频道页签选中态：低透明度强调色圆角胶囊，与底部导航的绿色呼应 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/ui_accent_soft" />
+    <corners android:radius="99dp" />
+</shape>

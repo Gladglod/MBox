@@ -50,6 +50,55 @@
                     app:tabTextAppearance="@style/TextAppearance.App.Tab"
                     app:tabTextColor="@color/ui_text_secondary" />
 
+                <!-- 内联合选行：点选中页签旁的漏斗后在页签下方展开，替代原来的弹窗 -->
+                <LinearLayout
+                    android:id="@+id/inlineFilterBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@color/ui_surface"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/vs_12"
+                    android:paddingLeft="@dimen/vs_12"
+                    android:paddingEnd="@dimen/vs_12"
+                    android:paddingRight="@dimen/vs_12"
+                    android:paddingBottom="@dimen/vs_6"
+                    android:visibility="gone">
+
+                    <!-- 限高交给代码按「内容区 1/3」计算，选项多时在这块内部滚动 -->
+                    <ScrollView
+                        android:id="@+id/inlineFilterScroll"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:overScrollMode="never"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/inlineFilterRows"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </ScrollView>
+
+                    <TextView
+                        android:id="@+id/inlineFilterClose"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/vs_8"
+                        android:layout_marginLeft="@dimen/vs_8"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="@dimen/vs_80"
+                        android:paddingStart="@dimen/vs_8"
+                        android:paddingLeft="@dimen/vs_8"
+                        android:paddingEnd="@dimen/vs_4"
+                        android:paddingRight="@dimen/vs_4"
+                        android:text="@string/inline_filter_close"
+                        android:textColor="@color/ui_text_secondary"
+                        android:textSize="@dimen/ts_16" />
+                </LinearLayout>
+
                 <androidx.viewpager.widget.ViewPager
                     android:id="@+id/mViewPager"
                     android:layout_width="match_parent"
@@ -166,12 +215,14 @@
 
                     <!--
                       音频入口：不占一个页面，也不是普通文字 Tab。
-                      方形胶囊 + 强调色，夹在「短剧」和「直播」之间，点开进独立播放页。
+                      与文字 Tab 同槽位等宽、按钮缩小成圆角方块，弱化凸起感；
+                      音符用纯白（music_on_tone），日夜间都不发灰。
                     -->
                     <LinearLayout
                         android:id="@+id/navAudio"
-                        android:layout_width="@dimen/vs_140"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:contentDescription="@string/nav_audio"
@@ -183,7 +234,7 @@
                             android:layout_width="@dimen/vs_120"
                             android:layout_height="@dimen/vs_120"
                             android:background="@drawable/bg_audio_entry"
-                            android:padding="@dimen/vs_14">
+                            android:padding="@dimen/vs_30">
 
                             <ImageView
                                 android:id="@+id/ivNavAudio"
@@ -191,7 +242,7 @@
                                 android:layout_height="match_parent"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_nav_audio"
-                                android:tint="@color/ui_on_accent" />
+                                android:tint="@color/music_on_tone" />
                         </FrameLayout>
                     </LinearLayout>
 

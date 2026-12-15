@@ -1,24 +1,31 @@
 package com.github.tvbox.osc.ui.activity;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.Editable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -42,6 +49,7 @@ import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.event.ServerEvent;
 import com.github.tvbox.osc.ui.adapter.FastListAdapter;
 import com.github.tvbox.osc.ui.adapter.FastSearchAdapter;
+import com.github.tvbox.osc.ui.adapter.SearchResultGroupAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchWordAdapter;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.GlassTip;
@@ -84,6 +92,10 @@ public class FastSearchActivity extends BaseActivity {
     private static final String SEARCH_ALL_NAME = "\u5168\u90e8";
     private View llLayout;
     private TextView mSearchTitle;
+    private RecyclerView mResultGroups;
+    private SearchResultGroupAdapter groupAdapter;
+    private EditText etFastQuery;
+    private ImageView ivFastClearQuery;
     private RecyclerView mGridView;
     private RecyclerView mGridViewFilter;
     private RecyclerView mGridViewWord;
@@ -153,6 +165,69 @@ public class FastSearchActivity extends BaseActivity {
         mGridView = findViewById(R.id.mGridView);
         mGridViewWord = findViewById(R.id.mGridViewWord);
         mGridViewFilter = findViewById(R.id.mGridViewFilter);
+        mResultGroups = findViewById(R.id.mResultGroups);
+        etFastQuery = findViewById(R.id.etFastQuery);
+        ivFastClearQuery = findViewById(R.id.ivFastClearQuery);
+
+        // 按来源分组的搜索结果：每个来源一组，组内横滑
+        groupAdapter = new SearchResultGroupAdapter(new SearchResultGroupAdapter.Listener() {
+            @Override
+            public void onVideoClick(Movie.Video video) {
+                openSearchVideo(video, false);
+            }
+
+            @Override
+            public void onMoreClick(String sourceName) {
+                String key = spNames == null ? null : spNames.get(sourceName);
+                List<Movie.Video> list = resultVods == null ? null : resultVods.get(key);
+                if (list == null) list = new ArrayList<>();
+                Intent intent = new Intent(FastSearchActivity.this, SourceResultActivity.class);
+                intent.putExtra(SourceResultActivity.EXTRA_SOURCE_NAME, sourceName);
+                intent.putExtra(SourceResultActivity.EXTRA_VIDEOS,
+                        new ArrayList<>(applyPanFilter(list)));
+                startActivity(intent);
+            }
+        });
+        mResultGroups.setLayoutManager(new LinearLayoutManager(this.mContext));
+        mResultGroups.setAdapter(groupAdapter);
+
+        // 底部输入栏：修改关键词后回车 / 搜索键重新搜索
+        etFastQuery.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                ivFastClearQuery.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+            }
+        });
+        etFastQuery.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    String word = v.getText() == null ? "" : v.getText().toString().trim();
+                    if (!TextUtils.isEmpty(word)) {
+                        hideKeyboard();
+                        search(word);
+                    }
+                    return true;
+                }
+                return false;
+            }
+        });
+        ivFastClearQuery.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                etFastQuery.setText("");
+            }
+        });
 
         // 顶部玻璃钮：返回 / 筛选（按压缩小回弹 + 时间戳防连点，与播放器玻璃钮同一套手感）
         ivFastSearchBack = findViewById(R.id.ivFastSearchBack);
@@ -399,14 +474,16 @@ public class FastSearchActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         content.addView(panel, new FrameLayout.LayoutParams(panelWidth, panelHeight));
 
-        // 定位：右缘与筛选键对齐，挂在键的正下方
+        // 定位：筛选键现在在页面底部，菜单必须贴着它向上弹出。
+        // 仍按旧逻辑挂在键下方的话，panel 会落到屏幕外，看起来就是「点了没反应」。
         int[] anchorLoc = new int[2];
         ivFastSearchFilter.getLocationOnScreen(anchorLoc);
         int[] contentLoc = new int[2];
         content.getLocationOnScreen(contentLoc);
         int left = anchorLoc[0] - contentLoc[0] + ivFastSearchFilter.getWidth() - panelWidth;
         left = Math.max(dp2px(8), left);
-        int top = anchorLoc[1] - contentLoc[1] + ivFastSearchFilter.getHeight() + dp2px(6);
+        int top = anchorLoc[1] - contentLoc[1] - panelHeight - dp2px(6);
+        top = Math.max(dp2px(8), top);
         FrameLayout.LayoutParams posLp = (FrameLayout.LayoutParams) panel.getLayoutParams();
         posLp.leftMargin = left;
         posLp.topMargin = top;
@@ -415,9 +492,9 @@ public class FastSearchActivity extends BaseActivity {
         filterMenuScrim = scrim;
         filterMenuPanel = panel;
 
-        // 入场：以右上角为原点轻缩放淡入（iOS 菜单手感）
+        // 入场：从筛选键那侧（右下角）轻缩放淡入（iOS 菜单手感）
         panel.setPivotX(panelWidth);
-        panel.setPivotY(0f);
+        panel.setPivotY(panelHeight);
         panel.setAlpha(0f);
         panel.setScaleX(0.92f);
         panel.setScaleY(0.92f);
@@ -522,15 +599,15 @@ public class FastSearchActivity extends BaseActivity {
         showPanSource = shown;
         // 正在浏览网盘目录（folder）时不重筛：目录列表不属于主结果链路，交给原逻辑
         if (!folderHistory.isEmpty() || folderLoading) return;
-        if (mGridViewFilter.getVisibility() == View.VISIBLE
-                && mGridView.getVisibility() != View.VISIBLE) {
+        if (mGridViewFilter.getVisibility() == View.VISIBLE) {
             ArrayList<Movie.Video> list = TextUtils.isEmpty(searchFilterKey)
                     ? null : resultVods.get(searchFilterKey);
             searchAdapterFilter.setNewData(applyPanFilter(
                     list == null ? new ArrayList<Movie.Video>() : list));
-        } else {
-            searchAdapter.setNewData(applyPanFilter(new ArrayList<>(mainShownVods)));
+            return;
         }
+        searchAdapter.setNewData(applyPanFilter(new ArrayList<>(mainShownVods)));
+        refreshGroups();
     }
 
     private void initViewModel() {
@@ -609,8 +686,9 @@ public class FastSearchActivity extends BaseActivity {
                 searchAdapterFilter.setNewData(previous);
             } else {
                 mGridViewFilter.setVisibility(View.GONE);
-                mGridView.setVisibility(View.VISIBLE);
+                mGridView.setVisibility(View.GONE);
                 searchAdapter.setNewData(previous);
+                refreshGroups();
             }
             return;
         }
@@ -630,23 +708,18 @@ public class FastSearchActivity extends BaseActivity {
         selectedWordName = spName;
         setSelectedWordName(spName);
         if (TextUtils.equals(spName, SEARCH_ALL_NAME)) {
-            mGridView.setVisibility(View.VISIBLE);
-            mGridViewFilter.setVisibility(View.GONE);
+            isFilterMode = false;
+            searchFilterKey = "";
+            refreshGroups();
             return;
         }
-        mGridView.setVisibility(View.GONE);
-        mGridViewFilter.setVisibility(View.VISIBLE);
+        isFilterMode = true;
         String key = spNames.get(spName);
         if (TextUtils.isEmpty(key)) return;
 
-        if (TextUtils.equals(searchFilterKey, key)) return;
         searchFilterKey = key;
-
-        List<Movie.Video> list = resultVods.get(key);
-        if (list == null) {
-            list = new ArrayList<>();
-        }
-        searchAdapterFilter.setNewData(applyPanFilter(list));
+        // 筛选后仍然沿用同一套分组横滑排版，只保留选中的那个源
+        refreshGroups();
     }
 
     private void selectWord(String spName) {
@@ -769,13 +842,16 @@ public class FastSearchActivity extends BaseActivity {
         showLoading();
         this.searchTitle = title;
         fenci();
-        mGridView.setVisibility(View.INVISIBLE);
+        if (etFastQuery != null && !TextUtils.equals(etFastQuery.getText().toString(), title)) {
+            etFastQuery.setText(title);
+        }
+        mGridView.setVisibility(View.GONE);
         mGridViewFilter.setVisibility(View.GONE);
+        if (mResultGroups != null) mResultGroups.setVisibility(View.GONE);
+        if (groupAdapter != null) groupAdapter.setNewData(new ArrayList<SearchResultGroupAdapter.Group>());
         searchAdapter.setNewData(new ArrayList<>());
         searchAdapterFilter.setNewData(new ArrayList<>());
 
-        selectedWordName = "";
-        filterResult(SEARCH_ALL_NAME);
         resultVods.clear();
         highMatchVods.clear();
         showHighMatchResults = false;
@@ -787,6 +863,8 @@ public class FastSearchActivity extends BaseActivity {
         panSourceKeys.clear();
         totalSearchCount.set(0);
         timedOutSearchCount.set(0);
+        selectedWordName = "";
+        filterResult(SEARCH_ALL_NAME);
         updateSearchStatus();
 
         //写入历史记录
@@ -937,6 +1015,47 @@ public class FastSearchActivity extends BaseActivity {
         return threshold > 0 && total - allRunCount.get() >= threshold;
     }
 
+    /**
+     * 按来源重建分组结果：每个源一组，组内横滑。
+     * 网盘开关、迟到响应、返回目录页后都会走这里，保证显示与 resultVods 一致。
+     */
+    private void refreshGroups() {
+        if (groupAdapter == null || resultVods == null) return;
+        if (folderLoading || !folderHistory.isEmpty()) return;
+        String currentKey = "";
+        SourceBean home = ApiConfig.get().getHomeSourceBean();
+        if (home != null) currentKey = home.getKey();
+
+        List<SearchResultGroupAdapter.Group> groups = new ArrayList<>();
+        for (String name : orderedSourceNames) {
+            String key = spNames.get(name);
+            if (isFilterMode && !TextUtils.isEmpty(searchFilterKey)
+                    && !TextUtils.equals(key, searchFilterKey)) continue;
+            List<Movie.Video> videos = resultVods.get(key);
+            if (videos == null || videos.isEmpty()) continue;
+            List<Movie.Video> shown = applyPanFilter(videos);
+            if (shown.isEmpty()) continue;
+            groups.add(new SearchResultGroupAdapter.Group(name, TextUtils.equals(key, currentKey), shown));
+        }
+        // 兜底：极少数源的 name/key 没进 spNames 时也按 key 显示出来
+        for (String key : resultVods.keySet()) {
+            if (spNames.containsValue(key)) continue;
+            if (isFilterMode && !TextUtils.isEmpty(searchFilterKey)
+                    && !TextUtils.equals(key, searchFilterKey)) continue;
+            List<Movie.Video> shown = applyPanFilter(resultVods.get(key));
+            if (shown.isEmpty()) continue;
+            SourceBean bean = ApiConfig.get().getSource(key);
+            String name = bean == null || TextUtils.isEmpty(bean.getName()) ? key : bean.getName();
+            groups.add(new SearchResultGroupAdapter.Group(name, TextUtils.equals(key, currentKey), shown));
+        }
+
+        groupAdapter.setNewData(groups);
+        mGridView.setVisibility(View.GONE);
+        mGridViewFilter.setVisibility(View.GONE);
+        mResultGroups.setVisibility(groups.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!groups.isEmpty()) showSuccess();
+    }
+
     private void addMainSearchResults(List<Movie.Video> data) {
         if (data == null || data.isEmpty()) return;
         // 镜像进未过滤主列表（切网盘开关时按它重筛、顺序不变），显示层再过一遍网盘开关
@@ -994,6 +1113,8 @@ public class FastSearchActivity extends BaseActivity {
             showHighMatchResults = true;
             addMainSearchResults(new ArrayList<>(highMatchVods));
         }
+        // 即使这一轮没有精确命中，只要 resultVods 有内容也要把分组显示出来
+        refreshGroups();
 
         finishSearchIfDone();
     }
@@ -1256,7 +1377,8 @@ public class FastSearchActivity extends BaseActivity {
         if (allRunCount.get() > 0) return;
         searchPaused = false;
         updateSearchStatus();
-        if (searchAdapter.getData().size() == 0 && resultVods.isEmpty()) {
+        boolean noGroups = groupAdapter == null || groupAdapter.getData().isEmpty();
+        if (searchAdapter.getData().size() == 0 && resultVods.isEmpty() && noGroups) {
             showEmpty();
         }
         cancel();
@@ -1312,20 +1434,18 @@ public class FastSearchActivity extends BaseActivity {
         setSearchStatusText(firstLine, secondLine);
     }
 
+    /**
+     * 顶部现在只显示「搜索」标题（参考稿的排版），进度文案不再占用标题位。
+     * 保留调用点是为了搜索调度逻辑不变，这里只做空实现。
+     */
     private void setSearchStatusText(String firstLine, String secondLine) {
-        if (mSearchTitle == null) return;
-        String text = firstLine + "\n" + secondLine;
-        SpannableString span = new SpannableString(text);
-        int split = firstLine.length();
-        span.setSpan(new StyleSpan(Typeface.BOLD), 0, split, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        span.setSpan(new RelativeSizeSpan(1.05f), 0, split, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        span.setSpan(new RelativeSizeSpan(0.78f), split + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        // 第二行弱化字色也走主题色：写死白色在日间主题的浅玻璃底上会看不见
-        span.setSpan(new ForegroundColorSpan(
-                mContext != null ? mContext.getResources().getColor(R.color.ui_text_secondary)
-                        : getResources().getColor(R.color.ui_text_secondary)),
-                split + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        mSearchTitle.setText(span);
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) mContext.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null && etFastQuery != null) {
+            imm.hideSoftInputFromWindow(etFastQuery.getWindowToken(), 0);
+        }
     }
 
     private class SearchTask implements Runnable {

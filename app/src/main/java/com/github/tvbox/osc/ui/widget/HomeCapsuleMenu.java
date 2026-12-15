@@ -58,9 +58,9 @@ public class HomeCapsuleMenu {
         void onSourceSelected(int index);
     }
 
-    private static final int STAGGER_MS = 45;
-    private static final int OPEN_DURATION = 340;
-    private static final int CLOSE_DURATION = 150;
+    private static final int STAGGER_MS = 18;
+    private static final int OPEN_DURATION = 210;
+    private static final int CLOSE_DURATION = 120;
     /** 弹出时胶囊的起始下沉距离（dp） */
     private static final int RISE_DP = 26;
 
@@ -84,9 +84,13 @@ public class HomeCapsuleMenu {
     /** 每次 rebuild 重建，与 delays 一一对应（按「从下往上」的出场顺序） */
     private final List<View> capsuleViews = new ArrayList<>();
     private final List<Integer> delays = new ArrayList<>();
+    /** 二级列表里当前片源那一枚，展开时滚动到它 */
+    private View selectedSourceView;
 
     private boolean showing = false;
     private boolean fabVisible = true;
+    /** 长按是否展开胶囊：短剧页只借搜索钮，不借胶囊串 */
+    private boolean menuEnabled = true;
 
     /** 最近一次对齐后的搜索钮几何（overlay 坐标系），胶囊串按它贴边 */
     private int fabLeft;
@@ -128,7 +132,7 @@ public class HomeCapsuleMenu {
         fab.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
-                if (showing || !fabVisible || listener == null) return true;
+                if (showing || !fabVisible || !menuEnabled || listener == null) return true;
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 listener.onMenuLongPress();
                 return true;
@@ -140,6 +144,11 @@ public class HomeCapsuleMenu {
         return showing;
     }
 
+    /** 搜索钮在非首页时仍然可用，但长按不再展开首页的胶囊串 */
+    public void setMenuEnabled(boolean enabled) {
+        menuEnabled = enabled;
+    }
+
     /** 数据源变化时刷新二级胶囊内容；每次打开菜单前也会调一次 */
     public void setSources(List<String> names, int selectedIndex) {
         sourceNames.clear();
@@ -147,6 +156,7 @@ public class HomeCapsuleMenu {
         selectedSource = clamp(selectedIndex, 0, Math.max(0, sourceNames.size() - 1));
         if (showing && sourceLevel) {
             rebuild();
+            focusSelectedSource();
             animateCapsulesIn();
         }
     }
@@ -156,8 +166,26 @@ public class HomeCapsuleMenu {
         if (!showing) return;
         sourceLevel = true;
         rebuild();
-        scroll.scrollTo(0, 0);
+        focusSelectedSource();
         animateCapsulesIn();
+    }
+
+    /**
+     * 二级列表展开后定位到当前片源：先回到顶部，等布局完成再把选中项滚到可视区中部。
+     * 站点多时胶囊串会超过限高，不能只固定从第一项开始显示。
+     */
+    private void focusSelectedSource() {
+        scroll.scrollTo(0, 0);
+        if (selectedSourceView == null) return;
+        scroll.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!showing || !sourceLevel || selectedSourceView == null) return;
+                int centerOffset = (scroll.getHeight() - selectedSourceView.getHeight()) / 2;
+                int target = selectedSourceView.getTop() - Math.max(0, centerOffset);
+                scroll.scrollTo(0, Math.max(0, target));
+            }
+        });
     }
 
     /* ============================ 构建 ============================ */
@@ -166,6 +194,7 @@ public class HomeCapsuleMenu {
         stack.removeAllViews();
         capsuleViews.clear();
         delays.clear();
+        selectedSourceView = null;
 
         if (sourceLevel) {
             int count = sourceNames.size();
@@ -254,6 +283,7 @@ public class HomeCapsuleMenu {
                 ? R.drawable.bg_glass_capsule_active : R.drawable.bg_glass_capsule);
         dot.setBackgroundResource(isSelected ? R.drawable.bg_dot_on_accent : R.drawable.bg_dot_accent);
         label.setTextColor(color(isSelected ? R.color.ui_on_accent : R.color.ui_text_primary));
+        if (isSelected) selectedSourceView = row;
 
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -391,7 +421,7 @@ public class HomeCapsuleMenu {
         scrim.animate().cancel();
         scrim.setVisibility(View.VISIBLE);
         scrim.setAlpha(0f);
-        scrim.animate().alpha(1f).setDuration(200).start();
+        scrim.animate().alpha(1f).setDuration(140).start();
 
         scroll.animate().cancel();
         scroll.setAlpha(1f);
@@ -416,7 +446,8 @@ public class HomeCapsuleMenu {
                     .scaleX(1f)
                     .scaleY(1f)
                     .translationY(0f)
-                    .setStartDelay(delays.get(i))
+                    // 错峰总量不超过 200ms：源很多时不再一枚一枚排队，感知上仍然「一次弹出」
+                    .setStartDelay(Math.min(delays.get(i), 200))
                     .setDuration(OPEN_DURATION)
                     .setInterpolator(new OvershootInterpolator(1.15f))
                     .start();

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 某个来源的搜索结果独立页：返回 + 来源名 + 三列海报网格 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- 用 FrameLayout 让标题相对整屏居中；返回钮浮在左侧，不占标题的布局宽度 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/vs_12"
+        android:paddingLeft="@dimen/vs_12"
+        android:paddingTop="@dimen/vs_12"
+        android:paddingEnd="@dimen/vs_12"
+        android:paddingRight="@dimen/vs_12"
+        android:paddingBottom="@dimen/vs_12">
+
+        <ImageView
+            android:id="@+id/ivSourceBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="start|center_vertical"
+            android:background="@drawable/bg_glass_card_circle"
+            android:clickable="true"
+            android:contentDescription="@string/source_result_back"
+            android:focusable="false"
+            android:padding="10dp"
+            android:src="@drawable/icon_back"
+            android:tint="@color/ui_icon" />
+
+        <TextView
+            android:id="@+id/tvSourceTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="@dimen/vs_100"
+            android:paddingLeft="@dimen/vs_100"
+            android:paddingEnd="@dimen/vs_100"
+            android:paddingRight="@dimen/vs_100"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_24"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvSourceResults"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingStart="@dimen/vs_12"
+        android:paddingLeft="@dimen/vs_12"
+        android:paddingEnd="@dimen/vs_12"
+        android:paddingRight="@dimen/vs_12"
+        android:paddingBottom="@dimen/vs_12"
+        android:scrollbars="none" />
+</LinearLayout>

@@ -304,3 +304,22 @@ android:contentDescription="@string/action_search"
 
 - 删除顶栏整块（`topChrome` / `topLayout` / `channelPill` / `tvMenu`）与 `home_menu_open` / `home_menu_pill` 文案；首页现在从频道页签直接开始。
 - 胶囊入口改为**长按右下角搜索钮**：`HomeCapsuleMenu` 给 FAB 设 `OnLongClickListener`，回调 `Listener.onMenuLongPress()` 由 Activity 刷新片源后展开；短按仍进搜索页。删除 `dispatchTouchEvent` 旁路长按计时、`longPressRunnable` 与相关命中检测辅助方法。
+
+### 当日复核修正（三）
+
+- 聚合搜索结果按来源分组（`SearchResultGroupAdapter` / `SearchResultCardAdapter`），顶部标题 + 底部输入框 + 漏斗筛选，卡片带评分/集数/年份角标。
+- 筛选菜单锚点从顶栏移到底部按钮后改为向上弹出并限制在屏幕内，修复「点了没反应」。
+- 「更多 ›」不再就地筛选，改为进入 `SourceResultActivity` 的独立三列网格页（返回 + 来源名标题）。
+- 长按搜索钮弹出的二级片源列表展开时自动滚动到当前选中项。
+
+### 当日复核修正（四）
+
+- `SourceResultActivity` 顶部改成 FrameLayout，标题相对整屏居中，返回钮浮在左侧不占标题宽度。
+- 短剧页复用搜索 FAB：短按进 `SearchActivity` 并带 `limitSourceKey/limitSourceName` 限定当前源；长按不展开胶囊。
+- 首页页签选中态改为加粗 + 低透明度绿色圆角胶囊；带筛选的选中页签显示漏斗，点击后在页签下方展开内联选项行，替代原 `CategoryFilterPopup` 弹窗（相关类与布局已删）。
+
+### 当日复核修正（五）
+
+- 内联筛选行包进 ScrollView 并按内容区 1/3 限高，超出部分内部滚动。
+- 胶囊串展开提速：错峰 18ms / 时长 210ms，错峰总量封顶 200ms。
+- 底部音乐入口与其他 Tab 等宽等权，按钮缩小为 12dp 圆角方块，纵向轻微渐变替代厚重凸起，音符用 `music_on_tone` 纯白，按压回弹收敛到 0.94/1.4。
