@@ -4,30 +4,27 @@ import android.Manifest;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.HapticFeedbackConstants;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.Animation;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager.widget.ViewPager;
+
+import com.google.android.material.tabs.TabLayout;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
@@ -46,7 +43,6 @@ import com.github.tvbox.osc.ui.adapter.HomePageAdapter;
 import com.github.tvbox.osc.ui.activity.SearchActivity;
 import com.github.tvbox.osc.ui.adapter.SortAdapter;
 import com.github.tvbox.osc.ui.dialog.TipDialog;
-import com.github.tvbox.osc.ui.dialog.HomeMenuSheetDialog;
 import com.github.tvbox.osc.ui.fragment.ShortDramaFragment;
 import com.github.tvbox.osc.ui.fragment.GridFragment;
 import com.github.tvbox.osc.ui.fragment.HotRecommendFragment;
@@ -55,8 +51,8 @@ import com.github.tvbox.osc.ui.tv.widget.DefaultTransformer;
 import com.github.tvbox.osc.ui.tv.widget.FixedSpeedScroller;
 import com.github.tvbox.osc.ui.widget.CategoryFilterPopup;
 import com.github.tvbox.osc.ui.widget.GlassIndicatorView;
+import com.github.tvbox.osc.ui.widget.HomeCapsuleMenu;
 import com.github.tvbox.osc.ui.widget.LiquidTabBar;
-import com.github.tvbox.osc.ui.widget.SourceSwitchPopup;
 import com.github.tvbox.osc.util.AppManager;
 import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
@@ -65,7 +61,6 @@ import com.github.tvbox.osc.util.HomeTabConfig;
 import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.UpdateChecker;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
-import com.google.android.material.tabs.TabLayout;
 import com.orhanobut.hawk.Hawk;
 
 import org.greenrobot.eventbus.EventBus;
@@ -77,13 +72,17 @@ import java.util.List;
 
 import com.github.tvbox.osc.util.GlassTip;
 public class HomeActivity extends BaseActivity {
-    private LinearLayout topLayout;
-    private View searchBar;
-    private TextView tvMenu;
+    /** 常驻首页顶部的频道页签 */
     private TabLayout mTabLayout;
     private ViewPager mViewPager;
     private View homeContent;
     private View flFragment;
+    /** 覆盖在首页之上的浮层：蒙层 + 胶囊串 + 搜索玻璃钮 */
+    private View homeOverlay;
+    /** 两级快捷胶囊串 + 搜索玻璃钮的控制器 */
+    private HomeCapsuleMenu capsuleMenu;
+    /** 胶囊第二级用到的数据源列表（与名称一一对应） */
+    private final List<SourceBean> capsuleSources = new ArrayList<>();
     private ImageView ivNavHome, ivNavDrama, ivNavLive, ivNavMine;
     private TextView tvNavHome, tvNavDrama, tvNavLive, tvNavMine;
     /** 音频入口：固定宽度的方形胶囊，不参与页面切换，只负责打开播放页 */
@@ -112,7 +111,6 @@ public class HomeActivity extends BaseActivity {
     private int currentSelected = 0;
     private SourceBean previousHomeSource;
     private String loadingSourceKey;
-    private String previousHomeName;
     private boolean homeSortLoading = false;
     private final Handler mHandler = new Handler();
     private long mExitTime = 0;
@@ -160,35 +158,11 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void initView() {
-        this.topLayout = findViewById(R.id.topLayout);
-        this.tvMenu = findViewById(R.id.tvMenu);
-        this.searchBar = findViewById(R.id.searchBar);
         this.mTabLayout = findViewById(R.id.mTabLayout);
         this.mViewPager = findViewById(R.id.mViewPager);
         this.sortAdapter = new SortAdapter();
 
-        // 假输入框：点击进搜索页。真键盘留给搜索页，首页不抢焦点
-        searchBar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                FastClickCheckUtil.check(v);
-                startActivity(new Intent(HomeActivity.this, SearchActivity.class));
-            }
-        });
-        // 右侧胶囊 = 当前数据源，点开切换
-        tvMenu.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                FastClickCheckUtil.check(v);
-                showSiteSwitch();
-            }
-        });
-        // 数据源还没加载完时先给个占位，别让顶栏挂一个空胶囊
-        SourceBean initialSource = ApiConfig.get().getHomeSourceBean();
-        setSourceChipText(initialSource != null && initialSource.getName() != null
-                ? initialSource.getName()
-                : getString(R.string.source_fallback));
-
+        // 频道页签：切分类的主动作，选中即切 ViewPager；再点一次回到页顶
         this.mTabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -203,15 +177,17 @@ public class HomeActivity extends BaseActivity {
 
             @Override
             public void onTabReselected(TabLayout.Tab tab) {
-                // 再次点击当前页签 = 平滑回到该页顶部
                 scrollPageToTop(tab.getPosition());
             }
         });
 
-        // 左右滑动切换页面时，让顶部页签跟着走
+        initCapsuleMenu();
+
+        // 左右滑动切换页面时，顶栏页签跟着走
         this.mViewPager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
             public void onPageSelected(int position) {
+                currentSelected = position;
                 if (mTabLayout == null) return;
                 TabLayout.Tab tab = mTabLayout.getTabAt(position);
                 if (tab != null && !tab.isSelected()) {
@@ -221,19 +197,39 @@ public class HomeActivity extends BaseActivity {
         });
 
         initBottomNav();
-        // 加载/空占位必须挂在内容区：挂在顶栏（52dp）上的话，加载时整条顶栏会被
+        // 加载/空占位必须挂在内容区：挂在顶栏上的话，加载时整条顶栏会被
         // 一个转圈替掉，而真正空着的海报区反而没有任何反馈
         setLoadSir(this.homeContent);
     }
 
     /**
-     * 底部「首页」长按弹出的快捷菜单。
+     * 两级快捷胶囊串 + 右下角搜索玻璃钮。
      *
-     * <p>入口只放在底部导航的「首页」上：首页内容区里的海报卡片有自己的长按行为
-     * （快速搜索 / 详情），在内容区再挂一套长按手势会和卡片抢同一个事件。</p>
+     * <p>一级：发现 / 首页标签 / 片源；二级：数据源列表（选中即切源）。
+     * 频道分类不在这里——它们常驻首页顶部的 {@code mTabLayout}。</p>
      */
-    private void showHomeMenu() {
-        mHomeMenuDialog = new HomeMenuSheetDialog(this, new HomeMenuSheetDialog.OnMenuClickListener() {
+    private void initCapsuleMenu() {
+        this.homeOverlay = findViewById(R.id.homeOverlay);
+
+        View scrim = findViewById(R.id.menuScrim);
+        ScrollView capsuleScroll = findViewById(R.id.capsuleScroll);
+        LinearLayout capsuleStack = findViewById(R.id.capsuleStack);
+        View fab = findViewById(R.id.searchFab);
+        ImageView fabSearch = findViewById(R.id.ivFabSearch);
+        ImageView fabClose = findViewById(R.id.ivFabClose);
+
+        this.capsuleMenu = new HomeCapsuleMenu(this, homeOverlay, scrim, capsuleScroll, capsuleStack,
+                fab, fabSearch, fabClose, new HomeCapsuleMenu.Listener() {
+            @Override
+            public void onSearchClick() {
+                startActivity(new Intent(HomeActivity.this, SearchActivity.class));
+            }
+
+            @Override
+            public void onMenuLongPress() {
+                openCapsuleMenu();
+            }
+
             @Override
             public void onDiscoverClick() {
                 jumpActivity(DiscoverActivity.class);
@@ -243,14 +239,95 @@ public class HomeActivity extends BaseActivity {
             public void onHomeTabsClick() {
                 jumpActivity(HomeTabSettingActivity.class);
             }
-        });
-        mHomeMenuDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+
             @Override
-            public void onDismiss(DialogInterface dialog) {
-                mHomeMenuDialog = null;
+            public void onSourceClick() {
+                if (capsuleMenu != null) capsuleMenu.enterSourceLevel();
+            }
+
+            @Override
+            public void onSourceSelected(int index) {
+                applyCapsuleSource(index);
             }
         });
-        mHomeMenuDialog.show();
+
+        // 搜索钮 / 胶囊串的位置依赖底部导航与「我的」Tab 的实测坐标，布局变化后重新对齐
+        homeOverlay.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                    alignCapsuleFab();
+                }
+            }
+        });
+    }
+
+    /** 把搜索钮摆到「我的」Tab 正上方，胶囊串跟着贴边 */
+    private void alignCapsuleFab() {
+        if (capsuleMenu == null) return;
+        View mine = findViewById(R.id.navMine);
+        if (mine != null && navBar != null) {
+            capsuleMenu.alignFab(mine, navBar);
+        }
+    }
+
+    private void openCapsuleMenu() {
+        if (capsuleMenu == null || currentBottomTab != 0) return;
+        capsuleMenu.setSources(sourceNamesForCapsule(), currentSourceIndex());
+        alignCapsuleFab();
+        capsuleMenu.show();
+    }
+
+    /** 空状态里「换个数据源」：直接把胶囊展开到第二级 */
+    private void openSourceCapsule() {
+        if (capsuleMenu == null || currentBottomTab != 0) return;
+        openCapsuleMenu();
+        capsuleMenu.enterSourceLevel();
+    }
+
+    /** 二级胶囊的数据：可切换站点名，顺序与 {@link #capsuleSources} 一致 */
+    private List<String> sourceNamesForCapsule() {
+        capsuleSources.clear();
+        List<String> names = new ArrayList<>();
+        List<SourceBean> sites = ApiConfig.get().getSwitchSourceBeanList();
+        if (sites != null) {
+            for (SourceBean site : sites) {
+                capsuleSources.add(site);
+                names.add(site == null || site.getName() == null
+                        ? getString(R.string.source_fallback) : site.getName());
+            }
+        }
+        return names;
+    }
+
+    private int currentSourceIndex() {
+        SourceBean home = ApiConfig.get().getHomeSourceBean();
+        int index = capsuleSources.indexOf(home);
+        return index < 0 ? 0 : index;
+    }
+
+    /** 胶囊二级选中站点：沿用原有切源路径，切完刷新首页数据 */
+    private void applyCapsuleSource(int index) {
+        if (index < 0 || index >= capsuleSources.size()) return;
+        SourceBean bean = capsuleSources.get(index);
+        if (bean == null) return;
+        previousHomeSource = ApiConfig.get().getHomeSourceBean();
+        ApiConfig.get().setSourceBean(bean);
+        refreshHome(false);
+    }
+
+    /** 频道总数：热门推荐 + 可见分类 */
+    private int channelCount() {
+        return getVisibleSortData().size() + 1;
+    }
+
+    /** 搜索钮只在首页出现；短剧 / 我的 页不显示 */
+    private void updateChromeForTab() {
+        boolean home = currentBottomTab == 0;
+        if (capsuleMenu != null) {
+            capsuleMenu.setFabVisible(home);
+        }
     }
 
     private void selectPage(int position) {
@@ -264,18 +341,36 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
+    /** 代码里切频道：交给顶部页签处理，再点当前频道 = 回到该页顶部 */
+    private void selectChannel(int position) {
+        if (position < 0 || position >= channelCount() || mTabLayout == null) return;
+        TabLayout.Tab tab = mTabLayout.getTabAt(position);
+        if (tab == null) return;
+        if (tab.isSelected()) {
+            scrollPageToTop(position);
+            return;
+        }
+        tab.select();
+    }
+
+    /** 频道列表变化后重建顶部页签，并恢复当前选中项 */
     private void setupTabs() {
         if (mTabLayout == null || sortAdapter == null) return;
         dismissCategoryFilterPopup();
+        if (currentSelected < 0 || currentSelected >= channelCount()) {
+            currentSelected = 0;
+        }
         mTabLayout.removeAllTabs();
-        // 第 0 页固定是「热门推荐」，其后按用户配置的分类顺序排列
+        // 第 0 页固定「热门推荐」，其后按用户配置的分类顺序排列
         addHomeTab(HomeTabConfig.HOT_NAME, null);
         for (MovieSort.SortData sortData : getVisibleSortData()) {
             addHomeTab(sortData.name, sortData);
         }
         for (int i = 0; i < mTabLayout.getTabCount(); i++) {
-            applyTabState(mTabLayout.getTabAt(i), i == mTabLayout.getSelectedTabPosition());
+            applyTabState(mTabLayout.getTabAt(i), i == currentSelected);
         }
+        TabLayout.Tab current = mTabLayout.getTabAt(currentSelected);
+        if (current != null && !current.isSelected()) current.select();
     }
 
     /** 分类页签：有细分筛选的分类在文字右侧多一枚可点的漏斗图标 */
@@ -306,30 +401,19 @@ public class HomeActivity extends BaseActivity {
         mTabLayout.addTab(tab);
     }
 
-    private static boolean hasFilterOptions(MovieSort.SortData data) {
-        if (data == null || data.filters == null) return false;
-        for (MovieSort.SortFilter filter : data.filters) {
-            if (filter != null && filter.values != null && !filter.values.isEmpty()) return true;
-        }
-        return false;
-    }
-
     /** TabLayout 不会替 customView 里的文字换色，选中态要自己同步 */
     private void applyTabState(TabLayout.Tab tab, boolean selected) {
-        if (tab == null) return;
-        View view = tab.getCustomView();
-        if (view == null) return;
-        TextView label = view.findViewById(R.id.tabLabel);
+        if (tab == null || tab.getCustomView() == null) return;
+        TextView label = tab.getCustomView().findViewById(R.id.tabLabel);
         label.setTextColor(ContextCompat.getColor(this,
                 selected ? R.color.ui_text_primary : R.color.ui_text_secondary));
     }
 
-    /** 点击标签旁的漏斗：先切到该分类，再贴着标签展开细分筛选 */
+    /** 点顶栏的筛选钮：先确保切到该分类，再贴着筛选钮展开细分筛选面板 */
     private void openCategoryFilter(final int position, View anchor, final MovieSort.SortData data) {
         if (isActivityUnavailable() || !hasFilterOptions(data)) return;
-        TabLayout.Tab tab = mTabLayout.getTabAt(position);
-        if (tab != null && !tab.isSelected()) {
-            tab.select();
+        if (position != currentSelected) {
+            selectChannel(position);
         }
         dismissCategoryFilterPopup();
         mCategoryFilterPopup = new CategoryFilterPopup(this);
@@ -358,14 +442,26 @@ public class HomeActivity extends BaseActivity {
         });
     }
 
+    private static boolean hasFilterOptions(MovieSort.SortData data) {
+        if (data == null || data.filters == null) return false;
+        for (MovieSort.SortFilter filter : data.filters) {
+            if (filter != null && filter.values != null && !filter.values.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** 筛选面板关闭后更新对应页签上漏斗的着色（有选中筛选时用强调色） */
     private void updateFilterIcon(int position, MovieSort.SortData data) {
-        TabLayout.Tab tab = mTabLayout == null ? null : mTabLayout.getTabAt(position);
-        View view = tab == null ? null : tab.getCustomView();
-        ImageView icon = view == null ? null : view.findViewById(R.id.tabFilter);
-        if (icon == null) return;
-        icon.setColorFilter(ContextCompat.getColor(this,
-                data != null && data.filterSelectCount() > 0
-                        ? R.color.ui_accent : R.color.ui_text_secondary));
+        if (mTabLayout == null) return;
+        TabLayout.Tab tab = mTabLayout.getTabAt(position);
+        if (tab == null || tab.getCustomView() == null) return;
+        ImageView filter = tab.getCustomView().findViewById(R.id.tabFilter);
+        boolean hasFilter = hasFilterOptions(data);
+        filter.setVisibility(hasFilter ? View.VISIBLE : View.GONE);
+        if (hasFilter) {
+            filter.setColorFilter(ContextCompat.getColor(this,
+                    data.filterSelectCount() > 0 ? R.color.ui_accent : R.color.ui_text_secondary));
+        }
     }
 
     private void updateAllFilterIcons() {
@@ -435,6 +531,7 @@ public class HomeActivity extends BaseActivity {
                                            int oldLeft, int oldTop, int oldRight, int oldBottom) {
                     if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
                         moveNavIndicator(currentBottomTab, false);
+                        alignCapsuleFab();
                     }
                 }
             });
@@ -447,15 +544,14 @@ public class HomeActivity extends BaseActivity {
                 selectBottomTab(0);
             }
         });
-        // 底部「首页」长按 = 首页快捷菜单（唯一入口）。放在导航上而不是内容区，
-        // 是因为首页海报卡片自己已经占用了长按（快速搜索 / 详情）。
+        // 底部「首页」长按 = 展开两级快捷胶囊（与长按首页内容区、点顶栏「更多」等效）
         findViewById(R.id.navHome).setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
                 if (currentBottomTab != 0) return false;
-                if (mHomeMenuDialog != null && mHomeMenuDialog.isShowing()) return true;
+                if (capsuleMenu != null && capsuleMenu.isShowing()) return true;
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                showHomeMenu();
+                openCapsuleMenu();
                 return true;
             }
         });
@@ -502,6 +598,7 @@ public class HomeActivity extends BaseActivity {
             }
         });
         updateBottomNav(0);
+        updateChromeForTab();
     }
 
     /** 打开音频播放页。音频入口不驻留在首页，返回后仍停在原来的 Tab。 */
@@ -533,8 +630,13 @@ public class HomeActivity extends BaseActivity {
         // 已经在首页时再点「首页」= 平滑回到当前分类页顶部
         boolean alreadyHome = tab == 0 && currentBottomTab == 0
                 && homeContent != null && homeContent.getVisibility() == View.VISIBLE;
+        if (capsuleMenu != null && capsuleMenu.isShowing()) {
+            capsuleMenu.dismiss();
+        }
         currentBottomTab = tab;
         updateBottomNav(tab);
+        // 顶栏与搜索钮只在首页出现：切到短剧 / 我的 时整体收起，不再占位
+        updateChromeForTab();
         if (tab == 0) {
             showHomeContent();
             if (alreadyHome) {
@@ -782,13 +884,8 @@ public class HomeActivity extends BaseActivity {
                 }
                 updateSortData(newSortData);
                 initViewPager(absXml);
-                if (home != null && home.getName() != null && !home.getName().isEmpty()) {
-                    setSourceChipText(home.getName());
-                }
-                stopSourceChipBlink();
                 homeSortLoading = false;
                 loadingSourceKey = null;
-                previousHomeName = null;
                 previousHomeSource = null;
             }
         });
@@ -798,7 +895,6 @@ public class HomeActivity extends BaseActivity {
     private boolean jarInitOk = false;
     private boolean searchSpiderWarmStarted = false;
     private TipDialog mConfigErrorDialog;
-    private HomeMenuSheetDialog mHomeMenuDialog;
 
     private void initData() {
         if (dataInitOk && jarInitOk) {
@@ -814,7 +910,6 @@ public class HomeActivity extends BaseActivity {
             if (!useCacheConfig) warmSearchSpidersOnce();
             return;
         }
-        startSourceChipBlink();
         showLoading();
         if (dataInitOk && !jarInitOk) {
             if (!ApiConfig.get().getSpider().isEmpty()) {
@@ -956,11 +1051,6 @@ public class HomeActivity extends BaseActivity {
     private void loadHomeSort(boolean keepCurrentContent) {
         SourceBean home = ApiConfig.get().getHomeSourceBean();
         homeSortLoading = keepCurrentContent;
-        if (keepCurrentContent && home != null && home.getName() != null && !home.getName().isEmpty()) {
-            previousHomeName = tvMenu.getText() == null ? null : tvMenu.getText().toString();
-            setSourceChipText(home.getName());
-        }
-        startSourceChipBlink();
         if (home == null) {
             loadingSourceKey = null;
             if (!keepCurrentContent) showLoading();
@@ -1079,6 +1169,10 @@ public class HomeActivity extends BaseActivity {
     @SuppressLint("NotifyDataSetChanged")
     @Override
     public void onBackPressed() {
+        if (capsuleMenu != null && capsuleMenu.isShowing()) {
+            capsuleMenu.dismiss();
+            return;
+        }
         if (homeSortLoading) {
             cancelHomeSortLoading();
             return;
@@ -1165,48 +1259,10 @@ public class HomeActivity extends BaseActivity {
     @Override
     protected void onPause() {
         super.onPause();
-    }
-
-    /** 数据源胶囊的文字就是站点名；只有一个站点时它不可点，别做成死按钮 */
-    private void setSourceChipText(String name) {
-        if (tvMenu == null || name == null) return;
-        tvMenu.setText(name);
-        List<SourceBean> sites = ApiConfig.get().getSwitchSourceBeanList();
-        boolean canSwitch = sites != null && sites.size() > 1;
-        tvMenu.setClickable(canSwitch);
-        applyChipChevron(canSwitch);
-    }
-
-    /** 胶囊右侧的箭头。矢量图标默认是白色，必须按语义色着色，否则浅色胶囊上等于没有 */
-    private void applyChipChevron(boolean show) {
-        if (!show) {
-            tvMenu.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
-            return;
+        // 跳去搜索页 / 其他 Activity 时把胶囊菜单收起来，回来时首页是干净的
+        if (capsuleMenu != null && capsuleMenu.isShowing()) {
+            capsuleMenu.dismiss();
         }
-        Drawable chevron = AppCompatResources.getDrawable(this, R.drawable.ic_chevron_down);
-        if (chevron == null) return;
-        chevron = DrawableCompat.wrap(chevron).mutate();
-        DrawableCompat.setTint(chevron, ContextCompat.getColor(this, R.color.ui_muted));
-        int size = (int) getResources().getDimension(R.dimen.vs_30);
-        chevron.setBounds(0, 0, size, size);
-        tvMenu.setCompoundDrawablesRelative(null, null, chevron, null);
-    }
-
-    /** 切源期间让胶囊轻微呼吸，替代原来那个「站点名闪烁」 */
-    private void startSourceChipBlink() {
-        if (tvMenu == null) return;
-        tvMenu.clearAnimation();
-        AlphaAnimation blinkAnimation = new AlphaAnimation(0.35f, 1.0f);
-        blinkAnimation.setDuration(500);
-        blinkAnimation.setStartOffset(20);
-        blinkAnimation.setRepeatMode(Animation.REVERSE);
-        blinkAnimation.setRepeatCount(Animation.INFINITE);
-        tvMenu.startAnimation(blinkAnimation);
-    }
-
-    private void stopSourceChipBlink() {
-        if (tvMenu == null) return;
-        tvMenu.clearAnimation();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -1251,48 +1307,19 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
-    private SourceSwitchPopup mSiteSwitchPopup;
-
     /**
      * 首页空状态里「换个数据源」的动作。
-     * 有多个可切换站点就直接弹列表；只有一个（或一个都没有）时，
+     * 有多个可切换站点就把胶囊串直接展开到第二级；只有一个（或一个都没有）时，
      * 真正该去的是数据源地址页，而不是弹一个只有一项的列表。
      */
     public void onHomeEmptyAction() {
         if (isActivityUnavailable()) return;
         List<SourceBean> sites = ApiConfig.get().getSwitchSourceBeanList();
         if (sites != null && sites.size() > 1) {
-            showSiteSwitch();
+            openSourceCapsule();
         } else {
             jumpActivity(ApiSettingActivity.class);
         }
-    }
-
-    /**
-     * 右上角胶囊点开的数据源菜单。
-     *
-     * <p>以前是居中 {@link com.github.tvbox.osc.ui.dialog.SelectDialog}：一块 85% 宽的面板
-     * 压在页面正中间。问题是它遮住了刚加载出来的内容，而用户其实只想换个站点。
-     * 现在是贴着胶囊往下展开的玻璃菜单，视线不用离开右上角。
-     */
-    public void showSiteSwitch() {
-        if (isActivityUnavailable()) return;
-        List<SourceBean> sites = ApiConfig.get().getSwitchSourceBeanList();
-        if (sites == null || sites.isEmpty()) return;
-        int select = sites.indexOf(ApiConfig.get().getHomeSourceBean());
-        if (select < 0 || select >= sites.size()) select = 0;
-        if (mSiteSwitchPopup == null) {
-            mSiteSwitchPopup = new SourceSwitchPopup(this);
-        }
-        mSiteSwitchPopup.show(tvMenu, sites, select, new SourceSwitchPopup.OnSourceSelectedListener() {
-            @Override
-            public void onSourceSelected(SourceBean bean) {
-                if (bean == null) return;
-                previousHomeSource = ApiConfig.get().getHomeSourceBean();
-                ApiConfig.get().setSourceBean(bean);
-                refreshHome(false);
-            }
-        });
     }
 
     private void refreshHome() {
@@ -1331,18 +1358,10 @@ public class HomeActivity extends BaseActivity {
 
     private void dismissHomeDialogs() {
         dismissConfigErrorDialog();
-        dismissSiteSwitchDialog();
-        dismissHomeMenuDialog();
-        dismissCategoryFilterPopup();
-    }
-
-    private void dismissHomeMenuDialog() {
-        if (mHomeMenuDialog != null) {
-            if (mHomeMenuDialog.isShowing()) {
-                mHomeMenuDialog.dismiss();
-            }
-            mHomeMenuDialog = null;
+        if (capsuleMenu != null && capsuleMenu.isShowing()) {
+            capsuleMenu.dismiss();
         }
+        dismissCategoryFilterPopup();
     }
 
     private void dismissConfigErrorDialog() {
@@ -1354,13 +1373,6 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
-    private void dismissSiteSwitchDialog() {
-        if (mSiteSwitchPopup != null) {
-            mSiteSwitchPopup.dismiss();
-            mSiteSwitchPopup = null;
-        }
-    }
-
     private void refreshEmpty() {
         loadingSourceKey = null;
         showSuccess();
@@ -1369,20 +1381,14 @@ public class HomeActivity extends BaseActivity {
         sortAdapter.setNewData(DefaultConfig.adjustSort(ApiConfig.get().getHomeSourceBean().getKey(), new ArrayList<>(), false));
         setupTabs();
         initViewPager(null);
-        stopSourceChipBlink();
     }
 
     private void cancelHomeSortLoading() {
         homeSortLoading = false;
         loadingSourceKey = null;
-        stopSourceChipBlink();
         if (previousHomeSource != null) {
             ApiConfig.get().setSourceBean(previousHomeSource);
         }
-        if (!TextUtils.isEmpty(previousHomeName)) {
-            setSourceChipText(previousHomeName);
-        }
         previousHomeSource = null;
-        previousHomeName = null;
     }
 }

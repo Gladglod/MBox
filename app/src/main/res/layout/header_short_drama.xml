@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  短剧页的滚动头（作为双列网格的 header 挂进 RecyclerView）。
+
+  固定不动的只有最上面的「短剧库」大标题行；这里放的是会跟着内容一起滚走的部分：
+  源胶囊 → 热门推荐横滑 TOP3 → 「全部短剧」分节标题。
+  这样往下翻海报时不会一直被热榜占掉半屏。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/vs_6">
+
+    <!-- 来源胶囊：短剧散落在不同站点，当前看的是哪个源必须一直可见 -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/chipList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingStart="@dimen/vs_14"
+        android:paddingLeft="@dimen/vs_14"
+        android:paddingEnd="@dimen/vs_14"
+        android:paddingRight="@dimen/vs_14"
+        android:scrollbars="none"
+        android:visibility="gone" />
+
+    <!-- 热门推荐：当前短剧源前 3 部横滑卡片 -->
+    <LinearLayout
+        android:id="@+id/hotSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_12"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/vs_14"
+            android:paddingLeft="@dimen/vs_14"
+            android:paddingEnd="@dimen/vs_14"
+            android:paddingRight="@dimen/vs_14">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/short_drama_rank_title"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/ts_24"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/short_drama_rank_sub"
+                android:textColor="@color/ui_muted"
+                android:textSize="@dimen/ts_14" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/hotList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/vs_8"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingStart="@dimen/vs_14"
+            android:paddingLeft="@dimen/vs_14"
+            android:paddingEnd="@dimen/vs_14"
+            android:paddingRight="@dimen/vs_14"
+            android:scrollbars="none" />
+    </LinearLayout>
+
+    <!-- 双列海报网格的分节标题 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_14"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/vs_14"
+        android:paddingLeft="@dimen/vs_14"
+        android:paddingEnd="@dimen/vs_14"
+        android:paddingRight="@dimen/vs_14">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/short_drama_section_all"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_24"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvAllCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/ui_muted"
+            android:textSize="@dimen/ts_14"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

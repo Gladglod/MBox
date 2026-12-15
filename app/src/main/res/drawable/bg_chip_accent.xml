@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索页「搜索」按钮：强调色实底胶囊，文字用 ui_on_accent 保证对比度 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/ui_accent" />
+    <corners android:radius="99dp" />
+</shape>

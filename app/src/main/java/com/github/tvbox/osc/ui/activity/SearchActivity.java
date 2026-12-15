@@ -3,10 +3,11 @@ package com.github.tvbox.osc.ui.activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -33,7 +34,7 @@ import com.github.tvbox.osc.bean.Movie;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.event.ServerEvent;
-import com.github.tvbox.osc.ui.adapter.PinyinAdapter;
+import com.github.tvbox.osc.ui.adapter.HotSearchAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchAdapter;
 import com.github.tvbox.osc.ui.dialog.SearchCheckboxDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
@@ -94,30 +95,35 @@ public class SearchActivity extends BaseActivity {
             "\u51e1\u4eba\u4fee\u4ed9\u4f20"
     };
     private LinearLayout llLayout;
-    private LinearLayout llHistoryWord;
+    /** 发现态（搜索历史 + 热门搜索）滚动容器 */
+    private View discoverScroll;
+    /** 搜索历史分组：没有历史时整段隐藏 */
+    private View historySection;
     private RecyclerView mGridView;
     private RecyclerView mGridViewWord;
     private GridLayout historyWordGrid;
     SourceViewModel sourceViewModel;
     private EditText etSearch;
+    private ImageView ivClearInput;
+    private TextView tvCancel;
     private TextView tvSearch;
-    private TextView tvClear;
-    private ImageView tvHistoryClear;
-    private TextView tvHistoryEmpty;
+    private TextView tvSearchCheckboxBtn;
+    private TextView tvHistoryClear;
+    private TextView tvResultTitle;
+    private View searchEmpty;
+    private TextView tvSearchEmptyTitle;
+    private View btnSearchEmptyAction;
     private SearchAdapter searchAdapter;
-    private PinyinAdapter wordAdapter;
-    private PinyinAdapter hotWordAdapter;
+    private HotSearchAdapter hotSearchAdapter;
     private String searchTitle = "";
     private final List<Movie.Video> highMatchVods = new ArrayList<>();
     private boolean showHighMatchResults = false;
-    private TextView tvSearchCheckboxBtn;
 
     private static HashMap<String, String> mCheckSources = null;
     private SearchCheckboxDialog mSearchCheckboxDialog = null;
 
-    private TextView wordsSwitch;
+    /** 聚合搜索（默认）：搜索页只做发现 / 输入，结果交给 FastSearchActivity；关闭时本页直接出结果 */
     private boolean aggregateSearchMode;
-    private boolean aggregateSearchModeInited = false;
 
     @Override
     protected int getLayoutResID() {
@@ -129,6 +135,7 @@ public class SearchActivity extends BaseActivity {
     private static Boolean isSearchBack;
     @Override
     protected void init() {
+        aggregateSearchMode = isAggregateSearchMode();
         initView();
         initViewModel();
         initData();
@@ -143,12 +150,9 @@ public class SearchActivity extends BaseActivity {
             resumePausedSearches();
         }
         requestSearchFocusWhenReady();
-        applySearchWordMode();
-        if (aggregateSearchMode) {
-            refreshSearchHistoryWords();
-            if (hots != null && !hots.isEmpty()) {
-                hotWordAdapter.setNewData(hots);
-            }
+        refreshSearchHistoryWords();
+        if (hots != null && !hots.isEmpty()) {
+            setHotWordsData(hots);
         }
     }
 
@@ -174,41 +178,58 @@ public class SearchActivity extends BaseActivity {
     private void initView() {
         EventBus.getDefault().register(this);
         llLayout = findViewById(R.id.llLayout);
-        llHistoryWord = findViewById(R.id.llHistoryWord);
+        discoverScroll = findViewById(R.id.discoverScroll);
+        historySection = findViewById(R.id.historySection);
         etSearch = findViewById(R.id.etSearch);
+        ivClearInput = findViewById(R.id.ivClearInput);
+        tvCancel = findViewById(R.id.tvCancel);
         tvSearch = findViewById(R.id.tvSearch);
         tvSearchCheckboxBtn = findViewById(R.id.tvSearchCheckboxBtn);
-        tvClear = findViewById(R.id.tvClear);
+        tvHistoryClear = findViewById(R.id.tvHistoryClear);
+        tvResultTitle = findViewById(R.id.tvResultTitle);
+        searchEmpty = findViewById(R.id.searchEmpty);
+        tvSearchEmptyTitle = findViewById(R.id.tvSearchEmptyTitle);
+        btnSearchEmptyAction = findViewById(R.id.btnSearchEmptyAction);
         mGridView = findViewById(R.id.mGridView);
         mGridViewWord = findViewById(R.id.mGridViewWord);
-        ImageView ivBack = findViewById(R.id.ivBack);
-        ivBack.setOnClickListener(new View.OnClickListener() {
+        historyWordGrid = findViewById(R.id.historyWordGrid);
+
+        tvCancel.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
                 finish();
             }
         });
-        historyWordGrid = findViewById(R.id.historyWordGrid);
-        tvHistoryClear = findViewById(R.id.tvHistoryClear);
-        tvHistoryEmpty = findViewById(R.id.tvHistoryEmpty);
-        mGridViewWord.setHasFixedSize(true);
-        wordAdapter = new PinyinAdapter();
-        hotWordAdapter = new PinyinAdapter();
-        wordsSwitch = findViewById(R.id.wordSwitch);
-        applySearchWordMode();
-        wordAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+        // 输入框里的 ×：清空输入并回到发现态（历史 + 热榜）
+        ivClearInput.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-                startSearch(wordAdapter.getItem(position));
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                resetToDiscovery();
             }
         });
-        hotWordAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+        btnSearchEmptyAction.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-                startSearch(hotWordAdapter.getItem(position));
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                resetToDiscovery();
             }
         });
+
+        // 热门搜索：排行列表（名次 + 词条 + 热标签）
+        hotSearchAdapter = new HotSearchAdapter();
+        mGridViewWord.setLayoutManager(new LinearLayoutManager(mContext, LinearLayoutManager.VERTICAL, false));
+        mGridViewWord.setNestedScrollingEnabled(false);
+        mGridViewWord.setAdapter(hotSearchAdapter);
+        hotSearchAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                String word = hotSearchAdapter.getItem(position);
+                if (!TextUtils.isEmpty(word)) startSearch(word);
+            }
+        });
+
         mGridView.setHasFixedSize(true);
         // lite
         if (Hawk.get(HawkConfig.SEARCH_VIEW, 0) == 0)
@@ -228,31 +249,6 @@ public class SearchActivity extends BaseActivity {
                 }
             }
         });
-        wordsSwitch.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (aggregateSearchMode) {
-                    return;
-                }
-                FastClickCheckUtil.check(v);
-                String wd = wordsSwitch.getText().toString().trim();
-                if(wd.contains("热词")){
-                    ArrayList<String> hisWord= Hawk.get(HawkConfig.SEARCH_HISTORY, new ArrayList<String>());
-                    if (hisWord.isEmpty()){
-                        GlassTip.show(mContext, "暂无历史搜索");
-                    }else {
-                        wordsSwitch.setText("历史 搜索");
-                        wordAdapter.setNewData(hisWord);
-                    }
-                }
-                if(wd.equals("历史 搜索")){
-                    wordsSwitch.setText("热词 搜索");
-                    if(hots!=null && !hots.isEmpty()){
-                        wordAdapter.setNewData(hots);
-                    }
-                }
-            }
-        });
         tvHistoryClear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -266,49 +262,31 @@ public class SearchActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
-                hasKeyBoard = true;
-                String wd = etSearch.getText().toString().trim();
-                if (!TextUtils.isEmpty(wd)) {
-                    if(Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)){
-                        Bundle bundle = new Bundle();
-                        bundle.putString("title", wd);
-                        jumpActivity(FastSearchActivity.class, bundle);
-                    }else {
-                        search(wd);
-                    }
-                } else {
-                    GlassTip.show(mContext, "输入内容不能为空");
-                }
+                submitSearch();
             }
         });
-        tvClear.setOnClickListener(new View.OnClickListener() {
+        // 输入框有内容时显示清除 ×，空的时候隐藏
+        etSearch.addTextChangedListener(new TextWatcher() {
             @Override
-            public void onClick(View v) {
-                FastClickCheckUtil.check(v);
-                initData();
-                etSearch.setText("");
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                updateClearInput();
             }
         });
 
-        //软键盘
-
+        // 软键盘
         etSearch.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
                 if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
-                    String wd = etSearch.getText().toString().trim();
-                    if (!TextUtils.isEmpty(wd)) {
-                        if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)) {
-                            Bundle bundle = new Bundle();
-                            bundle.putString("title", wd);
-                            jumpActivity(FastSearchActivity.class, bundle);
-                        } else {
-                            hiddenImm();
-                            search(wd);
-                        }
-                    } else {
-                        GlassTip.show(mContext, "输入内容不能为空");
-                    }
+                    submitSearch();
                     return true;
                 }
                 return false;
@@ -320,19 +298,7 @@ public class SearchActivity extends BaseActivity {
             @Override
             public boolean onKey(View v, int keyCode, KeyEvent event) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
-                    String wd = etSearch.getText().toString().trim();
-                    if (!TextUtils.isEmpty(wd)) {
-                        if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)) {
-                            Bundle bundle = new Bundle();
-                            bundle.putString("title", wd);
-                            jumpActivity(FastSearchActivity.class, bundle);
-                        } else {
-                            hiddenImm();
-                            search(wd);
-                        }
-                    } else {
-                        GlassTip.show(mContext, "输入内容不能为空");
-                    }
+                    submitSearch();
                     return true;
                 }
                 return false;
@@ -345,8 +311,8 @@ public class SearchActivity extends BaseActivity {
                 List<SourceBean> searchAbleSource = ApiConfig.get().getSearchSourceBeanList();
                 if (mSearchCheckboxDialog == null) {
                     mSearchCheckboxDialog = new SearchCheckboxDialog(SearchActivity.this, searchAbleSource, mCheckSources);
-                }else {
-                    if(searchAbleSource.size()!=mSearchCheckboxDialog.mSourceList.size()){
+                } else {
+                    if (searchAbleSource.size() != mSearchCheckboxDialog.mSourceList.size()) {
                         mSearchCheckboxDialog.setMSourceList(searchAbleSource);
                     }
                 }
@@ -361,104 +327,122 @@ public class SearchActivity extends BaseActivity {
         });
     }
 
+    /* ============================ 发现态 / 结果态 ============================ */
+
+    /** 提交搜索：输入框为空时只提示，不切状态 */
+    private void submitSearch() {
+        String wd = etSearch.getText() == null ? "" : etSearch.getText().toString().trim();
+        if (TextUtils.isEmpty(wd)) {
+            GlassTip.show(mContext, "输入内容不能为空");
+            return;
+        }
+        hasKeyBoard = true;
+        if (aggregateSearchMode) {
+            jumpToFastSearch(wd);
+        } else {
+            hiddenImm();
+            search(wd);
+        }
+    }
+
     private void startSearch(String wd) {
         if (TextUtils.isEmpty(wd)) {
             return;
         }
-        if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)) {
-            Bundle bundle = new Bundle();
-            bundle.putString("title", wd);
-            jumpActivity(FastSearchActivity.class, bundle);
+        if (aggregateSearchMode) {
+            jumpToFastSearch(wd);
         } else {
+            hiddenImm();
             search(wd);
         }
+    }
+
+    private void jumpToFastSearch(String wd) {
+        Bundle bundle = new Bundle();
+        bundle.putString("title", wd);
+        jumpActivity(FastSearchActivity.class, bundle);
     }
 
     private boolean isAggregateSearchMode() {
         return Hawk.get(HawkConfig.FAST_SEARCH_MODE, true);
     }
 
-    private void setAggregateHotTitle() {
-        wordsSwitch.setText("热  门");
-        wordsSwitch.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_22));
-        wordsSwitch.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            wordsSwitch.setLetterSpacing(0.08f);
+    /** 清空输入并回到发现态（搜索历史 + 热门搜索） */
+    private void resetToDiscovery() {
+        pauseSearchTasks();
+        folderLoading = false;
+        folderHistory.clear();
+        searchTitle = "";
+        if (searchAdapter != null) searchAdapter.setNewData(new ArrayList<>());
+        showSuccess();
+        etSearch.setText("");
+        showDiscovery(true);
+    }
+
+    /** 在「发现态」与「结果态」之间切换 */
+    private void showDiscovery(boolean show) {
+        if (discoverScroll != null) discoverScroll.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (searchEmpty != null && show) searchEmpty.setVisibility(View.GONE);
+        if (llLayout != null) llLayout.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (show) refreshSearchHistoryWords();
+    }
+
+    private void updateClearInput() {
+        if (ivClearInput == null || etSearch == null) return;
+        CharSequence text = etSearch.getText();
+        ivClearInput.setVisibility(text != null && text.length() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** 没有结果时的空态：说明搜了什么 + 一个回热榜的动作 */
+    private void showSearchEmpty(String keyword) {
+        showSuccess();
+        if (discoverScroll != null) discoverScroll.setVisibility(View.GONE);
+        if (llLayout != null) llLayout.setVisibility(View.GONE);
+        if (searchEmpty != null) searchEmpty.setVisibility(View.VISIBLE);
+        if (tvSearchEmptyTitle != null) {
+            tvSearchEmptyTitle.setText(getString(R.string.search_empty_title, keyword == null ? "" : keyword));
         }
     }
 
-    private void setNormalWordTitle() {
-        wordsSwitch.setText("热词 | 历史");
-        wordsSwitch.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_20));
-        wordsSwitch.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            wordsSwitch.setLetterSpacing(0f);
-        }
-    }
-
-    private void applySearchWordMode() {
-        boolean aggregateMode = isAggregateSearchMode();
-        if (aggregateSearchModeInited && aggregateSearchMode == aggregateMode) {
+    /** 结果列表头部的「找到 N 个结果」 */
+    private void updateResultTitle() {
+        if (tvResultTitle == null) return;
+        int count = searchAdapter == null ? 0 : searchAdapter.getData().size();
+        if (count <= 0) {
+            tvResultTitle.setVisibility(View.GONE);
             return;
         }
-        aggregateSearchModeInited = true;
-        aggregateSearchMode = aggregateMode;
-        if (aggregateSearchMode) {
-            llHistoryWord.setVisibility(View.VISIBLE);
-            llLayout.setVisibility(View.GONE);
-            mGridView.setVisibility(View.GONE);
-            setAggregateHotTitle();
-            wordsSwitch.setFocusable(false);
-            wordsSwitch.setBackground(null);
-            wordsSwitch.setPadding(0, 0, 0, 0);
-            mGridViewWord.setLayoutManager(new LinearLayoutManager(this.mContext, LinearLayoutManager.HORIZONTAL, false));
-            mGridViewWord.setAdapter(hotWordAdapter);
-            refreshSearchHistoryWords();
-        } else {
-            llHistoryWord.setVisibility(View.GONE);
-            llLayout.setVisibility(View.VISIBLE);
-            if (mGridView.getVisibility() == View.GONE) {
-                mGridView.setVisibility(View.INVISIBLE);
-            }
-            setNormalWordTitle();
-            wordsSwitch.setFocusable(true);
-            // 之前用的是深色 shape_user_focus（#6C3D3D3D）+ 主题文字色，日间模式下深字压深底看不见；
-            // 换成跟随主题的胶囊底，和下面一排热词标签保持同一套观感。
-            wordsSwitch.setBackgroundResource(R.drawable.bg_chip);
-            int padH = getResources().getDimensionPixelSize(R.dimen.vs_12);
-            int padV = getResources().getDimensionPixelSize(R.dimen.vs_4);
-            wordsSwitch.setPadding(padH, padV, padH, padV);
-            mGridViewWord.setLayoutManager(new LinearLayoutManager(this.mContext, LinearLayoutManager.HORIZONTAL, false));
-            mGridViewWord.setAdapter(wordAdapter);
-        }
+        tvResultTitle.setVisibility(View.VISIBLE);
+        tvResultTitle.setText(getString(R.string.search_result_count, count));
     }
 
     private void setHotWordsData(ArrayList<String> data) {
-        if (aggregateSearchMode) {
-            hotWordAdapter.setNewData(data);
-        } else {
-            wordAdapter.setNewData(data);
-        }
+        if (hotSearchAdapter == null) return;
+        hotSearchAdapter.setNewData(data);
     }
 
     private void refreshSearchHistoryWords() {
         historyWordGrid.post(new Runnable() {
             @Override
             public void run() {
-                if (!aggregateSearchMode) return;
                 ArrayList<String> history = Hawk.get(HawkConfig.SEARCH_HISTORY, new ArrayList<String>());
                 historyWordGrid.removeAllViews();
+                // 没有历史时整段隐藏，不占版面（热榜直接上移）
+                if (historySection != null) {
+                    historySection.setVisibility(history.isEmpty() ? View.GONE : View.VISIBLE);
+                }
                 if (history.isEmpty()) {
-                    if (tvHistoryEmpty != null) tvHistoryEmpty.setVisibility(View.VISIBLE);
                     return;
                 }
-                if (tvHistoryEmpty != null) tvHistoryEmpty.setVisibility(View.GONE);
-                int itemHeight = getResources().getDimensionPixelSize(R.dimen.vs_80);
+                int itemHeight = getResources().getDimensionPixelSize(R.dimen.vs_90);
                 int itemMargin = getResources().getDimensionPixelSize(R.dimen.vs_5);
                 int paddingH = getResources().getDimensionPixelSize(R.dimen.vs_10);
                 int minWidth = getResources().getDimensionPixelSize(R.dimen.vs_80);
                 int availableWidth = historyWordGrid.getWidth();
-                if (availableWidth <= 0) availableWidth = llHistoryWord.getWidth();
+                if (availableWidth <= 0) {
+                    int pad = getResources().getDimensionPixelSize(R.dimen.vs_12);
+                    availableWidth = getResources().getDisplayMetrics().widthPixels - pad * 2;
+                }
                 float textSize = getResources().getDimension(R.dimen.ts_22);
                 int textColor = getResources().getColor(R.color.ui_text_primary);
                 int tintHint = getResources().getColor(R.color.ui_text_hint);
@@ -485,7 +469,7 @@ public class SearchActivity extends BaseActivity {
                             LinearLayout.LayoutParams.WRAP_CONTENT);
                     chip.addView(label, labelParams);
                     ImageView del = new ImageView(SearchActivity.this);
-                    del.setImageResource(R.drawable.icon_clear);
+                    del.setImageResource(R.drawable.ic_player_close);
                     del.setColorFilter(tintHint);
                     int delSize = Math.round(textSize * 1.2f);
                     LinearLayout.LayoutParams delParams = new LinearLayout.LayoutParams(delSize, delSize);
@@ -547,12 +531,14 @@ public class SearchActivity extends BaseActivity {
                 if (!folderLoading) return;
                 folderLoading = false;
                 if (data == null || data.movie == null || data.movie.videoList == null) {
-                    showEmpty();
+                    showSearchEmpty(searchTitle);
                     return;
                 }
                 showSuccess();
+                llLayout.setVisibility(View.VISIBLE);
                 mGridView.setVisibility(View.VISIBLE);
                 searchAdapter.setNewData(data.movie.videoList);
+                updateResultTitle();
             }
         });
     }
@@ -583,8 +569,10 @@ public class SearchActivity extends BaseActivity {
             folderLoading = false;
             List<Movie.Video> previous = folderHistory.remove(folderHistory.size() - 1);
             showSuccess();
+            llLayout.setVisibility(View.VISIBLE);
             mGridView.setVisibility(View.VISIBLE);
             searchAdapter.setNewData(previous);
+            updateResultTitle();
             return;
         }
         super.onBackPressed();
@@ -620,26 +608,17 @@ public class SearchActivity extends BaseActivity {
 
     private void initData() {
         initCheckedSourcesForSearch();
-        applySearchWordMode();
+        showDiscovery(true);
         Intent intent = getIntent();
         if (intent != null && intent.hasExtra("title")) {
             String title = intent.getStringExtra("title");
-            showLoading();
-            if(Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)){
-                Bundle bundle = new Bundle();
-                bundle.putString("title", title);
-                jumpActivity(FastSearchActivity.class, bundle);
-            }else {
+            if (aggregateSearchMode) {
+                jumpToFastSearch(title);
+            } else {
                 search(title);
             }
         }
-        if (aggregateSearchMode) {
-            setAggregateHotTitle();
-            refreshSearchHistoryWords();
-        } else {
-            setNormalWordTitle();
-        }
-        if(hots!=null && !hots.isEmpty()){
+        if (hots != null && !hots.isEmpty()) {
             setHotWordsData(hots);
             return;
         }
@@ -695,11 +674,9 @@ public class SearchActivity extends BaseActivity {
         if (event.type == ServerEvent.SERVER_SEARCH) {
             String title = (String) event.obj;
             showLoading();
-            if(Hawk.get(HawkConfig.FAST_SEARCH_MODE, true)){
-                Bundle bundle = new Bundle();
-                bundle.putString("title", title);
-                jumpActivity(FastSearchActivity.class, bundle);
-            }else{
+            if (aggregateSearchMode) {
+                jumpToFastSearch(title);
+            } else {
                 search(title);
             }
         }
@@ -726,15 +703,21 @@ public class SearchActivity extends BaseActivity {
 
     private void search(String title) {
         cancel();
+        folderLoading = false;
+        folderHistory.clear();
+        showDiscovery(false);
         showLoading();
         etSearch.setText(title);
+        if (etSearch.getText() != null) {
+            etSearch.setSelection(etSearch.getText().length());
+        }
 
         //写入历史记录
         HistoryHelper.setSearchHistory(title);
 
-
         this.searchTitle = title;
         mGridView.setVisibility(View.INVISIBLE);
+        if (tvResultTitle != null) tvResultTitle.setVisibility(View.GONE);
         searchAdapter.setNewData(new ArrayList<>());
         searchResult();
     }
@@ -838,9 +821,11 @@ public class SearchActivity extends BaseActivity {
             searchAdapter.addData(data);
         } else {
             showSuccess();
+            llLayout.setVisibility(View.VISIBLE);
             mGridView.setVisibility(View.VISIBLE);
             searchAdapter.setNewData(data);
         }
+        updateResultTitle();
     }
 
     private void searchData(AbsXml absXml) {
@@ -1118,7 +1103,7 @@ public class SearchActivity extends BaseActivity {
         if (allRunCount.get() > 0) return;
         searchPaused = false;
         if (searchAdapter.getData().size() <= 0) {
-            showEmpty();
+            showSearchEmpty(searchTitle);
         }
         cancel();
         if (searchTimeoutExecutor != null) {

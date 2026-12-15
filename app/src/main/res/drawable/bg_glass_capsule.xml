@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主题自适应玻璃胶囊（首页频道胶囊、长按胶囊串里的每一个胶囊）。
+  与 bg_glass_card_pill 同一套玻璃画法：半透明底 + 1dp 描边 + 顶部高光，
+  日间是白玻璃、夜间是深玻璃；99dp 圆角保证任何高度都是完整胶囊。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="99dp" />
+            <solid android:color="@color/glass_card_fill" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/glass_card_stroke" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="99dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="@color/glass_card_highlight"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

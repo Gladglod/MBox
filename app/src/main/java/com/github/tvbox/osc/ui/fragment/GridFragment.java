@@ -444,6 +444,11 @@ public class GridFragment extends BaseLazyFragment {
         return isLoad || !mGrids.empty();
     }
 
+    /** 已加载到适配器里的条目数；首页频道胶囊的数量角标用 */
+    public int getLoadedCount() {
+        return gridAdapter == null ? 0 : gridAdapter.getData().size();
+    }
+
     public boolean shouldReloadOnSelect() {
         return !isRequesting && mGrids.empty() && (hasActionItems || !isLoad);
     }

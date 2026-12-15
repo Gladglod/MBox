@@ -2,10 +2,12 @@ package com.github.tvbox.osc.ui.fragment;
 
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -21,8 +23,9 @@ import com.github.tvbox.osc.bean.MovieSort;
 import com.github.tvbox.osc.bean.ShortDramaSource;
 import com.github.tvbox.osc.ui.activity.DetailActivity;
 import com.github.tvbox.osc.ui.activity.ShortDramaSourceActivity;
-import com.github.tvbox.osc.ui.adapter.GridAdapter;
+import com.github.tvbox.osc.ui.adapter.ShortDramaAdapter;
 import com.github.tvbox.osc.ui.adapter.ShortDramaChipAdapter;
+import com.github.tvbox.osc.ui.adapter.ShortDramaHotAdapter;
 import com.github.tvbox.osc.ui.tv.widget.LoadMoreView;
 import com.github.tvbox.osc.ui.widget.GridSpacingItemDecoration;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
@@ -36,22 +39,28 @@ import java.util.List;
 import java.util.Map;
 
 import com.github.tvbox.osc.util.GlassTip;
+
 /**
  * 底部导航「短剧」页。
  *
  * <p>短剧不是一个独立的数据源，而是散落在配置里各站点的一个分类。所以这一页做三件事：</p>
  * <ol>
- *     <li>顶部一排源胶囊，告诉用户「这些短剧分别来自哪个站点」，可切换；</li>
- *     <li>下面是被选中那个源的短剧列表，走 {@link SourceViewModel#getList(String, MovieSort.SortData, int)}
- *     直接读那个站点的分类，不切换首页数据源；</li>
+ *     <li>顶部固定「短剧库」标题 + 副标题状态 + 管理入口；</li>
+ *     <li>下面是一整个 RecyclerView：头部依次是源胶囊（这些短剧分别来自哪个站点，可切换）、
+ *     热门推荐横滑 TOP3、分节标题，主体是双列竖版海报网格，走
+ *     {@link SourceViewModel#getList(String, MovieSort.SortData, int)} 直接读那个站点的分类，
+ *     不切换首页数据源；</li>
  *     <li>首次进入自动识别短剧源（渐进式，扫不完就下次接着扫），识别不到时给出「去添加」。</li>
  * </ol>
  */
 public class ShortDramaFragment extends BaseLazyFragment {
 
     private RecyclerView chipList;
+    private RecyclerView hotList;
+    private View hotSection;
+    private TextView tvAllCount;
     private RecyclerView mGridView;
-    private TextView tvStatus;
+    private TextView tvLibrarySub;
     private TextView tvEmptyTitle;
     private TextView tvEmptyDesc;
     private TextView btnEmptyPrimary;
@@ -60,7 +69,8 @@ public class ShortDramaFragment extends BaseLazyFragment {
     private ProgressBar progressBar;
 
     private ShortDramaChipAdapter chipAdapter;
-    private GridAdapter gridAdapter;
+    private ShortDramaHotAdapter hotAdapter;
+    private ShortDramaAdapter gridAdapter;
     private SourceViewModel sourceViewModel;
 
     private final List<ShortDramaSource> sources = new ArrayList<>();
@@ -70,6 +80,7 @@ public class ShortDramaFragment extends BaseLazyFragment {
     private int maxPage = 1;
     private boolean isRequesting = false;
     private boolean canLoadMore = false;
+    private boolean contentEmpty = false;
     private int lastFound = 0;
     private int scanDone = 0;
     private int scanTotal = 0;
@@ -86,9 +97,8 @@ public class ShortDramaFragment extends BaseLazyFragment {
 
     @Override
     protected void init() {
-        chipList = findViewById(R.id.chipList);
         mGridView = findViewById(R.id.mGridView);
-        tvStatus = findViewById(R.id.tvStatus);
+        tvLibrarySub = findViewById(R.id.tvLibrarySub);
         emptyState = findViewById(R.id.emptyState);
         tvEmptyTitle = findViewById(R.id.tvEmptyTitle);
         tvEmptyDesc = findViewById(R.id.tvEmptyDesc);
@@ -104,8 +114,18 @@ public class ShortDramaFragment extends BaseLazyFragment {
             }
         });
 
+        // 源胶囊 / 热门推荐 / 分节标题都放在网格的 header 里，随内容一起滚走。
+        // 不能以 mGridView 作 inflate 的 root：此时它还没有 LayoutManager，
+        // RecyclerView.generateLayoutParams() 会直接抛 IllegalStateException。
+        View header = LayoutInflater.from(mContext).inflate(R.layout.header_short_drama, null, false);
+        chipList = header.findViewById(R.id.chipList);
+        hotSection = header.findViewById(R.id.hotSection);
+        hotList = header.findViewById(R.id.hotList);
+        tvAllCount = header.findViewById(R.id.tvAllCount);
+
+        initGrid(header);
         initChipList();
-        initGrid();
+        initHotList();
         initViewModel();
         reloadSources();
         startScan(false);
@@ -155,9 +175,9 @@ public class ShortDramaFragment extends BaseLazyFragment {
             selected = null;
             chipList.setVisibility(View.GONE);
             chipAdapter.setNewData(new ArrayList<ShortDramaSource>());
-            if (gridAdapter != null) gridAdapter.setNewData(new ArrayList<Movie.Video>());
+            clearContent();
             showNoSourceState();
-            updateStatus();
+            updateHeaderInfo();
             return;
         }
 
@@ -187,7 +207,7 @@ public class ShortDramaFragment extends BaseLazyFragment {
         boolean sameAsBefore = selected != null && selected.id().equals(target.id())
                 && gridAdapter != null && !gridAdapter.getData().isEmpty();
         selectSource(target, !sameAsBefore);
-        updateStatus();
+        updateHeaderInfo();
     }
 
     /**
@@ -217,16 +237,27 @@ public class ShortDramaFragment extends BaseLazyFragment {
         ShortDramaConfig.setSelectedId(source.id());
         chipAdapter.setSelectedId(source.id());
         if (load) loadContent();
+        updateHeaderInfo();
+    }
+
+    private String sourceLabel(ShortDramaSource source) {
+        if (source == null) return "";
+        if (!TextUtils.isEmpty(source.label)) return source.label;
+        if (!TextUtils.isEmpty(source.sourceName)) return source.sourceName;
+        return source.sourceKey == null ? "" : source.sourceKey;
     }
 
     /* ============================ 列表 ============================ */
 
-    private void initGrid() {
-        gridAdapter = new GridAdapter(false, null);
-        mGridView.setLayoutManager(new GridLayoutManager(mContext, 3));
-        mGridView.addItemDecoration(new GridSpacingItemDecoration((int) getResources().getDimension(R.dimen.vs_8)));
+    private void initGrid(View header) {
+        gridAdapter = new ShortDramaAdapter();
+        // 双列：短剧海报是竖版，2 列比 3 列更有画面感；第 0 位是通栏 header，跳过它的间距
+        mGridView.setLayoutManager(new GridLayoutManager(mContext, 2));
+        mGridView.addItemDecoration(new GridSpacingItemDecoration(
+                (int) getResources().getDimension(R.dimen.vs_8), 1));
         mGridView.setItemAnimator(null);
         mGridView.setHasFixedSize(true);
+        gridAdapter.addHeaderView(header);
         mGridView.setAdapter(gridAdapter);
         gridAdapter.setLoadMoreView(new LoadMoreView());
         gridAdapter.setEnableLoadMore(false);
@@ -249,19 +280,59 @@ public class ShortDramaFragment extends BaseLazyFragment {
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
                 FastClickCheckUtil.check(view);
                 if (position < 0 || position >= gridAdapter.getData().size()) return;
-                Movie.Video video = gridAdapter.getData().get(position);
-                if (video == null) return;
-                Bundle bundle = new Bundle();
-                bundle.putString("id", video.id);
-                bundle.putString("sourceKey", video.sourceKey);
-                bundle.putString("title", video.name);
-                bundle.putString("picture", video.pic);
-                jumpActivity(DetailActivity.class, bundle);
+                openDetail(gridAdapter.getData().get(position));
             }
         });
     }
 
-    /** 网格固定 3 列：数据源的 style 属于它自己的首页，套过来只会让海报比例错乱 */
+    private void initHotList() {
+        hotAdapter = new ShortDramaHotAdapter();
+        hotList.setLayoutManager(new LinearLayoutManager(mContext, LinearLayoutManager.HORIZONTAL, false));
+        hotList.setItemAnimator(null);
+        hotList.setAdapter(hotAdapter);
+        hotAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                FastClickCheckUtil.check(view);
+                if (position < 0 || position >= hotAdapter.getData().size()) return;
+                openDetail(hotAdapter.getData().get(position));
+            }
+        });
+    }
+
+    private void openDetail(Movie.Video video) {
+        if (video == null) return;
+        Bundle bundle = new Bundle();
+        bundle.putString("id", video.id);
+        bundle.putString("sourceKey", video.sourceKey);
+        bundle.putString("title", video.name);
+        bundle.putString("picture", video.pic);
+        jumpActivity(DetailActivity.class, bundle);
+    }
+
+    /** 热门推荐只取首屏前 3 部，翻页时不跟着换，避免用户正在看的榜单位置跳动 */
+    private void updateHot(List<Movie.Video> list) {
+        if (hotSection == null || hotAdapter == null) return;
+        if (list == null || list.isEmpty()) {
+            hotAdapter.setNewData(new ArrayList<Movie.Video>());
+            hotSection.setVisibility(View.GONE);
+            return;
+        }
+        int size = Math.min(3, list.size());
+        hotAdapter.setNewData(new ArrayList<>(list.subList(0, size)));
+        hotSection.setVisibility(View.VISIBLE);
+    }
+
+    private void clearContent() {
+        if (gridAdapter != null) {
+            gridAdapter.setNewData(new ArrayList<Movie.Video>());
+            gridAdapter.setEnableLoadMore(false);
+        }
+        updateHot(null);
+        contentEmpty = false;
+    }
+
+    /** 网格固定 2 列：数据源的 style 属于它自己的首页，套过来只会让海报比例错乱 */
     private void initViewModel() {
         sourceViewModel = new ViewModelProvider(this).get(SourceViewModel.class);
         sourceViewModel.listResult.observe(this, new Observer<AbsXml>() {
@@ -278,9 +349,11 @@ public class ShortDramaFragment extends BaseLazyFragment {
                 boolean hasData = absXml != null && absXml.movie != null
                         && absXml.movie.videoList != null && !absXml.movie.videoList.isEmpty();
                 if (hasData) {
+                    contentEmpty = false;
                     showEmptyState(false);
                     if (page == 1) {
                         gridAdapter.setNewData(absXml.movie.videoList);
+                        updateHot(absXml.movie.videoList);
                     } else {
                         gridAdapter.addData(absXml.movie.videoList);
                     }
@@ -296,7 +369,9 @@ public class ShortDramaFragment extends BaseLazyFragment {
                     }
                 } else {
                     if (page == 1) {
+                        contentEmpty = true;
                         gridAdapter.setNewData(new ArrayList<Movie.Video>());
+                        updateHot(null);
                         showContentEmptyState();
                     } else {
                         canLoadMore = false;
@@ -307,6 +382,7 @@ public class ShortDramaFragment extends BaseLazyFragment {
                         }
                     }
                 }
+                updateHeaderInfo();
             }
         });
     }
@@ -316,11 +392,10 @@ public class ShortDramaFragment extends BaseLazyFragment {
         page = 1;
         maxPage = 1;
         canLoadMore = false;
-        if (gridAdapter != null) {
-            gridAdapter.setNewData(new ArrayList<Movie.Video>());
-            gridAdapter.setEnableLoadMore(false);
-        }
+        contentEmpty = false;
+        clearContent();
         showEmptyState(false);
+        updateHeaderInfo();
         requestPage(1);
     }
 
@@ -329,6 +404,7 @@ public class ShortDramaFragment extends BaseLazyFragment {
         if (gridAdapter.getData().isEmpty()) showProgress(true);
         MovieSort.SortData sortData = new MovieSort.SortData(selected.categoryId, selected.categoryName);
         sourceViewModel.getList(selected.sourceKey, sortData, target);
+        updateHeaderInfo();
     }
 
     /* ============================ 识别 ============================ */
@@ -340,7 +416,7 @@ public class ShortDramaFragment extends BaseLazyFragment {
                 if (!isAlive()) return;
                 scanDone = 0;
                 scanTotal = total;
-                updateStatus();
+                updateHeaderInfo();
             }
 
             @Override
@@ -348,7 +424,7 @@ public class ShortDramaFragment extends BaseLazyFragment {
                 if (!isAlive()) return;
                 scanDone = done;
                 scanTotal = total;
-                updateStatus();
+                updateHeaderInfo();
                 // 第一次识别出结果时把页面点亮，不用等整轮扫完
                 if (found > lastFound) {
                     lastFound = found;
@@ -364,7 +440,7 @@ public class ShortDramaFragment extends BaseLazyFragment {
                 if (found > 0) {
                     reloadSources();
                 } else {
-                    updateStatus();
+                    updateHeaderInfo();
                     if (sources.isEmpty()) showNoSourceState();
                 }
             }
@@ -372,26 +448,51 @@ public class ShortDramaFragment extends BaseLazyFragment {
             return;
         }
         scanStartedHere = true;
-        updateStatus();
+        updateHeaderInfo();
     }
 
     private boolean isAlive() {
         return isAdded() && rootView != null && gridAdapter != null;
     }
 
-    private void updateStatus() {
-        if (tvStatus == null) return;
+    /**
+     * 标题下方的副标题：优先展示识别进度；有内容时是「N 部好剧 · 来自 X」，
+     * 请求中显示「正在加载短剧…」，内容为空时隐藏（空状态卡片已经说明了原因）。
+     */
+    private void updateHeaderInfo() {
+        if (tvLibrarySub == null) return;
+        int count = gridAdapter == null ? 0 : gridAdapter.getData().size();
+        if (tvAllCount != null) {
+            if (count > 0) {
+                tvAllCount.setVisibility(View.VISIBLE);
+                tvAllCount.setText(getString(R.string.short_drama_section_count, count));
+            } else {
+                tvAllCount.setVisibility(View.GONE);
+            }
+        }
         if (ShortDramaScanner.isScanning()) {
-            tvStatus.setVisibility(View.VISIBLE);
-            tvStatus.setText(getString(R.string.short_drama_scanning, scanDone, scanTotal));
+            tvLibrarySub.setVisibility(View.VISIBLE);
+            tvLibrarySub.setText(getString(R.string.short_drama_scanning, scanDone, scanTotal));
+            return;
+        }
+        if (selected != null) {
+            if (count > 0) {
+                tvLibrarySub.setVisibility(View.VISIBLE);
+                tvLibrarySub.setText(getString(R.string.short_drama_library_sub, count, sourceLabel(selected)));
+            } else if (contentEmpty) {
+                tvLibrarySub.setVisibility(View.GONE);
+            } else {
+                tvLibrarySub.setVisibility(View.VISIBLE);
+                tvLibrarySub.setText(R.string.short_drama_library_sub_loading);
+            }
             return;
         }
         if (sources.isEmpty()) {
-            tvStatus.setVisibility(View.GONE);
-            return;
+            tvLibrarySub.setVisibility(View.GONE);
+        } else {
+            tvLibrarySub.setVisibility(View.VISIBLE);
+            tvLibrarySub.setText(getString(R.string.short_drama_status, sources.size()));
         }
-        tvStatus.setVisibility(View.VISIBLE);
-        tvStatus.setText(getString(R.string.short_drama_status, sources.size()));
     }
 
     /* ============================ 空状态 ============================ */

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 短剧页双列海报卡片：竖版海报 + 备注角标 + 剧名（最多两行） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/posterFrame"
+        android:layout_width="match_parent"
+        android:layout_height="214dp"
+        android:background="@drawable/bg_poster"
+        android:clipToOutline="true">
+
+        <ImageView
+            android:id="@+id/ivThumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/tvNote"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginLeft="@dimen/vs_5"
+            android:layout_marginBottom="@dimen/vs_5"
+            android:background="@drawable/bg_chip_on_image"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/vs_6"
+            android:paddingRight="@dimen/vs_6"
+            android:paddingTop="@dimen/vs_2"
+            android:paddingBottom="@dimen/vs_2"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/ts_14" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/vs_5"
+        android:ellipsize="end"
+        android:gravity="left"
+        android:maxLines="2"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/ts_18" />
+</LinearLayout>

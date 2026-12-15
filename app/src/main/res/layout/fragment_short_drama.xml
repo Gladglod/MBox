@@ -2,9 +2,9 @@
 <!--
   短剧页。
 
-  结构：大标题 + 状态行 + 源胶囊 + 海报网格。
-  源胶囊是这一页的核心控件 —— 短剧内容分散在配置里的不同站点上，
-  「现在看的是哪个源」必须一直可见，所以它不放进菜单、也不做成下拉，而是常驻一行。
+  结构：固定的「短剧库」标题行（+ 副标题状态、管理入口），下面是一整个 RecyclerView：
+  头部（源胶囊 → 热门推荐横滑 TOP3 → 「全部短剧」分节标题）随内容滚走，
+  主体是双列竖版海报网格。空状态 / 加载指示盖在内容区上，不遮挡顶部标题与管理入口。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -20,63 +20,55 @@
         android:paddingStart="@dimen/vs_14"
         android:paddingLeft="@dimen/vs_14"
         android:paddingTop="@dimen/vs_14"
-        android:paddingEnd="@dimen/vs_8"
-        android:paddingRight="@dimen/vs_8">
+        android:paddingEnd="@dimen/vs_14"
+        android:paddingRight="@dimen/vs_14"
+        android:paddingBottom="@dimen/vs_4">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/short_drama_title"
-            android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_34"
-            android:textStyle="bold" />
-
-        <Space
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/short_drama_library_title"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/ts_34"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLibrarySub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_4"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/short_drama_library_sub_loading"
+                android:textColor="@color/ui_muted"
+                android:textSize="@dimen/ts_14" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvManage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="?android:attr/selectableItemBackground"
-            android:paddingStart="@dimen/vs_12"
-            android:paddingLeft="@dimen/vs_12"
-            android:paddingTop="@dimen/vs_8"
-            android:paddingEnd="@dimen/vs_12"
-            android:paddingRight="@dimen/vs_12"
-            android:paddingBottom="@dimen/vs_8"
+            android:layout_marginStart="@dimen/vs_10"
+            android:layout_marginLeft="@dimen/vs_10"
+            android:background="@drawable/bg_glass_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/vs_70"
+            android:paddingStart="@dimen/vs_16"
+            android:paddingLeft="@dimen/vs_16"
+            android:paddingEnd="@dimen/vs_16"
+            android:paddingRight="@dimen/vs_16"
             android:text="@string/short_drama_manage"
-            android:textColor="@color/ui_link"
-            android:textSize="@dimen/ts_18" />
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_16" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvStatus"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="@dimen/vs_14"
-        android:paddingLeft="@dimen/vs_14"
-        android:paddingEnd="@dimen/vs_14"
-        android:paddingRight="@dimen/vs_14"
-        android:textColor="@color/ui_muted"
-        android:textSize="@dimen/ts_14"
-        android:visibility="gone" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/chipList"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/vs_8"
-        android:clipToPadding="false"
-        android:overScrollMode="never"
-        android:paddingStart="@dimen/vs_14"
-        android:paddingLeft="@dimen/vs_14"
-        android:paddingEnd="@dimen/vs_14"
-        android:paddingRight="@dimen/vs_14"
-        android:scrollbars="none"
-        android:visibility="gone" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -88,10 +80,12 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingLeft="@dimen/vs_4"
+            android:paddingStart="@dimen/vs_6"
+            android:paddingLeft="@dimen/vs_6"
             android:paddingTop="@dimen/vs_4"
-            android:paddingRight="@dimen/vs_4"
-            android:paddingBottom="@dimen/vs_4" />
+            android:paddingEnd="@dimen/vs_6"
+            android:paddingRight="@dimen/vs_6"
+            android:paddingBottom="@dimen/vs_8" />
 
         <ProgressBar
             android:id="@+id/progressBar"

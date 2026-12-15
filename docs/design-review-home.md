@@ -275,3 +275,32 @@ android:contentDescription="@string/action_search"
 | 相邻海报间距       | 197−173 = 24       | 16dp     | 8dp+8dp 间距生效          |
 | `bottomNav`  | 540×84             | 56dp     | 不变                    |
 | `navHome`    | desc=「首页」          | —        | 读屏可读                  |
+
+## 实施记录（2026-12 · 首页再重构：搜索入口 / 胶囊串 / 短剧）
+
+本轮借鉴了 WorkBuddy 分享的「重构首页 UI 与搜索入口」原型（只借结构与交互，不换深色主题，
+仍沿用项目现有 `ui_*` / `glass_*` 语义色），对前文部分条目做了替代：
+
+| 条目 | 变化 |
+| --- | --- |
+| H3 搜索位置 | 顶栏假搜索框删除，改为**只在首页出现的右下角玻璃搜索钮**（正对「我的」Tab 上方），点击进全屏搜索页；`searchFab` 同时是胶囊串开关 |
+| H6 标题层级 | 顶栏先简化为「频道胶囊 + 筛选 + 数据源胶囊」；**经复核后页签条 `mTabLayout` 已恢复常驻**，顶栏只留一枚「更多」胶囊 |
+| M6 分类入口 | 频道保留在顶部页签（`mTabLayout` + `item_home_tab.xml`）；长按胶囊串不再放频道 |
+| 搜索页 | 重写 `activity_search.xml` / `SearchActivity`：玻璃输入框、搜索历史、热门搜索（前三带「热」标签）、实时结果横排卡片（`item_search_lite`）、空状态与操作按钮 |
+| 短剧页 | 顶部固定「短剧库」大标题 + 副标题 + 管理入口；源胶囊 / 热门推荐横滑 TOP3 / 分节标题作为双列网格的 header（`header_short_drama.xml`），主体为双列竖版海报（`ShortDramaAdapter` + `item_short_drama_card.xml`）；`GridSpacingItemDecoration` 增加 `skipCount` 跳过通栏 header |
+| 清理 | 删除 `HomeMenuSheetDialog`、`dialog_home_menu.xml`；新增 `HomeCapsuleMenu`、`HotSearchAdapter`、`ShortDramaAdapter`、`ShortDramaHotAdapter` 与若干玻璃 / 胶囊 drawable |
+
+### 当日复核修正
+
+- **频道回顶**：`mTabLayout` + `item_home_tab.xml` 恢复，频道不再出现在长按胶囊里；`updateAllFilterIcons()` 改回遍历页签更新漏斗图标。
+- **片源进胶囊**：顶栏右上角数据源胶囊与 `SourceSwitchPopup` 删除；长按胶囊做成两级——一级「发现 / 首页标签 / 片源」，二级站点列表（选中高亮、可返回），空状态「换个数据源」直接展开到第二级。
+- **搜索钮错位**：`alignFab()` 原先用 `setX()/setY()`（改 translationY），切 Tab 的显隐动画把 translationY 归零导致按钮跑到屏幕上方；改为用 `FrameLayout.LayoutParams` 的 left/topMargin 定位。
+- **短剧闪退**：`ShortDramaFragment` 用 `mGridView` 作 inflate root，而当时 RecyclerView 还没有 LayoutManager，`generateLayoutParams()` 抛 `IllegalStateException`；改为 `inflate(layout, null, false)`。
+- 同时删除不再引用的 `SourceSwitchPopup`、`popup_source_menu.xml`、`item_source_menu_row.xml`、`bg_capsule_count*.xml`。
+
+旧的模拟器实测数据（含 `searchBar`）只对应当轮版本，该元素已不存在；`mTabLayout` 已恢复。
+
+### 当日复核修正（二）
+
+- 删除顶栏整块（`topChrome` / `topLayout` / `channelPill` / `tvMenu`）与 `home_menu_open` / `home_menu_pill` 文案；首页现在从频道页签直接开始。
+- 胶囊入口改为**长按右下角搜索钮**：`HomeCapsuleMenu` 给 FAB 设 `OnLongClickListener`，回调 `Listener.onMenuLongPress()` 由 Activity 刷新片源后展开；短按仍进搜索页。删除 `dispatchTouchEvent` 旁路长按计时、`longPressRunnable` 与相关命中检测辅助方法。

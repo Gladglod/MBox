@@ -10,8 +10,35 @@
     <string name="nav_live">直播</string>
     <string name="nav_mine">我的</string>
 
+    <!-- 首页：长按搜索钮弹出的两级胶囊串 -->
+    <string name="home_capsule_caption">快捷操作</string>
+    <string name="home_menu_source">片源</string>
+    <string name="home_source_caption">切换片源</string>
+    <string name="home_source_back">返回上一级</string>
+
+    <!-- 搜索页 -->
+    <string name="search_cancel">取消</string>
+    <string name="search_clear_input">清空输入</string>
+    <string name="search_history_title">搜索历史</string>
+    <string name="search_history_clear">清空</string>
+    <string name="search_hot_title">热门搜索</string>
+    <string name="search_hot_sub">实时热度</string>
+    <string name="search_hot_tag">热</string>
+    <string name="search_tip">试试搜索片名、演员或题材</string>
+    <string name="search_result_count">找到 %1$d 个结果</string>
+    <string name="search_empty_title">没有找到「%1$s」相关的内容</string>
+    <string name="search_empty_desc">换个关键词试试，或者返回热榜看看</string>
+    <string name="search_empty_action">返回热榜</string>
+
     <!-- 短剧页 -->
     <string name="short_drama_title">短剧</string>
+    <string name="short_drama_library_title">短剧库</string>
+    <string name="short_drama_library_sub">%1$d 部好剧 · 来自 %2$s</string>
+    <string name="short_drama_library_sub_loading">正在加载短剧…</string>
+    <string name="short_drama_rank_title">热门推荐</string>
+    <string name="short_drama_rank_sub">当前短剧源前 3 部</string>
+    <string name="short_drama_section_all">全部短剧</string>
+    <string name="short_drama_section_count">共 %1$d 部</string>
     <string name="short_drama_manage">管理</string>
     <string name="short_drama_status">共 %1$d 个短剧源</string>
     <string name="short_drama_scanning">正在识别短剧源 %1$d/%2$d</string>
