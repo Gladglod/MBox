@@ -12,6 +12,8 @@ public class DanmuSearchResult {
     private final String source;
     /** 所属剧名（接口返回的 animeTitle），用于第一层按剧分组；空表示接口没带剧名 */
     private final String anime;
+    /** 剧集类型（接口返回的 type / typeDescription，如「国漫」），原样保留 */
+    private final String animeType;
 
     public DanmuSearchResult(String name, String url, boolean builtIn) {
         this(name, url, builtIn, 0, "");
@@ -22,12 +24,18 @@ public class DanmuSearchResult {
     }
 
     public DanmuSearchResult(String name, String url, boolean builtIn, int episode, String source, String anime) {
+        this(name, url, builtIn, episode, source, anime, "");
+    }
+
+    public DanmuSearchResult(String name, String url, boolean builtIn, int episode, String source,
+                             String anime, String animeType) {
         this.name = name;
         this.url = url;
         this.builtIn = builtIn;
         this.episode = episode;
         this.source = source == null ? "" : source;
         this.anime = anime == null ? "" : anime;
+        this.animeType = animeType == null ? "" : animeType;
     }
 
     public String getName() {
@@ -52,5 +60,9 @@ public class DanmuSearchResult {
 
     public String getAnime() {
         return anime == null ? "" : anime;
+    }
+
+    public String getAnimeType() {
+        return animeType == null ? "" : animeType;
     }
 }

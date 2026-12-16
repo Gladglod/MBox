@@ -11,30 +11,38 @@ import com.github.tvbox.osc.util.DanmuTitleUtil;
 
 import java.util.ArrayList;
 
-/** 搜索弹幕第二层：某一部剧下的每一集；与当前播放集数一致的会标「疑似此集」 */
+/** 搜索弹幕第二层：某一部剧下的每一集（原始标题 + 挂载按钮） */
 public class SearchDanmuAdapter extends BaseQuickAdapter<DanmuSearchResult, BaseViewHolder> {
 
-    /** 当前正在播放的集数，0 表示未知（不做「疑似」标记） */
+    /** 当前正在播放的集数，0 表示未知（不做「疑似此集」标记） */
     private int currentEpisode = 0;
+    /** 当前搜索词，用于从裸数字标题里辅助识别集数 */
+    private String keyword = "";
 
     public SearchDanmuAdapter() {
         super(R.layout.item_search_danmu_result, new ArrayList<DanmuSearchResult>());
     }
 
-    public void setCurrentEpisode(int episode) {
+    public void setCurrentEpisode(int episode, String keyword) {
         this.currentEpisode = episode;
+        this.keyword = keyword == null ? "" : keyword;
     }
 
     @Override
     protected void convert(BaseViewHolder helper, DanmuSearchResult item) {
-        int episode = item.getEpisode();
-        // 标题原样显示接口返回的内容，只把综艺标题里的日期提到最前面；集数只用来打「疑似此集」的标
-        helper.setText(R.id.danmuName, DanmuTitleUtil.displayTitle(item.getName()));
+        // 集标题原样显示接口返回的内容，不做任何裁剪/改写
+        helper.setText(R.id.danmuName, item.getName());
         View guess = helper.getView(R.id.danmuGuess);
         if (guess != null) {
-            guess.setVisibility(currentEpisode > 0 && episode == currentEpisode ? View.VISIBLE : View.GONE);
+            int ep = item.getEpisode() > 0 ? item.getEpisode() : DanmuTitleUtil.episodeOf(item.getName(), keyword);
+            guess.setVisibility(currentEpisode > 0 && ep == currentEpisode ? View.VISIBLE : View.GONE);
+        }
+        View divider = helper.getView(R.id.danmuDivider);
+        if (divider != null) {
+            divider.setVisibility(helper.getLayoutPosition() == getData().size() - 1 ? View.GONE : View.VISIBLE);
         }
         helper.addOnClickListener(R.id.danmuItem);
+        helper.addOnClickListener(R.id.danmuMount);
         View itemView = helper.getView(R.id.danmuItem);
         itemView.setOnKeyListener((view, keyCode, event) -> {
             if (event.getAction() == KeyEvent.ACTION_UP

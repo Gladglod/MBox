@@ -4,17 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 搜索弹幕结果的一层分组。
- * 常规形态：一级剧名（接口的 animeTitle），点进去看每集；
- * 同名多部形态：剧名去掉来源后缀后一致的（例如同剧的 from iqiyi / from youku），
- * 一级显示合成的剧名，点进二级才是各部的完整剧名，再点进三级看每集。
+ * 搜索弹幕结果的一层分组：对应接口返回的一部剧（animeTitle 原样保留）。
+ * 组内 items 为接口返回的每一集，顺序与接口一致。
  */
 public class DanmuGroup {
     private final String showName;
     private final String source;
+    /** 剧集类型（接口返回的 type / typeDescription），没有则为空 */
+    private String type = "";
     private final List<DanmuSearchResult> items = new ArrayList<>();
-    /** 同名多来源时挂在下面的二级分组；非空时本组自己不带剧集 */
-    private final List<DanmuGroup> children = new ArrayList<>();
 
     public DanmuGroup(String showName, String source) {
         this.showName = showName == null ? "" : showName;
@@ -25,10 +23,6 @@ public class DanmuGroup {
         if (item != null) items.add(item);
     }
 
-    public void addChild(DanmuGroup child) {
-        if (child != null) children.add(child);
-    }
-
     public String getShowName() {
         return showName;
     }
@@ -37,35 +31,28 @@ public class DanmuGroup {
         return source;
     }
 
+    public String getType() {
+        return type == null ? "" : type;
+    }
+
+    public void setType(String type) {
+        this.type = type == null ? "" : type;
+    }
+
     public List<DanmuSearchResult> getItems() {
         return items;
     }
 
-    public List<DanmuGroup> getChildren() {
-        return children;
-    }
-
-    public boolean hasChildren() {
-        return !children.isEmpty();
-    }
-
-    /** 这一层下的剧集总数（含二级里的） */
     public int size() {
-        int total = items.size();
-        for (DanmuGroup child : children) {
-            total += child.size();
-        }
-        return total;
+        return items.size();
     }
 
-    /** 这一层下是否有指定集数（用于「疑似此集」定位，含二级） */
-    public boolean containsEpisode(int episode) {
-        if (episode <= 0) return false;
+    /** 这一组里是否包含指定名称的弹幕（用于结果列表标记当前已挂载项） */
+    public boolean containsName(String name) {
+        if (name == null || name.isEmpty()) return false;
+        if (showName.equals(name)) return true;
         for (DanmuSearchResult item : items) {
-            if (item.getEpisode() == episode) return true;
-        }
-        for (DanmuGroup child : children) {
-            if (child.containsEpisode(episode)) return true;
+            if (item != null && name.equals(item.getName())) return true;
         }
         return false;
     }

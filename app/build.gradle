@@ -7,7 +7,7 @@ android {
         applicationId 'com.github.mbox.osc.dong'
         targetSdkVersion 28
         versionCode 16
-        versionName '3.2.2'
+        versionName '3.3.0'
         multiDexEnabled true
         //设置room的Schema的位置
         javaCompileOptions {

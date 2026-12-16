@@ -70,6 +70,16 @@ public class DanmakuApi {
         return !isUseDefault() && !TextUtils.isEmpty(custom) && !TextUtils.isEmpty(custom.trim());
     }
 
+    /** 内置默认弹幕接口地址 */
+    public static String getDefaultApiUrl() {
+        return BUILTIN_API;
+    }
+
+    /** 当前生效的弹幕接口地址 */
+    public static String getCurrentApiUrl() {
+        return getApiUrl();
+    }
+
     public static String getDisplayApiUrl() {
         if (isUseDefault()) return "";
         String custom = Hawk.get(HawkConfig.DANMU_API, "");
@@ -826,7 +836,8 @@ public class DanmakuApi {
         }
         String url = object.optString("url", "").trim();
         if (!TextUtils.isEmpty(url)) {
-            results.add(new DanmuSearchResult(firstString(object, "name", "title"), url, false, 0, "", firstString(object, "animeTitle", "anime")));
+            results.add(new DanmuSearchResult(firstString(object, "name", "title"), url, false, 0, "",
+                    firstString(object, "animeTitle", "anime"), firstString(object, "type", "typeDescription")));
         }
         return results;
     }
@@ -840,7 +851,8 @@ public class DanmakuApi {
             String name = firstString(item, "name", "title", "episode", "episodeTitle", "vod_name");
             // 自定义接口也可能返回 dandanplay 风格的 animeTitle，用于一级按剧分组
             String anime = firstString(item, "animeTitle", "anime");
-            results.add(new DanmuSearchResult(name, url, false, 0, "", anime));
+            String animeType = firstString(item, "type", "typeDescription");
+            results.add(new DanmuSearchResult(name, url, false, 0, "", anime, animeType));
         }
     }
 
@@ -848,9 +860,13 @@ public class DanmakuApi {
         List<DanmuSearchResult> results = new ArrayList<>();
         JSONObject object = new JSONObject(body);
         // 顶层直接挂 episodes 的（单片）也带上 animeTitle，供一级分组展示剧名
-        appendBuiltinResults(results, baseUrl, object, firstString(object, "animeTitle", "title", "name"));
+        appendBuiltinResults(results, baseUrl, object, firstString(object, "animeTitle", "title", "name"),
+                firstString(object, "type", "typeDescription"));
         JSONObject bangumi = object.optJSONObject("bangumi");
-        if (bangumi != null) appendBuiltinResults(results, baseUrl, bangumi, firstString(bangumi, "animeTitle", "title", "name"));
+        if (bangumi != null) {
+            appendBuiltinResults(results, baseUrl, bangumi, firstString(bangumi, "animeTitle", "title", "name"),
+                    firstString(bangumi, "type", "typeDescription"));
+        }
         appendBuiltinAnimeResults(results, baseUrl, object.optJSONArray("animes"));
         appendBuiltinAnimeResults(results, baseUrl, object.optJSONArray("anime"));
         appendBuiltinAnimeResults(results, baseUrl, object.optJSONArray("data"));
@@ -862,15 +878,18 @@ public class DanmakuApi {
         for (int i = 0; i < animes.length(); i++) {
             JSONObject anime = animes.optJSONObject(i);
             if (anime == null) continue;
-            appendBuiltinResults(results, baseUrl, anime, firstString(anime, "animeTitle", "title", "name"));
+            String title = firstString(anime, "animeTitle", "title", "name");
+            String type = firstString(anime, "type", "typeDescription");
+            appendBuiltinResults(results, baseUrl, anime, title, type);
             JSONObject bangumi = anime.optJSONObject("bangumi");
             if (bangumi != null) {
-                appendBuiltinResults(results, baseUrl, bangumi, firstString(anime, "animeTitle", "title", "name"));
+                appendBuiltinResults(results, baseUrl, bangumi, title, type);
             }
         }
     }
 
-    private static void appendBuiltinResults(List<DanmuSearchResult> results, String baseUrl, JSONObject object, String animeName) {
+    private static void appendBuiltinResults(List<DanmuSearchResult> results, String baseUrl, JSONObject object,
+                                             String animeName, String animeType) {
         JSONArray episodes = object.optJSONArray("episodes");
         if (episodes == null) return;
         for (int i = 0; i < episodes.length(); i++) {
@@ -878,12 +897,11 @@ public class DanmakuApi {
             if (episode == null) continue;
             String id = firstString(episode, "episodeId", "id");
             if (TextUtils.isEmpty(id)) continue;
-            // 第一层展示 animeTitle（分组用），第二层展示 episodeTitle（本条的 name），
-            // 不再把两个标题拼在一起显示
+            // 第一层展示 animeTitle（分组用），第二层展示 episodeTitle（本条的 name），两者都原样保留
             String episodeName = firstString(episode, "episodeTitle", "title", "name");
             String name = TextUtils.isEmpty(episodeName) ? id : episodeName;
             String url = baseUrl + "/api/v2/comment/" + id + "?format=json";
-            results.add(new DanmuSearchResult(name, url, true, 0, "", animeName));
+            results.add(new DanmuSearchResult(name, url, true, 0, "", animeName, animeType));
         }
     }
 

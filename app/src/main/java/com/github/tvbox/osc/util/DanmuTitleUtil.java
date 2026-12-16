@@ -7,24 +7,16 @@ import com.github.tvbox.osc.bean.DanmuGroup;
 import com.github.tvbox.osc.bean.DanmuSearchResult;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * 弹幕搜索结果整理：
- * <ol>
- *     <li><b>不改写</b>：接口返回的标题一律原样显示，不做替换、裁剪、删字，也不按关键词筛掉结果；</li>
- *     <li><b>旁路解析</b>：只额外读出「集数 / 来源」两个字段，供列表标注与分组使用；</li>
- *     <li><b>分组</b>：按剧（去掉 from 站点后缀）归并成一级，同名多站的整部剧嵌到二级，没有重名的
- *         一级就是整部剧；接口没带剧名的退回按弹幕来源分组。</li>
- * </ol>
+ * 取消关键词过滤、去重、合并与标题改写，接口返回什么就展示什么；
+ * 这里只负责按接口返回的剧名（animeTitle）原样分组，组内保持接口返回顺序。
  */
 public final class DanmuTitleUtil {
 
@@ -56,117 +48,37 @@ public final class DanmuTitleUtil {
     }
 
     /**
-     * 去重 + 旁路解析集数与来源。
-     * <p>
-     * 标题本身原样保留（接口给什么就显示什么），这里只是额外算一个集数用于「疑似此集」，
-     * 以及一个来源用于分组。
-     *
-     * @param source  接口返回的原始结果
-     * @param keyword 用户搜索用的剧集名，仅用于从标题尾部推断集数
-     */
-    public static List<DanmuSearchResult> refine(List<DanmuSearchResult> source, String keyword) {
-        List<DanmuSearchResult> result = new ArrayList<>();
-        if (source == null || source.isEmpty()) return result;
-
-        Set<String> seen = new HashSet<>();
-        for (DanmuSearchResult item : source) {
-            if (item == null) continue;
-            String raw = item.getName();
-            if (TextUtils.isEmpty(raw)) continue;
-            if (!seen.add(item.getUrl() + "|" + raw)) continue;
-            result.add(new DanmuSearchResult(
-                    raw,
-                    item.getUrl(),
-                    item.isBuiltIn(),
-                    episodeOf(raw, keyword),
-                    sourceOf(item.getUrl(), item.isBuiltIn()),
-                    item.getAnime()));
-        }
-        return result;
-    }
-
-    /**
-     * 分层整理：
+     * 按接口返回原样分组：
      * <ol>
-     *     <li>接口带了 animeTitle 的，先按整部剧聚合；</li>
-     *     <li>剧名去掉「from 某站点」尾巴后一致的（同剧不同站），把整部剧的条目再并进同一个一级分组，
-     *         一级显示合成的剧名，各部完整剧名挂在二级，减少一级列表的长度；没有重名的保持一级就是整部剧；</li>
-     *     <li>接口没带剧名的（自定义源），退回按弹幕来源分组、一级沿用搜索词做标题。</li>
+     *     <li>接口带了 animeTitle 的，按原始 animeTitle 整部聚合（不做去重、不合并同名、不改写标题）；</li>
+     *     <li>接口没带剧名的（自定义平铺源），按来源聚成一组，标题沿用搜索词；</li>
+     *     <li>组内保持接口返回的顺序，不做排序与过滤。</li>
      * </ol>
-     * 组内保持接口返回的顺序，能读出集数的按集数升序排。
      */
-    public static List<DanmuGroup> group(List<DanmuSearchResult> refined, String keyword) {
+    public static List<DanmuGroup> group(List<DanmuSearchResult> results, String keyword) {
         List<DanmuGroup> groups = new ArrayList<>();
-        if (refined == null || refined.isEmpty()) return groups;
+        if (results == null || results.isEmpty()) return groups;
         String title = keyword == null ? "" : keyword.trim();
 
-        // 第一轮：按 animeTitle 整部聚合；没带剧名的按来源各成一部
-        Map<String, DanmuGroup> animeIndex = new LinkedHashMap<>();
-        for (DanmuSearchResult item : refined) {
+        Map<String, DanmuGroup> index = new LinkedHashMap<>();
+        for (DanmuSearchResult item : results) {
             if (item == null) continue;
             String anime = item.getAnime();
             boolean byAnime = !TextUtils.isEmpty(anime);
-            String key = byAnime ? "anime|" + compact(anime) : "source|" + item.getSource();
-            DanmuGroup entry = animeIndex.get(key);
-            if (entry == null) {
-                String showName = byAnime ? anime : (TextUtils.isEmpty(title) ? item.getSource() : title);
-                entry = new DanmuGroup(showName, item.getSource());
-                animeIndex.put(key, entry);
-            }
-            entry.add(item);
-        }
-
-        // 第二轮：剧名去掉来源后缀（from xxx）后一致的并成一组，原剧名下挂为二级
-        Map<String, DanmuGroup> merged = new LinkedHashMap<>();
-        int solo = 0;
-        for (Map.Entry<String, DanmuGroup> e : animeIndex.entrySet()) {
-            DanmuGroup entry = e.getValue();
-            sortEpisodes(entry.getItems());
-            if (e.getKey().startsWith("source|")) {
-                // 自定义源按来源归的组，保持原样不参与剧名合并
-                merged.put("solo|" + (solo++), entry);
-                continue;
-            }
-            String base = stripSourceSuffix(entry.getShowName());
-            String key = "base|" + compact(base);
-            DanmuGroup group = merged.get(key);
+            String key = byAnime ? "anime|" + anime : "source|" + item.getSource();
+            DanmuGroup group = index.get(key);
             if (group == null) {
-                group = new DanmuGroup(base, entry.getSource());
-                merged.put(key, group);
+                String showName = byAnime ? anime : (TextUtils.isEmpty(title) ? item.getSource() : title);
+                group = new DanmuGroup(showName, item.getSource());
+                index.put(key, group);
             }
-            group.addChild(entry);
-        }
-
-        // 收尾：并入后只有一部的不多套一层，直接把整部剧的完整标题提到一级
-        for (DanmuGroup group : merged.values()) {
-            if (group.hasChildren() && group.getChildren().size() == 1) {
-                groups.add(group.getChildren().get(0));
-            } else {
-                groups.add(group);
+            if (TextUtils.isEmpty(group.getType()) && !TextUtils.isEmpty(item.getAnimeType())) {
+                group.setType(item.getAnimeType());
             }
+            group.add(item);
         }
+        groups.addAll(index.values());
         return groups;
-    }
-
-    /** 组内按能识别出的集数升序排；识别不出的（0）靠后，其余保持接口返回顺序 */
-    private static void sortEpisodes(List<DanmuSearchResult> items) {
-        Collections.sort(items, new Comparator<DanmuSearchResult>() {
-            @Override
-            public int compare(DanmuSearchResult left, DanmuSearchResult right) {
-                int a = left.getEpisode();
-                int b = right.getEpisode();
-                if (a == b) return 0;
-                if (a <= 0) return 1;
-                if (b <= 0) return -1;
-                return a - b;
-            }
-        });
-    }
-
-    /** 去掉剧名尾巴上的来源标注：「少年神探狄仁杰(2014)…from iqiyi」→「少年神探狄仁杰(2014)…」 */
-    private static String stripSourceSuffix(String title) {
-        String text = normalize(title);
-        return text.replaceAll("(?i)\\s*from\\s+\\S+\\s*$", "").trim();
     }
 
     /** 来源标识：取接口域名，取不到时按内置/自定义兜底 */

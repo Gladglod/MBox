@@ -8,38 +8,43 @@ import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.bean.DanmuGroup;
-import com.github.tvbox.osc.util.DanmuTitleUtil;
 
 import java.util.ArrayList;
 
-/** 搜索弹幕第一层/同名各部层：一级显示合成剧名，同名多来源时会先进各部（完整剧名）列表 */
+/** 搜索弹幕结果第一层：接口返回的每一部剧（原始标题 + 类型/集数） */
 public class DanmuGroupAdapter extends BaseQuickAdapter<DanmuGroup, BaseViewHolder> {
 
-    /** 当前播放集数，用于在分组上提示「含第N集」 */
-    private int currentEpisode = 0;
+    /** 当前已挂载弹幕的名称，用于在对应行显示对勾 */
+    private String loadedName = "";
 
     public DanmuGroupAdapter() {
         super(R.layout.item_danmu_group, new ArrayList<DanmuGroup>());
     }
 
-    public void setCurrentEpisode(int episode) {
-        this.currentEpisode = episode;
+    public void setLoadedName(String name) {
+        this.loadedName = name == null ? "" : name;
     }
 
     @Override
     protected void convert(BaseViewHolder helper, DanmuGroup item) {
-        helper.setText(R.id.groupName, DanmuTitleUtil.displayTitle(item.getShowName()));
-        // 标题里已经带了来源就不再重复，避免「xx弹幕 · xx弹幕 · 共3集」
+        // 标题原样显示接口返回的 animeTitle，不做任何裁剪/改写
+        helper.setText(R.id.groupName, item.getShowName());
         StringBuilder meta = new StringBuilder();
-        String source = item.getSource();
-        if (!TextUtils.isEmpty(source) && !item.getShowName().contains(source)) {
-            meta.append(source).append(" · ");
-        }
-        meta.append("共 ").append(item.size()).append(" 条");
-        if (currentEpisode > 0 && item.containsEpisode(currentEpisode)) {
-            meta.append(" · 含第").append(currentEpisode).append("集");
-        }
+        String type = item.getType();
+        if (!TextUtils.isEmpty(type)) meta.append(type).append("  ");
+        meta.append(item.size()).append(" 集");
         helper.setText(R.id.groupMeta, meta.toString());
+
+        View divider = helper.getView(R.id.groupDivider);
+        if (divider != null) {
+            divider.setVisibility(helper.getLayoutPosition() == getData().size() - 1 ? View.GONE : View.VISIBLE);
+        }
+
+        View check = helper.getView(R.id.groupCheck);
+        if (check != null) {
+            check.setVisibility(item.containsName(loadedName) ? View.VISIBLE : View.GONE);
+        }
+
         helper.addOnClickListener(R.id.groupItem);
         View itemView = helper.getView(R.id.groupItem);
         itemView.setOnKeyListener((view, keyCode, event) -> {
