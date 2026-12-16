@@ -516,10 +516,11 @@ public class VodController extends BaseController {
         // 0 = 用户关闭了双击快进快退
         if (seekMs <= 0) return true;
         boolean forward = x > rightEdge;
-        int current = safeTimeMs(mControlWrapper.getCurrentPosition());
+        int current = getSeekAnchorPosition();
         int target = current + (forward ? seekMs : -seekMs);
         if (target < 0) target = 0;
         if (target > duration) target = duration;
+        markPendingSeek(target);
         mControlWrapper.seekTo(target);
         showDoubleTapSeekTip(forward, seekMs, target, duration);
         return true;
@@ -593,6 +594,12 @@ public class VodController extends BaseController {
     TextView mTotalTime;
     boolean mIsDragging;
     private boolean mSeekBarKeyTracking;
+    /** 最近一次 seek 的目标位置：播放器尚未跟上时（尤其 IJK）用它作为界面显示与连续 seek 的基准 */
+    private int pendingSeekTarget = -1;
+    private long pendingSeekAt = 0;
+    private long lastKnownDurationMs = 0;
+    private static final long PENDING_SEEK_TTL_MS = 1500;
+    private static final int PENDING_SEEK_TOLERANCE_MS = 1200;
     LinearLayout mProgressRoot;
     TextView mProgressText;
     ImageView mProgressIcon;
@@ -3373,11 +3380,66 @@ public class VodController extends BaseController {
     private void finishSeekBarTracking() {
         keepSeekBarActive();
         long newPosition = getSeekBarPosition(mSeekBar.getProgress());
+        markPendingSeek((int) newPosition);
         mControlWrapper.seekTo(newPosition);
         mIsDragging = false;
         mSeekBarKeyTracking = false;
         mControlWrapper.startProgress();
         mControlWrapper.startFadeOut();
+    }
+
+    /** 记录本次 seek 的目标位置，供界面显示与连续快进快退定位使用 */
+    private void markPendingSeek(int target) {
+        pendingSeekTarget = Math.max(0, target);
+        pendingSeekAt = SystemClock.uptimeMillis();
+    }
+
+    /**
+     * 当前用于计算 seek 目标的基准位置：
+     * 若上一次 seek 尚未被播放器真正执行完（播放器仍停在旧位置），继续以目标位置为基准，
+     * 避免连续快进/快退时每次从旧位置重新算导致落点不符。
+     */
+    @Override
+    protected int getSeekAnchorPosition() {
+        int live = safeTimeMs(mControlWrapper.getCurrentPosition());
+        if (pendingSeekTarget >= 0) {
+            long elapsed = SystemClock.uptimeMillis() - pendingSeekAt;
+            if (elapsed <= PENDING_SEEK_TTL_MS && Math.abs(live - pendingSeekTarget) > PENDING_SEEK_TOLERANCE_MS) {
+                return pendingSeekTarget;
+            }
+            pendingSeekTarget = -1;
+        }
+        return live;
+    }
+
+    @Override
+    protected void onSeekRequested(long position) {
+        markPendingSeek((int) position);
+    }
+
+    /** 播放器位置追上 seek 目标前，界面继续显示目标位置，避免进度条回跳 */
+    private int normalizeSeekDisplayPosition(int position) {
+        if (pendingSeekTarget < 0) {
+            return position;
+        }
+        long elapsed = SystemClock.uptimeMillis() - pendingSeekAt;
+        if (elapsed > PENDING_SEEK_TTL_MS || Math.abs(position - pendingSeekTarget) <= PENDING_SEEK_TOLERANCE_MS) {
+            pendingSeekTarget = -1;
+            return position;
+        }
+        return pendingSeekTarget;
+    }
+
+    private void updateSeekBarPreview(int position, int duration) {
+        if (mCurrentTime != null) {
+            mCurrentTime.setText(stringForTime(position));
+        }
+        if (mSeekBar != null && duration > 0 && mSeekBar.getMax() > 0) {
+            int progress = (int) (position * 1.0 / duration * mSeekBar.getMax());
+            if (progress < 0) progress = 0;
+            if (progress > mSeekBar.getMax()) progress = mSeekBar.getMax();
+            mSeekBar.setProgress(progress);
+        }
     }
 
     private long getSeekBarPosition(int progress) {
@@ -3409,7 +3471,7 @@ public class VodController extends BaseController {
         }
         mSeekBar.setProgress(progress);
         updateSeekBarTime(progress);
-        updateSeekUI(safeTimeMs(mControlWrapper.getCurrentPosition()), safeTimeMs(getSeekBarPosition(progress)), duration);
+        updateSeekUI(getSeekAnchorPosition(), safeTimeMs(getSeekBarPosition(progress)), duration);
     }
 
     private int getSeekBarKeyProgress(int duration) {
@@ -3438,6 +3500,12 @@ public class VodController extends BaseController {
         if (mIsDragging) {
             return;
         }
+        if (duration > 0 && duration != lastKnownDurationMs) {
+            // 切集/换片后时长变化，清掉上一集遗留的 seek 目标
+            lastKnownDurationMs = duration;
+            pendingSeekTarget = -1;
+        }
+        position = normalizeSeekDisplayPosition(position);
         super.setProgress(duration, position);
         if (skipEnd && position != 0 && duration != 0) {
             int et = 0;
@@ -3487,46 +3555,71 @@ public class VodController extends BaseController {
 
     private boolean simSlideStart = false;
     private int simSeekPosition = 0;
+    /** 本次快进/快退手势开始时的锚点位置，整个手势期间固定不变 */
+    private int simSeekBase = 0;
     private long simSlideOffset = 0;
     private long lastSlideTime = 0;
 
     public void tvSlideStop() {
         if (!simSlideStart)
             return;
-        mControlWrapper.seekTo(simSeekPosition);
-        if (!mControlWrapper.isPlaying())
-            mControlWrapper.start();
+        int target = simSeekPosition;
         simSlideStart = false;
         simSeekPosition = 0;
+        simSeekBase = 0;
         simSlideOffset = 0;
+        lastSlideTime = 0;
+        mIsDragging = false;
+        markPendingSeek(target);
+        mControlWrapper.seekTo(target);
+        if (!mControlWrapper.isPlaying())
+            mControlWrapper.start();
+        mControlWrapper.startProgress();
+        updateSeekBarPreview(target, safeTimeMs(mControlWrapper.getDuration()));
     }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        // 按住快进/快退期间失去窗口焦点（来电、弹窗等）不会收到 ACTION_UP，这里兜底提交/复位
+        if (!hasWindowFocus && simSlideStart) {
+            tvSlideStop();
+        }
+    }
+
     public void tvSlideStart(int dir) {
         int duration = safeTimeMs(mControlWrapper.getDuration());
         if (duration <= 0)
             return;
 
-        long currentTime = System.currentTimeMillis();
+        long currentTime = SystemClock.uptimeMillis();
         final int baseSkip = 10000; // 基础跳转10秒
         final float accelerationFactor = 2.0f; // 连续操作时的加速因子
-        final long threshold = 800; // 操作间隔阈值500ms
+        final long threshold = 800; // 按键重复间隔阈值
 
         if (!simSlideStart) {
+            // 首次按下：记录固定锚点，手势期间不再随播放进度漂移
             simSlideStart = true;
+            simSeekBase = getSeekAnchorPosition();
             simSlideOffset = (long) baseSkip * dir;
+            mIsDragging = true;
+            mControlWrapper.stopProgress();
+        } else if (currentTime - lastSlideTime <= threshold) {
+            // 长按连续重复：每次追加 2 倍步长
+            simSlideOffset += (long) (baseSkip * accelerationFactor) * dir;
         } else {
-            if (currentTime - lastSlideTime <= threshold) {
-                simSlideOffset += (baseSkip * accelerationFactor * dir);
-            } else {
-                simSlideOffset = (long) baseSkip * dir;
-            }
+            // 间隔较长的慢速连按：每次追加 1 倍步长
+            simSlideOffset += (long) baseSkip * dir;
         }
         lastSlideTime = currentTime;
-        int currentPosition = safeTimeMs(mControlWrapper.getCurrentPosition());
-        int position = (int) (currentPosition + simSlideOffset);
-        if (position > duration) position = duration;
-        if (position < 0) position = 0;
-        updateSeekUI(currentPosition, position, duration);
+
+        long target = simSeekBase + simSlideOffset;
+        if (target > duration) target = duration;
+        if (target < 0) target = 0;
+        int position = (int) target;
         simSeekPosition = position;
+        updateSeekUI(simSeekBase, position, duration);
+        updateSeekBarPreview(position, duration);
     }
 
     @Override
@@ -3662,7 +3755,16 @@ public class VodController extends BaseController {
             hideBottom();
             return true;
         }
+        // 快进/快退手势进行中，松手必须落盘（即使此时控制条已经显示，也不能丢掉 seek）
+        if (simSlideStart && action == KeyEvent.ACTION_UP
+                && (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            tvSlideStop();
+            return true;
+        }
         if (isBottomVisible()) {
+            if (simSlideStart) {
+                tvSlideStop();
+            }
             mHandler.removeMessages(1002);
             mHandler.removeMessages(1003);
             myHandle.postDelayed(myRunnable, myHandleSeconds);

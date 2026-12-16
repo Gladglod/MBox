@@ -54,6 +54,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     protected String currentPlayPath;
     protected Map<String, String> currentHeaders;
     private boolean mRetriedAsHls;
+    /** 点播是否启用磁盘缓存（直播/本地文件由子类或 URI 判定关闭） */
+    protected boolean mCacheEnabled = true;
     /** 最近一次绑定给播放内核的 Surface，供 getSurface() 身份校验（诊断用，不参与渲染决策） */
     private volatile Surface mLastBoundSurface;
 
@@ -66,10 +68,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void initPlayer() {
         if (mLoadControl == null) {
             mLoadControl = new DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(15_000, 30_000, 1_000, 3_000)
-                    .setTargetBufferBytes(32 * 1024 * 1024)
+                    .setBufferDurationsMs(15_000, 60_000, 1_500, 3_000)
+                    .setTargetBufferBytes(64 * 1024 * 1024)
                     .setPrioritizeTimeOverSizeThresholds(false)
-                    .setBackBuffer(0, false)
+                    .setBackBuffer(30_000, true)
                     .build();
         }
         mInternalPlayer = new SimpleExoPlayer.Builder(
@@ -104,13 +106,17 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         mLoadControl = loadControl;
     }
 
+    public void setCacheEnabled(boolean enabled) {
+        mCacheEnabled = enabled;
+    }
+
     @Override
     public void setDataSource(String path, Map<String, String> headers) {
         Log.i("Tvbox-runtime","echo-setDataSource:"+path);
         currentPlayPath = path;
         currentHeaders = copyHeaders(headers);
         mRetriedAsHls = false;
-        mMediaSource = mMediaSourceHelper.getMediaSource(path, copyHeaders(currentHeaders));
+        mMediaSource = mMediaSourceHelper.getMediaSource(path, copyHeaders(currentHeaders), mCacheEnabled);
     }
 
     @Override
@@ -326,7 +332,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
         mRetriedAsHls = true;
         Log.i("Tvbox-runtime", "echo-Exo retry as HLS: " + currentPlayPath);
-        mMediaSource = mMediaSourceHelper.getHlsMediaSource(currentPlayPath, copyHeaders(currentHeaders));
+        mMediaSource = mMediaSourceHelper.getHlsMediaSource(currentPlayPath, copyHeaders(currentHeaders), mCacheEnabled);
         mIsPreparing = true;
         mInternalPlayer.setMediaSource(mMediaSource, getStartPosition());
         markStartPositionApplied();

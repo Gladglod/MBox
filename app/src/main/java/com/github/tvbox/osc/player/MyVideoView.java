@@ -111,6 +111,38 @@ public class MyVideoView extends VideoView implements DrawHandler.Callback {
         if (haveDanmu()) danmuView.release();
     }
 
+    @Override
+    protected void setPlayState(int playState) {
+        super.setPlayState(playState);
+        syncDanmuWithPlayState(playState);
+    }
+
+    /**
+     * 弹幕时间轴跟随视频播放状态：
+     * 缓冲卡顿 / 暂停 / 出错时停住弹幕，避免视频画面卡住而弹幕还在继续滚动；
+     * 恢复播放时按视频当前进度重新对齐，避免缓冲期间产生累计偏移。
+     */
+    private void syncDanmuWithPlayState(int playState) {
+        if (!haveDanmu()) return;
+        if (playState == VideoView.STATE_PLAYING || playState == VideoView.STATE_BUFFERED) {
+            if (isPlaying()) {
+                long position = Math.max(0, getCurrentPosition());
+                danmuView.seekTo(position);
+                danmuView.start(position);
+            } else {
+                danmuView.pause();
+            }
+        } else if (playState == VideoView.STATE_BUFFERING
+                || playState == VideoView.STATE_PAUSED
+                || playState == VideoView.STATE_PREPARING
+                || playState == VideoView.STATE_PREPARED
+                || playState == VideoView.STATE_IDLE
+                || playState == VideoView.STATE_ERROR
+                || playState == VideoView.STATE_PLAYBACK_COMPLETED) {
+            danmuView.pause();
+        }
+    }
+
     private boolean haveDanmu() {
         return danmuView != null && danmuView.isPrepared();
     }

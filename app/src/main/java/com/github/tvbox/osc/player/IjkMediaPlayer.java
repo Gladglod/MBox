@@ -11,12 +11,17 @@ import com.github.tvbox.osc.util.FileUtils;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.MD5;
+import com.github.tvbox.osc.videocache.PlaybackBackend;
+import com.github.tvbox.osc.videocache.VideoCacheManager;
 import com.orhanobut.hawk.Hawk;
+import android.os.SystemClock;
 
 import java.io.File;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import tv.danmaku.ijk.media.player.IMediaPlayer;
@@ -32,12 +37,19 @@ public class IjkMediaPlayer extends IjkPlayer {
     private IJKCode codec = null;
     protected String currentPlayPath;
     private static AudioTrackMemory memory;
+    private final Context appContext;
+    /** 原始网络地址（未经过本地代理），用于预缓存与缓存状态统计 */
+    private String originalPlayPath;
+    private Map<String, String> playHeaders;
+    private boolean cachePlayable;
+    private long lastCacheReportMs;
     private static final String DEFAULT_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
     private static final String DEFAULT_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/json;q=0.9";
 
     public IjkMediaPlayer(Context context, IJKCode codec) {
         super(context);
         this.codec = codec;
+        this.appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         memory = AudioTrackMemory.getInstance(context);
     }
 
@@ -83,12 +95,23 @@ public class IjkMediaPlayer extends IjkPlayer {
             mMediaPlayer.setOption(tv.danmaku.ijk.media.player.IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max_cached_duration", 3000);
             mMediaPlayer.setOption(tv.danmaku.ijk.media.player.IjkMediaPlayer.OPT_CATEGORY_FORMAT, "infbuf", 0);
             mMediaPlayer.setOption(tv.danmaku.ijk.media.player.IjkMediaPlayer.OPT_CATEGORY_CODEC, "threads", "2");
+            // 点播开启精准 seek：默认配置里 enable-accurate-seek=0，seek 只落到前一个关键帧，
+            // 快退时实际位置会明显早于目标位置；这里覆盖为 1，保证快进/快退落点与指定时间一致
+            mMediaPlayer.setOption(tv.danmaku.ijk.media.player.IjkMediaPlayer.OPT_CATEGORY_PLAYER, "enable-accurate-seek", 1);
         }
     }
 
     private static final String ITV_TARGET_DOMAIN = "gslbserv.itv.cmvideo.cn";
     @Override
     public void setDataSource(String path, Map<String, String> headers) {
+        originalPlayPath = path;
+        playHeaders = headers == null ? null : new HashMap<>(headers);
+        cachePlayable = false;
+        lastCacheReportMs = 0;
+        boolean live = Hawk.get(HawkConfig.PLAYER_IS_LIVE, false);
+        // 网络点播 progressive 视频走本地代理 + 分块磁盘缓存；m3u8/dash/直播保持原链路
+        boolean useProxy = !live && VideoCacheManager.isHttpUrl(path)
+                && getStreamType(path) != M3U8 && !isDashPath(path);
         try {
             switch (getStreamType(path)) {
                 case RTSP_UDP_RTP:
@@ -100,7 +123,8 @@ public class IjkMediaPlayer extends IjkPlayer {
                     break;
 
                 case CACHE_VIDEO:
-                    if (Hawk.get(HawkConfig.IJK_CACHE_PLAY, false)) {
+                    // 统一缓存代理启用时不再叠加 ijk 原生 cache 包装；未启用代理时保留原有 ijk 缓存能力
+                    if (Hawk.get(HawkConfig.IJK_CACHE_PLAY, false) && !useProxy) {
                         String cachePath = FileUtils.getCachePath() + "/ijkcaches/";
                         File cacheFile = new File(cachePath);
                         if (!cacheFile.exists()) cacheFile.mkdirs();
@@ -119,7 +143,7 @@ public class IjkMediaPlayer extends IjkPlayer {
 
                 case M3U8:
                     // 直播且是ijk的时候自动自动走代理解决DNS
-                    if (Hawk.get(HawkConfig.PLAYER_IS_LIVE, false) ) {
+                    if (live) {
                         URI uri = new URI(path);
                         String host = uri.getHost();
                         if(ITV_TARGET_DOMAIN.equalsIgnoreCase(host))path = ControlManager.get().getAddress(true) + "proxy?go=live&type=m3u8&url="+ URLEncoder.encode(path,"UTF-8");
@@ -133,9 +157,83 @@ public class IjkMediaPlayer extends IjkPlayer {
             e.printStackTrace();
         }
         setDataSourceHeader(headers);
+        if (useProxy) {
+            String proxyUrl = VideoCacheManager.get(appContext).getProxyUrl(path, headers);
+            if (!TextUtils.isEmpty(proxyUrl)) {
+                path = proxyUrl;
+                cachePlayable = true;
+            }
+        }
         mMediaPlayer.setOption(tv.danmaku.ijk.media.player.IjkMediaPlayer.OPT_CATEGORY_FORMAT, "protocol_whitelist", "ijkio,ffio,async,cache,crypto,file,dash,http,https,ijkhttphook,ijkinject,ijklivehook,ijklongurl,ijksegment,ijktcphook,pipe,rtp,tcp,tls,udp,ijkurlhook,data");
         currentPlayPath = path;
         super.setDataSource(path, null);
+    }
+
+    private boolean isDashPath(String path) {
+        if (path == null) return false;
+        String lower = path.toLowerCase(Locale.US);
+        return lower.contains(".mpd") || lower.contains("type=dash") || lower.contains("type=mpd")
+                || lower.contains("format=dash") || lower.contains("format=mpd");
+    }
+
+    @Override
+    public void seekTo(long time) {
+        long from = 0;
+        long duration = 0;
+        try {
+            from = super.getCurrentPosition();
+            duration = super.getDuration();
+        } catch (Throwable ignored) {
+        }
+        super.seekTo(time);
+        if (cachePlayable && originalPlayPath != null) {
+            try {
+                VideoCacheManager.get(appContext).onSeek(PlaybackBackend.IJK, originalPlayPath,
+                        playHeaders, from, time, duration, isPlaying());
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @Override
+    public long getCurrentPosition() {
+        long position = super.getCurrentPosition();
+        if (cachePlayable && originalPlayPath != null) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastCacheReportMs >= 1000L) {
+                lastCacheReportMs = now;
+                try {
+                    long duration = super.getDuration();
+                    boolean playing = false;
+                    try {
+                        playing = isPlaying();
+                    } catch (Throwable ignored) {
+                    }
+                    VideoCacheManager.get(appContext).onPlaybackProgress(PlaybackBackend.IJK,
+                            originalPlayPath, playHeaders, position, duration, playing);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return position;
+    }
+
+    @Override
+    public void pause() {
+        super.pause();
+        if (cachePlayable && originalPlayPath != null) {
+            try {
+                VideoCacheManager.get(appContext).onPause(PlaybackBackend.IJK, originalPlayPath,
+                        playHeaders, super.getCurrentPosition(), super.getDuration());
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @Override
+    public void release() {
+        cachePlayable = false;
+        super.release();
     }
 
     /**

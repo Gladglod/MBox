@@ -5,7 +5,12 @@ import android.os.Looper;
 import android.util.Pair;
 
 import com.github.tvbox.osc.util.AudioTrackMemory;
+import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LOG;
+import com.github.tvbox.osc.videocache.PlaybackBackend;
+import com.github.tvbox.osc.videocache.VideoCacheManager;
+import com.orhanobut.hawk.Hawk;
+import android.os.SystemClock;
 import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.DefaultLoadControl;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
@@ -41,15 +46,23 @@ public class ExoPlayer extends ExoMediaPlayer {
     private OnCuesListener onCuesListener;
     private boolean defaultSubtitleTrackSelected;
     private boolean defaultSubtitleTrackSelectionClosed;
+    private String cachePlayUrl;
+    private Map<String, String> cachePlayHeaders;
+    private long lastCacheReportMs;
 
     public ExoPlayer(Context context) {
         super(context);
+        // 统一视频缓存：注入应用层唯一的 SimpleCache 与缓存 Key/统计配置
+        VideoCacheManager.get(context).attachExoMediaSourceHelper(mMediaSourceHelper);
+        // 点播缓冲策略：
+        // - 前向缓冲 60s：慢网下尽量多预取，配合磁盘缓存，快进到已缓冲区域可直接命中缓存
+        // - 回看缓冲 30s（保留关键帧起）：小幅快退不再重新请求网络，缓存进度也不会瞬间清零
+        // - 起播/重缓冲门槛压低，减少等待
         setLoadControl(new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(
-                        DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-                        DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
-                        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS)
+                .setBufferDurationsMs(15_000, 60_000, 1_500, 3_000)
+                .setTargetBufferBytes(64 * 1024 * 1024)
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .setBackBuffer(30_000, true)
                 .build());
         setRenderersFactory(buildRenderersFactory(context));
         LOG.i("echo-exo-low-memory-load-control");
@@ -87,7 +100,73 @@ public class ExoPlayer extends ExoMediaPlayer {
     public void setDataSource(String path, Map<String, String> headers) {
         defaultSubtitleTrackSelected = false;
         defaultSubtitleTrackSelectionClosed = false;
+        boolean live = Hawk.get(HawkConfig.PLAYER_IS_LIVE, false);
+        // 直播流不落盘缓存、不预缓存；点播启用磁盘缓存，seek 时已下载片段直接读本地
+        cachePlayUrl = live ? null : path;
+        cachePlayHeaders = headers == null ? null : new HashMap<>(headers);
+        lastCacheReportMs = 0;
+        setCacheEnabled(!live);
         super.setDataSource(path, headers);
+    }
+
+    @Override
+    public void seekTo(long time) {
+        long from = 0;
+        long duration = 0;
+        try {
+            from = super.getCurrentPosition();
+            duration = super.getDuration();
+        } catch (Throwable ignored) {
+        }
+        super.seekTo(time);
+        if (cachePlayUrl != null) {
+            try {
+                VideoCacheManager.get(mAppContext).onSeek(PlaybackBackend.EXO, cachePlayUrl,
+                        cachePlayHeaders, from, time, duration, isPlaying());
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @Override
+    public long getCurrentPosition() {
+        long position = super.getCurrentPosition();
+        if (cachePlayUrl != null) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastCacheReportMs >= 1000L) {
+                lastCacheReportMs = now;
+                try {
+                    VideoCacheManager.get(mAppContext).onPlaybackProgress(PlaybackBackend.EXO,
+                            cachePlayUrl, cachePlayHeaders, position, super.getDuration(), isPlaying());
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return position;
+    }
+
+    @Override
+    public void pause() {
+        super.pause();
+        if (cachePlayUrl != null) {
+            try {
+                VideoCacheManager.get(mAppContext).onPause(PlaybackBackend.EXO, cachePlayUrl,
+                        cachePlayHeaders, super.getCurrentPosition(), super.getDuration());
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @Override
+    public void reset() {
+        cachePlayUrl = null;
+        super.reset();
+    }
+
+    @Override
+    public void release() {
+        cachePlayUrl = null;
+        super.release();
     }
 
     private RenderersFactory buildRenderersFactory(Context context) {

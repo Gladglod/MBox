@@ -34,6 +34,8 @@ public abstract class BaseController extends BaseVideoController implements Gest
     private int mStreamVolume;
     private float mBrightness;
     private int mSeekPosition = -1;
+    /** 横向滑动调进度开始时的锚点位置，滑动期间保持不变，避免播放继续前进导致落点漂移 */
+    private int mSlideStartPosition = -1;
     private boolean mFirstTouch;
     private boolean mChangePosition;
     private boolean mChangeBrightness;
@@ -249,6 +251,7 @@ public abstract class BaseController extends BaseVideoController implements Gest
         mChangePosition = false;
         mChangeBrightness = false;
         mChangeVolume = false;
+        mSlideStartPosition = -1;
         return true;
     }
 
@@ -295,6 +298,9 @@ public abstract class BaseController extends BaseVideoController implements Gest
             if (mChangePosition) {
                 //根据用户设置是否可以滑动调节进度来决定最终是否可以滑动调节进度
                 mChangePosition = mCanChangePosition;
+                if (mChangePosition) {
+                    mSlideStartPosition = getSeekAnchorPosition();
+                }
             }
 
             if (mChangePosition || mChangeBrightness || mChangeVolume) {
@@ -317,11 +323,20 @@ public abstract class BaseController extends BaseVideoController implements Gest
         return true;
     }
 
+    /** 计算 seek 目标时的基准位置；子类可结合尚未完成的 seek 目标重写 */
+    protected int getSeekAnchorPosition() {
+        return PlayerUtils.safeTimeMs(mControlWrapper.getCurrentPosition());
+    }
+
+    /** seek 请求发出前回调，子类可记录目标位置 */
+    protected void onSeekRequested(long position) {
+    }
+
     protected void slideToChangePosition(float deltaX) {
         deltaX = -deltaX;
         int width = getMeasuredWidth();
         int duration = PlayerUtils.safeTimeMs(mControlWrapper.getDuration());
-        int currentPosition = PlayerUtils.safeTimeMs(mControlWrapper.getCurrentPosition());
+        int currentPosition = mSlideStartPosition >= 0 ? mSlideStartPosition : getSeekAnchorPosition();
         int position = (int) (deltaX / width * 120000 + currentPosition);
         if (position > duration) position = duration;
         if (position < 0) position = 0;
@@ -400,13 +415,16 @@ public abstract class BaseController extends BaseVideoController implements Gest
                 case MotionEvent.ACTION_UP:
                     stopSlide();
                     if (mSeekPosition >= 0) {
+                        onSeekRequested(mSeekPosition);
                         mControlWrapper.seekTo(mSeekPosition);
                         mSeekPosition = -1;
                     }
+                    mSlideStartPosition = -1;
                     break;
                 case MotionEvent.ACTION_CANCEL:
                     stopSlide();
                     mSeekPosition = -1;
+                    mSlideStartPosition = -1;
                     break;
             }
         }

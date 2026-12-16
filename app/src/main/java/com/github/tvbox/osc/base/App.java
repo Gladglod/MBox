@@ -16,6 +16,7 @@ import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.OkGoHelper;
 import com.github.tvbox.osc.util.PlayerHelper;
+import com.github.tvbox.osc.videocache.VideoCacheManager;
 import com.kingja.loadsir.core.LoadSir;
 import com.orhanobut.hawk.Hawk;
 import com.p2p.P2PClass;
@@ -52,6 +53,8 @@ public class App extends MultiDexApplication {
         EpgUtil.init();
         // 初始化Web服务器
         ControlManager.init(this);
+        // 初始化统一视频磁盘缓存（恢复索引、清理过期缓存）
+        VideoCacheManager.get(this);
         //初始化数据库
         AppDataManager.init();
         LoadSir.beginBuilder()

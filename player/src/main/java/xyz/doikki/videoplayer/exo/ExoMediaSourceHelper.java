@@ -6,7 +6,6 @@ import android.text.TextUtils;
 
 import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.MediaItem;
-import com.google.android.exoplayer2.database.ExoDatabaseProvider;
 import com.google.android.exoplayer2.ext.rtmp.RtmpDataSourceFactory;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.source.ProgressiveMediaSource;
@@ -14,26 +13,46 @@ import com.google.android.exoplayer2.source.dash.DashMediaSource;
 import com.google.android.exoplayer2.source.hls.HlsMediaSource;
 import com.google.android.exoplayer2.source.rtsp.RtspMediaSource;
 import com.google.android.exoplayer2.upstream.DataSource;
+import com.google.android.exoplayer2.upstream.DataSpec;
+import com.google.android.exoplayer2.upstream.TransferListener;
 import com.google.android.exoplayer2.upstream.cache.Cache;
 import com.google.android.exoplayer2.upstream.cache.CacheDataSource;
-import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor;
-import com.google.android.exoplayer2.upstream.cache.SimpleCache;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import okhttp3.OkHttpClient;
 
+/**
+ * ExoPlayer MediaSource 构建助手。
+ * <p>
+ * 磁盘缓存统一由应用层 {@code VideoCacheManager} 注入（{@link #setCache(Cache)}），
+ * 本类不再自行创建 SimpleCache，避免同一缓存目录被多个实例同时管理。
+ */
 public final class ExoMediaSourceHelper {
     public static final String HEADER_FORMAT = "TVBox-Format";
+
+    /** 应用层统一缓存配置回调：设置 CacheKeyFactory / 命中统计等。 */
+    public interface CacheConfigurator {
+        void configure(CacheDataSource.Factory factory, Map<String, String> requestHeaders);
+    }
+
+    /** 上游网络读取回调：onUpstreamOpen 表示缓存未完全命中、需要回源。 */
+    public interface ReadListener {
+        void onBytesRead(long bytes);
+
+        void onUpstreamOpen();
+    }
 
     private static ExoMediaSourceHelper sInstance;
 
     private final Context mAppContext;
-    private OkHttpDataSource.Factory mHttpDataSourceFactory;
-    private Cache mCache;
     private OkHttpClient mClient;
+    private volatile Cache mCache;
+    private volatile CacheConfigurator mCacheConfigurator;
+    private volatile ReadListener mReadListener;
 
     private ExoMediaSourceHelper(Context context) {
         mAppContext = context.getApplicationContext();
@@ -50,9 +69,8 @@ public final class ExoMediaSourceHelper {
         return sInstance;
     }
 
-    public void setOkClient(OkHttpClient client) {
+    public synchronized void setOkClient(OkHttpClient client) {
         mClient = client;
-        mHttpDataSourceFactory = null;
     }
 
     public MediaSource getMediaSource(String uri) {
@@ -72,7 +90,11 @@ public final class ExoMediaSourceHelper {
     }
 
     public MediaSource getHlsMediaSource(String uri, Map<String, String> headers) {
-        return getMediaSource(uri, headers, false, C.TYPE_HLS);
+        return getHlsMediaSource(uri, headers, false);
+    }
+
+    public MediaSource getHlsMediaSource(String uri, Map<String, String> headers, boolean isCache) {
+        return getMediaSource(uri, headers, isCache, C.TYPE_HLS);
     }
 
     private MediaSource getMediaSource(String uri, Map<String, String> headers, boolean isCache, int contentType) {
@@ -83,13 +105,11 @@ public final class ExoMediaSourceHelper {
         } else if ("rtsp".equals(contentUri.getScheme())) {
             return new RtspMediaSource.Factory().createMediaSource(MediaItem.fromUri(contentUri));
         }
-        DataSource.Factory factory;
-        if (isCache) {
-            factory = getCacheDataSourceFactory();
-        } else {
-            factory = getDataSourceFactory();
-        }
-        applyHeaders(headers);
+        DataSource.Factory upstream = getDataSourceFactory(headers);
+        // 只对网络流启用磁盘缓存：本地文件/本地缓存播放不必再拷贝一份
+        DataSource.Factory factory = isCache && isHttpUri(contentUri)
+                ? getCacheDataSourceFactory(upstream, headers)
+                : upstream;
         switch (contentType) {
             case C.TYPE_DASH:
                 return new DashMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(contentUri));
@@ -101,6 +121,11 @@ public final class ExoMediaSourceHelper {
             case C.TYPE_OTHER:
                 return new ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(contentUri));
         }
+    }
+
+    private boolean isHttpUri(Uri uri) {
+        String scheme = uri.getScheme();
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
     }
 
     private int inferContentType(String fileName, Map<String, String> headers) {
@@ -169,56 +194,33 @@ public final class ExoMediaSourceHelper {
                 || path.endsWith(".amr");
     }
 
-    private DataSource.Factory getCacheDataSourceFactory() {
-        if (mCache == null) {
-            mCache = newCache();
+    private DataSource.Factory getCacheDataSourceFactory(DataSource.Factory upstream, Map<String, String> headers) {
+        Cache cache = mCache;
+        if (cache == null) {
+            // 缓存未注入/初始化失败时降级为直连，不能影响正常播放
+            return upstream;
         }
-        return new CacheDataSource.Factory()
-                .setCache(mCache)
-                .setUpstreamDataSourceFactory(getDataSourceFactory())
+        DataSource.Factory countedUpstream = new CountingDataSourceFactory(upstream, mReadListener);
+        CacheDataSource.Factory factory = new CacheDataSource.Factory()
+                .setCache(cache)
+                .setUpstreamDataSourceFactory(countedUpstream)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
-    }
-
-    private Cache newCache() {
-        return new SimpleCache(
-                new File(externalCacheDir(), "exo-video-cache"),//缓存目录
-                new LeastRecentlyUsedCacheEvictor(512 * 1024 * 1024),//缓存大小，默认512M，使用LRU算法实现
-                new ExoDatabaseProvider(mAppContext));
-    }
-
-    private File externalCacheDir()
-    {
-        File externalCacheDir = mAppContext.getExternalCacheDir();
-        if (externalCacheDir == null){
-            externalCacheDir = mAppContext.getCacheDir();
+        CacheConfigurator configurator = mCacheConfigurator;
+        if (configurator != null) {
+            try {
+                configurator.configure(factory, headers == null ? new HashMap<String, String>() : headers);
+            } catch (Throwable ignored) {
+            }
         }
-        return externalCacheDir;
-    }
-    /**
-     * Returns a new DataSource factory.
-     *
-     * @return A new DataSource factory.
-     */
-    private DataSource.Factory getDataSourceFactory() {
-        return new com.google.android.exoplayer2.upstream.DefaultDataSourceFactory(mAppContext, getHttpDataSourceFactory());
+        return factory;
     }
 
     /**
-     * Returns a new HttpDataSource factory.
-     *
-     * @return A new HttpDataSource factory.
+     * 每次播放按当次 headers 创建独立的上游工厂，避免切换视频/清晰度时共享工厂的 header 相互覆盖。
      */
-    private OkHttpDataSource.Factory getHttpDataSourceFactory() {
-        if (mHttpDataSourceFactory == null) {
-            OkHttpClient client = mClient != null ? mClient : new OkHttpClient.Builder().build();
-            mHttpDataSourceFactory = new OkHttpDataSource.Factory(client);
-        }
-        return mHttpDataSourceFactory;
-    }
-
-    private void applyHeaders(Map<String, String> headers) {
-        Map<String, String> requestHeaders = new HashMap<>();
+    private DataSource.Factory getDataSourceFactory(Map<String, String> headers) {
         String userAgent = null;
+        Map<String, String> requestHeaders = new HashMap<>();
         if (headers != null && headers.size() > 0) {
             for (Map.Entry<String, String> entry : headers.entrySet()) {
                 String key = entry.getKey();
@@ -236,11 +238,95 @@ public final class ExoMediaSourceHelper {
                 }
             }
         }
-        mHttpDataSourceFactory.setUserAgent(userAgent);
-        mHttpDataSourceFactory.setDefaultRequestProperties(requestHeaders);
+        OkHttpDataSource.Factory httpFactory = new OkHttpDataSource.Factory(getOkClient());
+        httpFactory.setUserAgent(userAgent);
+        httpFactory.setDefaultRequestProperties(requestHeaders);
+        return new com.google.android.exoplayer2.upstream.DefaultDataSourceFactory(mAppContext, httpFactory);
     }
 
-    public void setCache(Cache cache) {
+    private synchronized OkHttpClient getOkClient() {
+        if (mClient == null) {
+            mClient = new OkHttpClient.Builder().build();
+        }
+        return mClient;
+    }
+
+    public synchronized void setCache(Cache cache) {
         this.mCache = cache;
+    }
+
+    public Cache getCache() {
+        return mCache;
+    }
+
+    public void setCacheConfigurator(CacheConfigurator configurator) {
+        this.mCacheConfigurator = configurator;
+    }
+
+    public void setReadListener(ReadListener listener) {
+        this.mReadListener = listener;
+    }
+
+    /** 统计上游网络读取字节（缓存命中不会经过上游，因此只统计回源流量）。 */
+    private static final class CountingDataSourceFactory implements DataSource.Factory {
+        private final DataSource.Factory delegate;
+        private final ReadListener listener;
+
+        CountingDataSourceFactory(DataSource.Factory delegate, ReadListener listener) {
+            this.delegate = delegate;
+            this.listener = listener;
+        }
+
+        @Override
+        public DataSource createDataSource() {
+            return new CountingDataSource(delegate.createDataSource(), listener);
+        }
+    }
+
+    private static final class CountingDataSource implements DataSource {
+        private final DataSource delegate;
+        private final ReadListener listener;
+
+        CountingDataSource(DataSource delegate, ReadListener listener) {
+            this.delegate = delegate;
+            this.listener = listener;
+        }
+
+        @Override
+        public void addTransferListener(TransferListener transferListener) {
+            delegate.addTransferListener(transferListener);
+        }
+
+        @Override
+        public long open(DataSpec dataSpec) throws java.io.IOException {
+            if (listener != null) {
+                listener.onUpstreamOpen();
+            }
+            return delegate.open(dataSpec);
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws java.io.IOException {
+            int read = delegate.read(buffer, offset, length);
+            if (read > 0 && listener != null) {
+                listener.onBytesRead(read);
+            }
+            return read;
+        }
+
+        @Override
+        public Uri getUri() {
+            return delegate.getUri();
+        }
+
+        @Override
+        public void close() throws java.io.IOException {
+            delegate.close();
+        }
+
+        @Override
+        public Map<String, List<String>> getResponseHeaders() {
+            return delegate.getResponseHeaders();
+        }
     }
 }

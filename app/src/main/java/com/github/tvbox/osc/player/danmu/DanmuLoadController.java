@@ -249,15 +249,10 @@ public class DanmuLoadController {
         if (executor == null || executor.isShutdown()) {
             executor = Executors.newSingleThreadExecutor();
         }
-        final long initialPosition;
-        if (pendingSeekPosition >= 0) {
-            initialPosition = pendingSeekPosition;
-        } else if (videoView == null) {
-            initialPosition = 0;
-        } else {
-            long currentPosition = videoView.getCurrentPosition();
-            initialPosition = currentPosition > 0 ? currentPosition : videoView.getPlaybackPosition();
-        }
+        // 始终解析完整弹幕（从 0 开始）：seek 复用时间轴时不会因为初始进度过滤而缺前半段弹幕，
+        // 也就不需要在 seek 时重新下载/解析弹幕
+        final long initialPosition = 0;
+        pendingSeekPosition = -1;
         LOG.i("echo-danmu parse start at: " + initialPosition);
         executor.execute(() -> {
             Parser currentParser = new Parser(danmu, () -> seq != loadSeq.get(), initialPosition);
@@ -350,36 +345,28 @@ public class DanmuLoadController {
 
     private void onDanmuSeek(long position) {
         long targetPosition = Math.max(0, position);
-        // 快进/快退等普通 seek：弹幕已经解析挂载好的话，直接把弹幕时间轴同步过去即可，
-        // 不再整份重新解析（否则每次 seek 都要重新下载/解析，并重复触发一轮加载流程）
-        if (DanmuHelper.isOpen() && !TextUtils.isEmpty(danmuText)
-                && danmuView != null && danmuView.isPrepared()
-                && startedSeq == loadSeq.get()) {
+        // 快进/快退只调整弹幕时间轴：绝不取消/重新下载解析弹幕，也不再弹加载成功类提示
+        successNotify = null;
+        pendingSeekPosition = targetPosition;
+        if (!DanmuHelper.isOpen() || TextUtils.isEmpty(danmuText) || danmuView == null) {
+            return;
+        }
+        if (danmuView.isPrepared()) {
             danmuSeekResync();
             return;
         }
-        // 兜底：弹幕还没挂载好（首次加载/被释放/切换集数中）才走重新解析的老路径。
-        pendingSeekPosition = targetPosition;
-        seekGeneration++;
-        loadSeq.incrementAndGet();
-        startedSeq = -1;
-        if (DanmuHelper.isOpen() && !TextUtils.isEmpty(danmuText)) {
-            pendingPrepare = true;
-            if (danmuView != null) {
-                danmuView.setVisibility(View.GONE);
-                // 拖动进度后必须自己再拉一次：原来只把弹幕层藏起来等 prepared() 回调，
-                // 但普通 seek 不会触发 prepared()，结果弹幕就一直是隐藏状态（真机续播进度时尤其明显）。
-                danmuView.postDelayed(this::startIfReady, 400);
-                danmuView.postDelayed(this::startIfReady, 1200);
-                danmuView.postDelayed(this::startIfReady, 2500);
-            }
-        }
+        // 弹幕仍在首次加载/准备中：保留当前加载任务，只标记待重同步，
+        // 等加载完成或恢复播放后按视频实际进度对齐
+        resyncPending = true;
+        danmuView.postDelayed(this::resyncIfReady, 400);
+        danmuView.postDelayed(this::resyncIfReady, 1200);
+        danmuView.postDelayed(this::resyncIfReady, 2500);
     }
 
     /** seek 复用路径：视频 seek 可能还在缓冲，用视频实际进度把弹幕时间轴同步过去，多补几次 */
     private void danmuSeekResync() {
         resyncPending = true;
-        danmuView.setVisibility(View.GONE);
+        if (danmuView != null) danmuView.setVisibility(View.GONE);
         danmuView.postDelayed(this::resyncIfReady, 400);
         danmuView.postDelayed(this::resyncIfReady, 1200);
         danmuView.postDelayed(this::resyncIfReady, 2500);
@@ -390,18 +377,16 @@ public class DanmuLoadController {
         // 弹幕被卸载/重新加载/关闭后，旧的重同步任务直接作废
         if (!DanmuHelper.isOpen() || TextUtils.isEmpty(danmuText)
                 || danmuView == null || !danmuView.isPrepared()
-                || startedSeq != loadSeq.get()
                 || videoView == null || !videoView.isPlaying()) {
             return;
         }
-        long position = videoView.getCurrentPosition();
-        // 进度还没落地时用记录的播放位置兜底，仍未拿到就留给最后一次重试
-        if (position <= 0) position = videoView.getPlaybackPosition();
-        if (position <= 0) return;
+        long position = Math.max(0, videoView.getCurrentPosition());
         resyncPending = false;
+        pendingSeekPosition = -1;
         danmuView.setVisibility(View.VISIBLE);
         danmuView.seekTo(position);
         danmuView.start(position);
+        startedSeq = loadSeq.get();
         LOG.i("echo-danmu resync at: " + position);
     }
 
@@ -431,6 +416,7 @@ public class DanmuLoadController {
         danmuView.seekTo(position);
         danmuView.start(position);
         startedSeq = seq;
+        resyncPending = false;
         LOG.i("echo-danmu start at: " + position);
     }
 

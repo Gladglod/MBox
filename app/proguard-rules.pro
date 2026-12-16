@@ -170,6 +170,8 @@
 # 解析结果里 assets 为空，更新弹窗会误报「该版本没有提供与当前设备匹配的安装包」。
 -keep class com.github.tvbox.osc.bean.GithubRelease { *; }
 -keep class com.github.tvbox.osc.bean.GithubRelease$* { *; }
+# 视频缓存磁盘索引元数据（Gson 序列化到 meta.json）
+-keep class com.github.tvbox.osc.videocache.CacheEntryMeta { *; }
 -keepclassmembers class com.github.tvbox.osc.bean.AbsSortJson {
   <fields>;
 }
