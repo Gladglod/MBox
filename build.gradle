@@ -12,7 +12,6 @@ buildscript {
             url "http://4thline.org/m2"
             allowInsecureProtocol = true
         }
-        maven { url "https://chaquo.com/maven" }
     }
     dependencies {
         // AGP 7.4.2 内置的 D8 4.0.52 无法解析带未命名 MethodParameters 的类（Media3 1.11.1 / Kotlin 2.2 等会触发 D8 NPE），
@@ -22,7 +21,6 @@ buildscript {
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
-        classpath "com.chaquo.python:gradle:12.0.1"
     }
 }
 

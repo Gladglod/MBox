@@ -2,4 +2,3 @@ rootProject.name = "MBox"
 include ':app'
 include ':player'
 include ':quickjs'
-include ':pyramid'
