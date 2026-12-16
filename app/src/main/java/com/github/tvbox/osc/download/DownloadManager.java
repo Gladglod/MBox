@@ -17,7 +17,7 @@ import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.M3u8;
 import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.OkGoHelper;
-import com.google.android.exoplayer2.util.UriUtil;
+import androidx.media3.common.util.UriUtil;
 import com.google.gson.Gson;
 import com.orhanobut.hawk.Hawk;
 

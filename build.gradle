@@ -15,6 +15,9 @@ buildscript {
         maven { url "https://chaquo.com/maven" }
     }
     dependencies {
+        // AGP 7.4.2 内置的 D8 4.0.52 无法解析带未命名 MethodParameters 的类（Media3 1.11.1 / Kotlin 2.2 等会触发 D8 NPE），
+        // 这里仅覆盖 R8/D8 版本（不升级 AGP/Gradle）
+        classpath 'com.android.tools:r8:8.13.25'
         classpath 'com.android.tools.build:gradle:7.4.2'
 
         // NOTE: Do not place your application dependencies here; they belong

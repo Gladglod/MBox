@@ -2,9 +2,10 @@ package com.github.tvbox.osc.music.dsp;
 
 import android.content.Context;
 
-import com.google.android.exoplayer2.DefaultRenderersFactory;
-import com.google.android.exoplayer2.audio.AudioSink;
-import com.google.android.exoplayer2.audio.DefaultAudioSink;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.audio.AudioOffloadSupport;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
 
 /**
  * 把自研效果链接进 ExoPlayer 的音频出口。
@@ -14,7 +15,7 @@ import com.google.android.exoplayer2.audio.DefaultAudioSink;
  *   <li>用 {@code setAudioProcessorChain} 而不是 {@code setAudioProcessors}：
  *       后者会丢掉 ExoPlayer 默认的静音跳过与首尾裁剪，属于隐性回归。
  *       这里包一层 {@link DefaultAudioSink.DefaultAudioProcessorChain}，由它带上默认 processor。</li>
- *   <li><b>关浮点输出</b>。2.19.1 的 sink 里这段分支是：
+ *   <li><b>关浮点输出</b>。Media3 的 sink 里这段分支是：
  *       <pre>
  *       if (shouldUseFloatOutput(pcmEncoding)) {
  *         pipeline = [ToFloatPcm]                    // 只有内置转换，没有自定义 chain
@@ -39,13 +40,15 @@ public final class SoundEffectRenderersFactory extends DefaultRenderersFactory {
 
     @Override
     protected AudioSink buildAudioSink(Context context, boolean enableFloatOutput,
-                                       boolean enableAudioTrackPlaybackParams, boolean enableAudioOffload) {
+                                       boolean enableAudioTrackPlaybackParams) {
+        // Media3 1.11.1 通过 AudioOffloadSupportProvider 控制 offload：返回 DEFAULT_UNSUPPORTED 即始终走 PCM 输出，
+        // 避免直通模式绕过自研效果链（等价于旧版 OFFLOAD_MODE_DISABLED）。
         return new DefaultAudioSink.Builder(context)
                 .setAudioProcessorChain(
                         new DefaultAudioSink.DefaultAudioProcessorChain(engine.processors()))
                 .setEnableFloatOutput(false)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setOffloadMode(DefaultAudioSink.OFFLOAD_MODE_DISABLED)
+                .setAudioOffloadSupportProvider((format, audioAttributes) -> AudioOffloadSupport.DEFAULT_UNSUPPORTED)
                 .build();
     }
 }

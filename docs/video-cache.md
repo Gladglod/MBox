@@ -2,16 +2,15 @@
 
 ## 1. 版本决策与总体架构
 
-项目当前播放器依赖是 **ExoPlayer 2.19.1**（`com.google.android.exoplayer2`，见 `player/build.gradle`），并未引入 AndroidX Media3。
-为避免重构整个播放器模块，本实现直接使用 ExoPlayer 2.19.1 中与 Media3 等价且官方提供的缓存组件：
+项目播放器已迁移至 **AndroidX Media3 1.11.1**（`androidx.media3`，见 `player/build.gradle`），本实现直接使用 Media3 官方缓存组件：
 
-| 需求中的 Media3 组件 | 项目实际使用（2.19.1） |
+| 需求中的 Media3 组件 | 项目实际使用（Media3 1.11.1） |
 | --- | --- |
-| `SimpleCache` | `com.google.android.exoplayer2.upstream.cache.SimpleCache` |
-| `CacheDataSource.Factory` | `com.google.android.exoplayer2.upstream.cache.CacheDataSource.Factory` |
-| `LeastRecentlyUsedCacheEvictor` | `com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor` |
-| `StandaloneDatabaseProvider` | `com.google.android.exoplayer2.database.StandaloneDatabaseProvider` |
-| `CacheWriter` | `com.google.android.exoplayer2.upstream.cache.CacheWriter` |
+| `SimpleCache` | `androidx.media3.datasource.cache.SimpleCache` |
+| `CacheDataSource.Factory` | `androidx.media3.datasource.cache.CacheDataSource.Factory` |
+| `LeastRecentlyUsedCacheEvictor` | `androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor` |
+| `StandaloneDatabaseProvider` | `androidx.media3.database.StandaloneDatabaseProvider` |
+| `CacheWriter` | `androidx.media3.datasource.cache.CacheWriter` |
 
 IjkPlayer 没有等价官方磁盘缓存，采用 **本地 HTTP 代理（NanoHTTPD）+ 分块磁盘缓存**。
 
@@ -80,7 +79,7 @@ IjkPlayer 没有等价官方磁盘缓存，采用 **本地 HTTP 代理（NanoHTT
 - `org.nanohttpd:nanohttpd:2.3.1`（已有，本地代理）
 - `com.squareup.okhttp3:okhttp:3.12.11` + `okio`（已有，Ijk 代理/探测/预加载）
 - `com.google.code.gson:gson:2.10.1`（已有，索引元数据）
-- `com.google.android.exoplayer:exoplayer-core:2.19.1` 等（已有，Exo 缓存组件）
+- `androidx.media3:media3-exoplayer:1.11.1`、`media3-exoplayer-hls`、`media3-exoplayer-dash`、`media3-exoplayer-rtsp`、`media3-datasource`、`media3-datasource-rtmp`、`media3-database`、`media3-ui`、`media3-session`（已有，Media3 缓存组件）
 - 测试新增：`testImplementation 'junit:junit:4.13.2'`
 
 ## 5. IjkPlayer 接入示例
@@ -196,7 +195,7 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14"
 
 ## 9. 已知限制
 
-1. **ExoPlayer 版本**：项目使用 ExoPlayer 2.19.1 而非 Media3，因此使用同源 2.19.1 官方缓存组件（API 语义一致），未引入 Media3 以避免与现有 `com.google.android.exoplayer2` 播放链路冲突。
+1. **ExoPlayer 版本**：项目已全面迁移至 AndroidX Media3 1.11.1（`androidx.media3`），不再包含 `com.google.android.exoplayer2` 依赖或引用；缓存组件均为 Media3 官方实现。
 2. **Exo `SimpleCache` 集成未在 JVM 单测中执行**：`SimpleCache` 依赖 Android `Context`/SQLite；JVM 单测覆盖了共享的 Key/预加载/统计逻辑，Exo 缓存链路通过编译与真机路径验证。
 3. **Ijk 代理范围**：仅代理点播 progressive HTTP(S)（mp4/mkv/avi/webm 等及无扩展名直链）；m3u8/dash、直播、RTSP/UDP/RTP 保持原链路。HLS/DASH 的缓存与分片预取由 ExoPlayer 链路承担。
 4. **时间 → 字节换算**：使用码率（若提供）或 `总长度 / 总时长` 平均码率估算并对齐分块，未解析 MP4 moov/MKV cue 索引；对恒定码率文件准确，对 VBR 文件为近似值，实际读取仍以 Range 请求和缓存命中为准。

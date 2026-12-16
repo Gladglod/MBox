@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 
-import com.google.android.exoplayer2.audio.AudioProcessor;
+import androidx.media3.common.audio.AudioProcessor;
 
 import java.util.concurrent.atomic.AtomicReference;
 

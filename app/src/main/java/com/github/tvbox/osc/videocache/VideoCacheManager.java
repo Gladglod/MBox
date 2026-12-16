@@ -3,14 +3,14 @@ package com.github.tvbox.osc.videocache;
 import android.content.Context;
 
 import com.github.tvbox.osc.util.LOG;
-import com.google.android.exoplayer2.C;
-import com.google.android.exoplayer2.database.StandaloneDatabaseProvider;
-import com.google.android.exoplayer2.upstream.DataSpec;
-import com.google.android.exoplayer2.upstream.cache.Cache;
-import com.google.android.exoplayer2.upstream.cache.CacheDataSource;
-import com.google.android.exoplayer2.upstream.cache.CacheKeyFactory;
-import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor;
-import com.google.android.exoplayer2.upstream.cache.SimpleCache;
+import androidx.media3.common.C;
+import androidx.media3.database.StandaloneDatabaseProvider;
+import androidx.media3.datasource.DataSpec;
+import androidx.media3.datasource.cache.Cache;
+import androidx.media3.datasource.cache.CacheDataSource;
+import androidx.media3.datasource.cache.CacheKeyFactory;
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
+import androidx.media3.datasource.cache.SimpleCache;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,9 +31,13 @@ import xyz.doikki.videoplayer.exo.ExoMediaSourceHelper;
  * - IjkPlayer：统一持有分块磁盘缓存（目录 ijk/）与本地代理 LocalVideoProxyServer；
  * - 提供预加载、LRU/过期清理、容量与命中率统计、状态查询、清理接口。
  * <p>
- * 说明：项目当前使用 ExoPlayer 2.19.1（com.google.android.exoplayer2），未迁移 Media3。
- * 因此使用 2.19.1 中与 Media3 等价且官方提供的缓存组件：SimpleCache、CacheDataSource.Factory、
+ * 说明：项目播放器已迁移至 AndroidX Media3 1.11.1（androidx.media3）。
+ * ExoPlayer 侧使用 Media3 官方缓存组件：SimpleCache、CacheDataSource.Factory、
  * LeastRecentlyUsedCacheEvictor、StandaloneDatabaseProvider、CacheWriter。
+ * 缓存目录 video-cache/exo 与旧 ExoPlayer 2.19.1 的 SimpleCache 文件/数据库格式完全一致
+ * （*.uid + cached_content_index.exi + exoplayer_internal.db，表结构与版本号相同），
+ * 因此直接复用既有缓存目录；若旧缓存损坏，SimpleCache 会走 FLAG_IGNORE_CACHE_ON_ERROR 降级，
+ * 也可通过 clearAll()/deleteExoCache() 清理后重建。
  */
 public final class VideoCacheManager {
 
@@ -209,23 +213,75 @@ public final class VideoCacheManager {
             if (exoInitFailed || released) {
                 return null;
             }
+            File dir = new File(config.getCacheDir(), "exo");
             try {
-                File dir = new File(config.getCacheDir(), "exo");
-                if (!dir.exists() && !dir.mkdirs()) {
-                    exoInitFailed = true;
-                    return null;
-                }
-                exoDatabaseProvider = new StandaloneDatabaseProvider(appContext);
-                exoCache = new SimpleCache(dir,
-                        new LeastRecentlyUsedCacheEvictor(config.getMaxCacheBytes()),
-                        exoDatabaseProvider);
-                CacheLog.i("exo SimpleCache ready dir=" + dir.getAbsolutePath());
+                exoCache = openExoCache(dir);
                 return exoCache;
             } catch (Throwable th) {
+                CacheLog.w("exo SimpleCache init failed, try recover", th);
+                closeExoDatabase();
+                if (recoverExoDir(dir)) {
+                    try {
+                        exoCache = openExoCache(dir);
+                        return exoCache;
+                    } catch (Throwable retryError) {
+                        CacheLog.w("exo SimpleCache recover failed, fallback to direct play", retryError);
+                        closeExoDatabase();
+                    }
+                }
                 exoInitFailed = true;
-                CacheLog.w("exo SimpleCache init failed, fallback to direct play", th);
                 return null;
             }
+        }
+    }
+
+    private SimpleCache openExoCache(File dir) {
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IllegalStateException("cannot create exo cache dir: " + dir);
+        }
+        exoDatabaseProvider = new StandaloneDatabaseProvider(appContext);
+        SimpleCache cache = new SimpleCache(dir,
+                new LeastRecentlyUsedCacheEvictor(config.getMaxCacheBytes()),
+                exoDatabaseProvider);
+        CacheLog.i("exo SimpleCache ready dir=" + dir.getAbsolutePath());
+        return cache;
+    }
+
+    private void closeExoDatabase() {
+        StandaloneDatabaseProvider provider = exoDatabaseProvider;
+        exoDatabaseProvider = null;
+        if (provider != null) {
+            try {
+                provider.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /**
+     * 数据库/索引损坏时的自动恢复：不直接删除旧目录，而是整体重命名为 exo.broken.<ts> 保留现场，
+     * 再重建空目录重新初始化 SimpleCache；重命名失败则不破坏原目录，直接降级直连播放。
+     */
+    private boolean recoverExoDir(File dir) {
+        try {
+            File backup = null;
+            if (dir.exists()) {
+                backup = new File(dir.getParentFile(),
+                        dir.getName() + ".broken." + System.currentTimeMillis());
+                if (!dir.renameTo(backup)) {
+                    CacheLog.w("exo cache dir rename failed, skip destructive recovery: " + dir, null);
+                    return false;
+                }
+            }
+            if (!dir.exists() && !dir.mkdirs()) {
+                return false;
+            }
+            CacheLog.w("exo cache dir recovered, broken dir kept at "
+                    + (backup == null ? "none" : backup.getAbsolutePath()), null);
+            return true;
+        } catch (Throwable th) {
+            CacheLog.w("exo cache dir recover failed", th);
+            return false;
         }
     }
 
