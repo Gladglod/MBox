@@ -374,6 +374,11 @@ public class IntroSkipHelper {
         videoView.seekTo(fromPos);
     }
 
+    /** 起播就跳过片头时也要抑制后续轮询再次跳过，供撤销/外部跳过路径使用 */
+    public void markIntroDone() {
+        introDone = true;
+    }
+
     /* ============================ 缓存 ============================ */
     private IntroDbApi.Segments readCache(String key) {
         try {

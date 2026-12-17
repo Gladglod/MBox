@@ -55,8 +55,10 @@
 -dontwarn com.google.android.material.**
 -dontnote com.google.android.material.**
 -dontwarn androidx.**
--keep class androidx.** { *; }
--keep interface androidx.** { *; }
+# 收缩实验：androidx.** 全量 keep 会让 AndroidX/Media3 完全不 shrink、不混淆（seeds 中 8.7 万 androidx 类）。
+# AndroidX/Media3 各 AAR 已自带正确的 consumer-rules，无需在此全量 keep。
+#-keep class androidx.** { *; }
+#-keep interface androidx.** { *; }
 #-keep public class * extends androidx.**
 
 -keep class org.xmlpull.v1.** {*;}
@@ -210,7 +212,10 @@
 -dontwarn tv.danmaku.ijk.**
 
 # AndroidX Media3 (ExoPlayer)
--keep class androidx.media3.** { *; }
+# media3.** 全量 keep 会让 4.2 万个 Media3 类免于 shrink（dex 中 2854 个类引用）。
+# Media3 各 AAR 自带 consumer-rules，已精确覆盖 DefaultRenderersFactory /
+# DefaultMediaSourceFactory 等字符串反射入口，无需在此重复全量 keep。
+#-keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**
 
 # 实体类

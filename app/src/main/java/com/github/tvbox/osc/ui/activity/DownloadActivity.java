@@ -5,7 +5,7 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import com.github.tvbox.osc.ui.widget.SlideMenuRecyclerView;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.base.BaseActivity;
@@ -13,6 +13,7 @@ import com.github.tvbox.osc.cache.DownloadRecord;
 import com.github.tvbox.osc.download.DownloadManager;
 import com.github.tvbox.osc.event.DownloadEvent;
 import com.github.tvbox.osc.ui.adapter.DownloadBarAdapter;
+
 import com.github.tvbox.osc.ui.dialog.ConfirmClearDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.GlassTip;
@@ -37,7 +38,7 @@ import java.util.List;
  */
 public class DownloadActivity extends BaseActivity {
 
-    private RecyclerView mGridView;
+    private SlideMenuRecyclerView mGridView;
     private TextView tvEmpty;
     private TextView tvEdit;
     private TextView tvDeleteSelected;
@@ -72,6 +73,13 @@ public class DownloadActivity extends BaseActivity {
         mGridView.setLayoutManager(new LinearLayoutManager(mContext, LinearLayoutManager.VERTICAL, false));
         adapter = new DownloadBarAdapter();
         mGridView.setAdapter(adapter);
+        // 官方 ItemTouchHelper：左滑露出删除按钮；OnScrollListener 已内置在 helper 里
+        mGridView.setOnSwipeDeleteListener(new SlideMenuRecyclerView.OnSwipeDeleteListener() {
+            @Override
+            public void onSwipeDelete(int adapterPosition) {
+                adapter.deleteAt(adapterPosition);
+            }
+        });
 
         findViewById(R.id.ivBack).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -165,6 +173,8 @@ public class DownloadActivity extends BaseActivity {
     private void toggleEditMode() {
         editMode = !editMode;
         adapter.setEditMode(editMode);
+        // 滑动冲突：编辑模式整列表禁用侧滑，避免与多选点击互相抢事件
+        mGridView.setSwipeEnabled(!editMode);
         bottomBar.setVisibility(editMode ? View.VISIBLE : View.GONE);
         tvEdit.setText(editMode ? "取消" : "编辑");
         updateDeleteLabel();
@@ -200,6 +210,7 @@ public class DownloadActivity extends BaseActivity {
     private void exitEditMode() {
         editMode = false;
         adapter.setEditMode(false);
+        mGridView.setSwipeEnabled(true);
         bottomBar.setVisibility(View.GONE);
         tvEdit.setText("编辑");
     }

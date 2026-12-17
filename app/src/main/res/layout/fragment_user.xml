@@ -16,6 +16,38 @@
         android:paddingRight="@dimen/vs_14"
         android:paddingBottom="@dimen/vs_24">
 
+        <!-- 顶栏：左上角农历（与音乐模块同一套 todayText），右上角日/夜主题快切 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/vs_10"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvLunarDate"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/ts_34" />
+
+            <ImageView
+                android:id="@+id/ivThemeToggle"
+                android:layout_width="@dimen/vs_100"
+                android:layout_height="@dimen/vs_100"
+                android:background="@drawable/bg_glass_card_circle"
+                android:clickable="true"
+                android:contentDescription="@string/theme_toggle"
+                android:focusable="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_theme_night"
+                android:tint="@color/ui_text_secondary" />
+        </LinearLayout>
+
         <!-- Apple 风格分组列表：menuCard 只是纵向容器，真正的卡片与分组标题在代码里按组生成 -->
         <LinearLayout
             android:id="@+id/menuCard"

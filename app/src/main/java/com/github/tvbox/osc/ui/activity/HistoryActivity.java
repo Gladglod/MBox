@@ -4,7 +4,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import com.github.tvbox.osc.ui.widget.SlideMenuRecyclerView;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
@@ -14,6 +14,7 @@ import com.github.tvbox.osc.bean.VodInfo;
 import com.github.tvbox.osc.cache.RoomDataManger;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.ui.adapter.HistoryBarAdapter;
+
 import com.github.tvbox.osc.ui.widget.SmoothTopScroller;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
@@ -33,7 +34,7 @@ import com.github.tvbox.osc.util.GlassTip;
  */
 public class HistoryActivity extends BaseActivity {
 
-    private RecyclerView mGridView;
+    private SlideMenuRecyclerView mGridView;
     private TextView tvEdit;
     private TextView tvEmpty;
     private TextView tvSelectAll;
@@ -84,6 +85,13 @@ public class HistoryActivity extends BaseActivity {
         mGridView.setHasFixedSize(true);
         historyAdapter = new HistoryBarAdapter();
         mGridView.setAdapter(historyAdapter);
+        // 官方 ItemTouchHelper：左滑露出操作菜单；OnScrollListener 已内置在 helper 里
+        mGridView.setOnSwipeDeleteListener(new SlideMenuRecyclerView.OnSwipeDeleteListener() {
+            @Override
+            public void onSwipeDelete(int adapterPosition) {
+                historyAdapter.deleteAt(adapterPosition);
+            }
+        });
 
         // 点标题 = 平滑回到顶部（0 号 item 半露时也能精确收顶）
         findViewById(R.id.tvTitle).setOnClickListener(new View.OnClickListener() {
@@ -124,13 +132,6 @@ public class HistoryActivity extends BaseActivity {
         });
 
         historyAdapter.setOnActionListener(new HistoryBarAdapter.OnActionListener() {
-            @Override
-            public void onPin(VodInfo item) {
-                RoomDataManger.pinVodRecord(item.sourceKey, item.id);
-                initData();
-                GlassTip.show(mContext, "已置顶");
-            }
-
             @Override
             public void onDelete(VodInfo item) {
                 RoomDataManger.deleteVodRecord(item.sourceKey, item);
@@ -185,6 +186,8 @@ public class HistoryActivity extends BaseActivity {
     private void toggleEditMode() {
         editMode = !editMode;
         historyAdapter.setEditMode(editMode);
+        // 滑动冲突：编辑模式整列表禁用侧滑，避免与多选点击互相抢事件
+        mGridView.setSwipeEnabled(!editMode);
         bottomBar.setVisibility(editMode ? View.VISIBLE : View.GONE);
         tvEdit.setText(editMode ? "取消" : "编辑");
         updateDeleteLabel();

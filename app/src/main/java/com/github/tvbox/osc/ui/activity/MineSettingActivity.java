@@ -1964,8 +1964,9 @@ public class MineSettingActivity extends BaseActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(16); // 与玻璃卡片内行的左内边距（14dp）+ 一点边际对齐
-        lp.topMargin = dp(contentContainer.getChildCount() == 0 ? 6 : 22);
-        lp.bottomMargin = dp(6);
+        // 子模块之间收紧：首组 6dp，后续分组 10dp（原来是 22dp，留白过大）
+        lp.topMargin = dp(contentContainer.getChildCount() == 0 ? 6 : 10);
+        lp.bottomMargin = dp(4);
         contentContainer.addView(tv, lp);
         currentCard = null;
     }

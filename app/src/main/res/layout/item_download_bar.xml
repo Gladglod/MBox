@@ -1,39 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.github.tvbox.osc.ui.widget.SwipeActionLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/vs_8"
-    android:background="@drawable/bg_history_card">
-
-    <!-- 左滑后露出的操作区：玻璃删除按钮，随露出进度级联淡入（SwipeActionLayout 驱动） -->
-    <LinearLayout
-        android:layout_width="70dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="8dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:id="@+id/btnDelete"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_swipe_delete"
-            android:gravity="center"
-            android:text="删除"
-            android:textColor="@color/ui_danger"
-            android:textSize="@dimen/ts_16" />
-    </LinearLayout>
-
-    <!-- 内容区 iOS 玻璃卡片：缩略图 + 剧名/集数 + 进度条 + 大小/速度 -->
-    <LinearLayout
+    android:background="@drawable/bg_history_card"
+    android:orientation="horizontal">    <LinearLayout
         android:id="@+id/contentRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
+        android:background="@drawable/bg_swipe_content"
         android:clickable="true"
         android:focusable="false"
         android:focusableInTouchMode="false"
@@ -115,5 +90,49 @@
             android:background="@drawable/bg_item_check"
             android:contentDescription="@null"
             android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvSwipeHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/swipe_delete_hint"
+                android:textColor="@color/ui_muted"
+                android:textSize="@dimen/ts_14"
+                android:visibility="gone" />
     </LinearLayout>
-</com.github.tvbox.osc.ui.widget.SwipeActionLayout>
+
+
+    <!-- 菜单层：侧滑露出，过半松手即删除 -->
+
+
+    <LinearLayout
+        android:id="@+id/swipeActions"
+        android:layout_width="70dp"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="8dp"
+        android:paddingTop="8dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnDelete"
+            android:clickable="true"
+            android:focusable="true"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_swipe_delete_inactive"
+            android:gravity="center"
+            android:text="删除"
+            android:textColor="@color/ui_danger"
+            android:textSize="@dimen/ts_16" />
+    </LinearLayout>
+
+</LinearLayout>

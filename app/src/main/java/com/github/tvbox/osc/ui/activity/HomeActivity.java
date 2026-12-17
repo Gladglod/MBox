@@ -74,6 +74,8 @@ import java.util.Map;
 
 import com.github.tvbox.osc.util.GlassTip;
 public class HomeActivity extends BaseActivity {
+    /** 首页顶栏（video 艺术字），高度跟随下方频道页签 */
+    private View homeTopBar;
     /** 常驻首页顶部的频道页签 */
     private TabLayout mTabLayout;
     private ViewPager mViewPager;
@@ -146,6 +148,12 @@ public class HomeActivity extends BaseActivity {
 
     boolean useCacheConfig = false;
 
+    /**
+     * 主题切换会重建 Activity；在「我的」页切日夜前记下目标 Tab，重建后恢复，
+     * 否则用户会被送回首页。进程内静态字段足够，重建不改变进程。
+     */
+    public static int pendingTabAfterThemeSwitch = -1;
+
     @Override
     protected void init() {
         EventBus.getDefault().register(this);
@@ -160,11 +168,22 @@ public class HomeActivity extends BaseActivity {
             useCacheConfig = bundle.getBoolean("useCache", false);
         }
         initData();
+        if (pendingTabAfterThemeSwitch >= 0) {
+            final int tab = pendingTabAfterThemeSwitch;
+            pendingTabAfterThemeSwitch = -1;
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isFinishing()) selectBottomTab(tab);
+                }
+            });
+        }
         // 启动后静默检查一次新版本（24 小时内只查一次，发现新版才弹窗，可在「我的 → 关于」里关掉）
         UpdateChecker.autoCheckOnLaunch(this);
     }
 
     private void initView() {
+        this.homeTopBar = findViewById(R.id.homeTopBar);
         this.mTabLayout = findViewById(R.id.mTabLayout);
         this.mViewPager = findViewById(R.id.mViewPager);
         this.inlineFilterBar = findViewById(R.id.inlineFilterBar);
@@ -220,6 +239,22 @@ public class HomeActivity extends BaseActivity {
         setLoadSir(this.homeContent);
     }
 
+    /** 顶栏搜索钮与右下角 FAB 共用的入口：短剧页只在自身源范围内搜索 */
+    private void onSearchEntryClick() {
+        if (currentBottomTab == 1 && subFragment instanceof ShortDramaFragment) {
+            ShortDramaFragment drama = (ShortDramaFragment) subFragment;
+            String key = drama.getCurrentSourceKey();
+            if (!TextUtils.isEmpty(key)) {
+                Bundle bundle = new Bundle();
+                bundle.putString("limitSourceKey", key);
+                bundle.putString("limitSourceName", drama.getCurrentSourceName());
+                jumpActivity(SearchActivity.class, bundle);
+                return;
+            }
+        }
+        startActivity(new Intent(HomeActivity.this, SearchActivity.class));
+    }
+
     /**
      * 两级快捷胶囊串 + 右下角搜索玻璃钮。
      *
@@ -240,19 +275,7 @@ public class HomeActivity extends BaseActivity {
                 fab, fabSearch, fabClose, new HomeCapsuleMenu.Listener() {
             @Override
             public void onSearchClick() {
-                // 短剧页沿用同一枚搜索钮，但只搜当前短剧源
-                if (currentBottomTab == 1 && subFragment instanceof ShortDramaFragment) {
-                    ShortDramaFragment drama = (ShortDramaFragment) subFragment;
-                    String key = drama.getCurrentSourceKey();
-                    if (!TextUtils.isEmpty(key)) {
-                        Bundle bundle = new Bundle();
-                        bundle.putString("limitSourceKey", key);
-                        bundle.putString("limitSourceName", drama.getCurrentSourceName());
-                        jumpActivity(SearchActivity.class, bundle);
-                        return;
-                    }
-                }
-                startActivity(new Intent(HomeActivity.this, SearchActivity.class));
+                onSearchEntryClick();
             }
 
             @Override
@@ -434,12 +457,16 @@ public class HomeActivity extends BaseActivity {
     private void applyTabState(TabLayout.Tab tab, boolean selected) {
         if (tab == null || tab.getCustomView() == null) return;
         View custom = tab.getCustomView();
-        View root = custom.findViewById(R.id.tabRoot);
+        // 胶囊与下划线分开画：胶囊小一号，下划线和它之间留出间隔
+        View pill = custom.findViewById(R.id.tabPill);
+        pill.setBackgroundResource(selected ? R.drawable.bg_home_tab_selected : R.drawable.bg_home_tab_normal);
+        View underline = custom.findViewById(R.id.tabUnderline);
+        underline.setBackgroundColor(ContextCompat.getColor(this,
+                selected ? R.color.ui_accent : android.R.color.transparent));
         TextView label = custom.findViewById(R.id.tabLabel);
         label.setTextColor(ContextCompat.getColor(this,
-                selected ? R.color.ui_text_primary : R.color.ui_text_secondary));
+                selected ? R.color.ui_home_tab_selected_text : R.color.ui_text_secondary));
         label.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-        root.setBackgroundResource(selected ? R.drawable.bg_home_tab_selected : 0);
         MovieSort.SortData data = (MovieSort.SortData) custom.getTag();
         ImageView filter = custom.findViewById(R.id.tabFilter);
         filter.setVisibility(selected && hasFilterOptions(data) ? View.VISIBLE : View.GONE);

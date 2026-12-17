@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 夜间：深蓝黑渐变 + 极细噪点，玻璃拟态的沉浸底 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#FF1A2332"
+                android:startColor="#FF0D1117" />
+        </shape>
+    </item>
+    <item>
+        <bitmap
+            android:src="@drawable/home_noise"
+            android:tileMode="repeat" />
+    </item>
+</layer-list>

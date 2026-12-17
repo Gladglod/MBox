@@ -12,7 +12,6 @@ import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.bean.VodInfo;
-import com.github.tvbox.osc.ui.widget.SwipeActionLayout;
 import com.github.tvbox.osc.util.ImgUtil;
 
 import java.util.ArrayList;
@@ -27,8 +26,6 @@ import java.util.Set;
 public class HistoryBarAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder> {
 
     public interface OnActionListener {
-        void onPin(VodInfo item);
-
         void onDelete(VodInfo item);
     }
 
@@ -46,6 +43,11 @@ public class HistoryBarAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder>
     private final Set<String> selected = new LinkedHashSet<>();
     private OnActionListener actionListener;
     private OnItemActionListener itemActionListener;
+    /** 左滑过半松手：把对应位置交给已有的删除回调 */
+    public void deleteAt(int position) {
+        if (position < 0 || position >= getData().size()) return;
+        if (actionListener != null) actionListener.onDelete(getData().get(position));
+    }
 
     public HistoryBarAdapter() {
         super(R.layout.item_history_bar, new ArrayList<VodInfo>());
@@ -117,7 +119,7 @@ public class HistoryBarAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder>
     }
 
     @Override
-    protected void convert(BaseViewHolder helper, final VodInfo item) {
+    protected void convert(final BaseViewHolder helper, final VodInfo item) {
         ensureSizes(helper.itemView.getContext());
         TextView tvName = helper.getView(R.id.tvName);
         TextView tvSource = helper.getView(R.id.tvSource);
@@ -126,12 +128,9 @@ public class HistoryBarAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder>
         ProgressBar pbProgress = helper.getView(R.id.pbProgress);
         ImageView ivThumb = helper.getView(R.id.ivThumb);
         ImageView ivCheck = helper.getView(R.id.ivCheck);
-        View btnPin = helper.getView(R.id.btnPin);
         View btnDelete = helper.getView(R.id.btnDelete);
-        SwipeActionLayout swipe = (SwipeActionLayout) helper.itemView;
+        View contentRoot = helper.getView(R.id.contentRoot);
 
-        swipe.resetNow();
-        swipe.setSwipeEnabled(!editMode);
 
         ivCheck.setVisibility(editMode ? View.VISIBLE : View.GONE);
         ivCheck.setSelected(selected.contains(keyOf(item)));
@@ -167,12 +166,6 @@ public class HistoryBarAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder>
             tvProgress.setVisibility(View.GONE);
         }
 
-        btnPin.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (actionListener != null) actionListener.onPin(item);
-            }
-        });
         btnDelete.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -180,7 +173,6 @@ public class HistoryBarAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder>
             }
         });
 
-        View contentRoot = helper.getView(R.id.contentRoot);
         contentRoot.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -203,6 +195,13 @@ public class HistoryBarAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder>
         } else {
             ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.name));
         }
+    }
+
+    @Override
+    public void onViewRecycled(BaseViewHolder holder) {
+        super.onViewRecycled(holder);
+        // 状态残留：复用前把 item 的横向滚动归零
+        holder.itemView.scrollTo(0, 0);
     }
 
     private int seriesCount(VodInfo item) {

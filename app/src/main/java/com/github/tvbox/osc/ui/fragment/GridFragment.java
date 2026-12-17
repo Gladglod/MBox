@@ -254,7 +254,8 @@ public class GridFragment extends BaseLazyFragment {
                 mGridView.setLayoutManager(new GridLayoutManager(this.mContext, spanCount));
             }
         }
-        mGridView.addItemDecoration(new GridSpacingItemDecoration((int) getResources().getDimension(R.dimen.vs_8)));
+        mGridView.addItemDecoration(new GridSpacingItemDecoration(
+                (int) getResources().getDimension(R.dimen.vs_8), true));
         mGridView.setAdapter(gridAdapter);
 
         gridAdapter.setOnLoadMoreListener(new BaseQuickAdapter.RequestLoadMoreListener() {

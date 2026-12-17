@@ -17,14 +17,20 @@
     <color name="ui_divider">#1FFFFFFF</color>
     <color name="ui_icon">#FFFFFFFF</color>
     <color name="ui_chip_bg">#1FFFFFFF</color>
-    <color name="ui_accent">#FF4DC997</color>
-    <color name="ui_accent_pressed">#FF3BA87B</color>
-    <color name="ui_accent_disabled">#664DC997</color>
+    <color name="ui_accent">#FF3EB489</color>
+    <color name="ui_accent_pressed">#FF2F9E75</color>
+    <color name="ui_accent_disabled">#663EB489</color>
     <color name="ui_on_accent">#FF07110F</color>
     <color name="ui_link">#FF6EA8FF</color>
     <color name="ui_muted">#FF7A7A7A</color>
     <color name="ui_danger">#FFFF6B6B</color>
-    <color name="ui_accent_soft">#1A4DC997</color>
+    <color name="ui_accent_soft">#1A3EB489</color>
+    <!-- 夜间：薄荷绿实心胶囊 + 白字，贴近深色玻璃稿 -->
+    <color name="ui_home_tab_selected_bg">#FF3EB489</color>
+    <color name="ui_home_tab_selected_text">#FFFFFFFF</color>
+    <color name="ui_home_tab_normal_bg">#1FFFFFFF</color>
+    <color name="ui_home_tab_normal_stroke">#2EFFFFFF</color>
+    <color name="ui_poster_border">#40FFFFFF</color>
 
     <!-- 夜间玻璃：低透明白 + 亮描边 -->
     <color name="music_glass_fill">#1FFFFFFF</color>
@@ -41,7 +47,7 @@
     <color name="dialog_control_bg">#73353744</color>
     <color name="dialog_control_bg_focused">#B81890FF</color>
     <color name="dialog_control_stroke">#22FFFFFF</color>
-    <color name="dialog_control_stroke_focused">#CC4DC997</color>
+    <color name="dialog_control_stroke_focused">#CC3EB489</color>
     <color name="dialog_input_bg">#59353744</color>
     <color name="dialog_text_primary">#FFFFFFFF</color>
     <color name="dialog_text_hint">#80FFFFFF</color>
@@ -64,8 +70,8 @@
     <color name="switch_track_off">#33FFFFFF</color>
     <color name="switch_thumb_stroke">#2EFFFFFF</color>
 
-    <color name="glass_indicator_fill">#1F4DC997</color>
-    <color name="glass_indicator_stroke">#5C4DC997</color>
+    <color name="glass_indicator_fill">#1F3EB489</color>
+    <color name="glass_indicator_stroke">#5C3EB489</color>
     <color name="glass_indicator_highlight">#1FFFFFFF</color>
 
     <!-- 音乐模块点缀色：夜间整体提亮，保证在深底上的对比 -->
@@ -92,7 +98,7 @@
     <color name="music_sheet_surface_alt">#FF23242C</color>
     <color name="music_sheet_surface_pressed">#FF34353F</color>
     <color name="music_sheet_divider">#1FFFFFFF</color>
-    <color name="music_sheet_check">#FF4DC997</color>
+    <color name="music_sheet_check">#FF3EB489</color>
     <color name="music_sheet_danger">#FFFF6B6B</color>
     <color name="music_sheet_glass_fill">#33FFFFFF</color>
     <color name="music_sheet_glass_fill_top">#4DFFFFFF</color>

@@ -128,12 +128,14 @@ import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -200,6 +202,8 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
     private DanmuLoadController danmuLoadController;
     /** 片头片尾自动跳过（联网数据库），在 init 里挂到 mVideoView 上 */
     private IntroSkipHelper introSkipHelper;
+    /** 每一集只提示一次「起播跳过片头」，避免多次回调重复弹胶囊 */
+    private final Set<String> introResumeTipShown = new HashSet<>();
     private final List<Cue> exoCues = new ArrayList<>();
     private boolean exoInternalSubtitle;
 
@@ -328,10 +332,8 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
             e.printStackTrace();
         }
         long skip = st * 1000L;
-        Object theCache=CacheManager.getCache(MD5.string2MD5(url));
-        if (theCache == null) {
-            return skip;
-        }
+        String cacheKey = MD5.string2MD5(url);
+        Object theCache = CacheManager.getCache(cacheKey);
         long rec = 0;
         if (theCache instanceof Long) {
             rec = (Long) theCache;
@@ -341,10 +343,31 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
             } catch (NumberFormatException e) {
                 LOG.i("echo-String value is not a valid long.");
             }
-        } else {
+        } else if (theCache != null) {
             LOG.i("echo-Value cannot be converted to long.");
         }
-        return Math.max(rec, skip);
+        long effective = Math.max(rec, skip);
+        // 起播按 st 跳过片头：每集提示一次，点按可回到跳过前位置
+        if (skip > 0 && effective > rec && url.equals(progressKey)
+                && introResumeTipShown.add(cacheKey)) {
+            showIntroSkipTip(rec);
+        }
+        return effective;
+    }
+
+    /** 片头跳过后的玻璃动作胶囊：点按撤销，回到跳过前的位置 */
+    private void showIntroSkipTip(final long fromPos) {
+        if (!isAdded()) return;
+        GlassActionTip.show(mContext, "已跳过片头 · 点按撤销", new Runnable() {
+            @Override
+            public void run() {
+                if (introSkipHelper != null) introSkipHelper.markIntroDone();
+                if (mVideoView != null) {
+                    LOG.i("echo-intro 撤销起播跳过: seekTo " + Math.max(0, fromPos) + "ms");
+                    mVideoView.seekTo(Math.max(0, fromPos));
+                }
+            }
+        }, mVideoView);
     }
 
     private void initView() {
@@ -654,16 +677,8 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
 
             @Override
             public void onIntroSkipped(final long fromPos) {
-                // 右下角偏上的玻璃动作胶囊：3 秒内可点按撤销本次片头跳过
-                if (isAdded()) {
-                    GlassActionTip.show(mContext, "已跳过片头 · 点按撤销",
-                            new Runnable() {
-                                @Override
-                                public void run() {
-                                    introSkipHelper.undoIntroSkip(fromPos);
-                                }
-                            });
-                }
+                // 贴着视频画面右下角的玻璃动作胶囊：5 秒内可点按撤销本次片头跳过
+                showIntroSkipTip(fromPos);
             }
         });
         // API 取到的节点写进播放器片头片尾配置（st/et）：抽屉按钮同步显示、可手动微调
@@ -709,6 +724,7 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
 
     /** 换集后预取本集的片头片尾数据（内部有缓存与序号保护，重复调用安全） */
     private void prepareIntroSkip() {
+        introResumeTipShown.clear();
         if (introSkipHelper == null || mVodInfo == null || mVideoView == null) {
             LOG.i("echo-intro prepare 跳过: helper=" + (introSkipHelper == null ? "null" : "ok")
                     + ", mVodInfo=" + (mVodInfo == null ? "null" : "ok")

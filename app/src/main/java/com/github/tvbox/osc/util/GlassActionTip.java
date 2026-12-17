@@ -25,8 +25,8 @@ import com.github.tvbox.osc.R;
  */
 public final class GlassActionTip {
 
-    /** 胶囊停留时长：3 秒左右 */
-    private static final long DURATION_MS = 3000;
+    /** 胶囊停留时长：5 秒（撤销类操作要给用户足够反应时间） */
+    private static final long DURATION_MS = 5000;
 
     /** 提示 active 期间的全局引用，用完置空 */
     private static View sActiveTip;
@@ -36,12 +36,21 @@ public final class GlassActionTip {
     }
 
     /**
-     * 在右下角偏上处显示一枚玻璃动作胶囊。
+     * 在右下角偏上处显示一枚玻璃动作胶囊（锚定整个页面）。
+     */
+    public static void show(Context context, CharSequence text, final Runnable onAction) {
+        show(context, text, onAction, null);
+    }
+
+    /**
+     * 显示一枚玻璃动作胶囊。
      *
+     * @param anchor   定位锚点：不为空时贴着它自己的右下角（例如竖屏播放时的视频画面），
+     *                 为空时按旧逻辑挂在整个页面右下角偏上处
      * @param text     提示文案（同时也是点按目标）
      * @param onAction 点按胶囊后执行的动作（撤销等）
      */
-    public static void show(Context context, CharSequence text, final Runnable onAction) {
+    public static void show(Context context, CharSequence text, final Runnable onAction, final View anchor) {
         Activity activity = findActivity(context);
         if (activity == null || text == null) return;
         final ViewGroup content = (ViewGroup) activity.findViewById(android.R.id.content);
@@ -65,10 +74,28 @@ public final class GlassActionTip {
         }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.BOTTOM | Gravity.END;
-        // 右下角偏上：避开控制器进度条区域
-        lp.bottomMargin = (int) dp(activity, 132);
-        lp.rightMargin = (int) dp(activity, 24);
+        if (anchor != null && anchor.getWidth() > 0 && anchor.getHeight() > 0) {
+            // 先量出胶囊自身尺寸，再按「锚点右下角内收」计算坐标：
+            // 竖屏时视频只占页面上半部分，锚定整页会落到封面列表上，位置就错了
+            tip.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            int tipW = tip.getMeasuredWidth();
+            int tipH = tip.getMeasuredHeight();
+            int[] aLoc = new int[2];
+            anchor.getLocationOnScreen(aLoc);
+            int[] cLoc = new int[2];
+            content.getLocationOnScreen(cLoc);
+            int pad = (int) dp(activity, 16);
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.leftMargin = Math.max((int) dp(activity, 12),
+                    aLoc[0] - cLoc[0] + anchor.getWidth() - pad - tipW);
+            lp.topMargin = Math.max((int) dp(activity, 12),
+                    aLoc[1] - cLoc[1] + anchor.getHeight() - pad - tipH);
+        } else {
+            lp.gravity = Gravity.BOTTOM | Gravity.END;
+            // 右下角偏上：避开控制器进度条区域
+            lp.bottomMargin = (int) dp(activity, 132);
+            lp.rightMargin = (int) dp(activity, 24);
+        }
         content.addView(tip, lp);
 
         tip.setOnClickListener(new View.OnClickListener() {

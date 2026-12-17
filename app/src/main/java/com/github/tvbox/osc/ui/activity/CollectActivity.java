@@ -4,7 +4,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import com.github.tvbox.osc.ui.widget.SlideMenuRecyclerView;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
@@ -13,6 +13,7 @@ import com.github.tvbox.osc.cache.RoomDataManger;
 import com.github.tvbox.osc.cache.VodCollect;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.ui.adapter.CollectBarAdapter;
+
 import com.github.tvbox.osc.ui.widget.SmoothTopScroller;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
@@ -32,7 +33,7 @@ import com.github.tvbox.osc.util.GlassTip;
  */
 public class CollectActivity extends BaseActivity {
 
-    private RecyclerView mGridView;
+    private SlideMenuRecyclerView mGridView;
     private TextView tvEdit;
     private TextView tvEmpty;
     private TextView tvDeleteSelected;
@@ -81,6 +82,13 @@ public class CollectActivity extends BaseActivity {
         mGridView.setHasFixedSize(true);
         collectAdapter = new CollectBarAdapter();
         mGridView.setAdapter(collectAdapter);
+        // 官方 ItemTouchHelper：左滑露出操作菜单；OnScrollListener 已内置在 helper 里
+        mGridView.setOnSwipeDeleteListener(new SlideMenuRecyclerView.OnSwipeDeleteListener() {
+            @Override
+            public void onSwipeDelete(int adapterPosition) {
+                collectAdapter.deleteAt(adapterPosition);
+            }
+        });
 
         // 点标题 = 平滑回到顶部
         findViewById(R.id.tvTitle).setOnClickListener(new View.OnClickListener() {
@@ -121,13 +129,6 @@ public class CollectActivity extends BaseActivity {
         });
 
         collectAdapter.setOnActionListener(new CollectBarAdapter.OnActionListener() {
-            @Override
-            public void onPin(VodCollect item) {
-                RoomDataManger.pinVodCollect(item.getId());
-                initData();
-                GlassTip.show(mContext, "已置顶");
-            }
-
             @Override
             public void onDelete(VodCollect item) {
                 RoomDataManger.deleteVodCollect(item.getId());
@@ -188,6 +189,8 @@ public class CollectActivity extends BaseActivity {
     private void toggleEditMode() {
         editMode = !editMode;
         collectAdapter.setEditMode(editMode);
+        // 滑动冲突：编辑模式整列表禁用侧滑，避免与多选点击互相抢事件
+        mGridView.setSwipeEnabled(!editMode);
         bottomBar.setVisibility(editMode ? View.VISIBLE : View.GONE);
         tvEdit.setText(editMode ? "取消" : "编辑");
         updateDeleteLabel();

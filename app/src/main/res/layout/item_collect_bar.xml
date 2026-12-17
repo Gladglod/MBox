@@ -1,52 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.github.tvbox.osc.ui.widget.SwipeActionLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/swipeRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/vs_8"
-    android:background="@drawable/bg_history_card">
-
-    <!-- 左滑后露出的操作区：玻璃胶囊按钮，随露出进度级联淡入 + 右漂（SwipeActionLayout 驱动） -->
-    <LinearLayout
-        android:layout_width="140dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="8dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:id="@+id/btnPin"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_swipe_pin"
-            android:gravity="center"
-            android:text="置顶"
-            android:textColor="@color/ui_accent"
-            android:textSize="@dimen/ts_16" />
-
-        <TextView
-            android:id="@+id/btnDelete"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/bg_swipe_delete"
-            android:gravity="center"
-            android:text="删除"
-            android:textColor="@color/ui_danger"
-            android:textSize="@dimen/ts_16" />
-    </LinearLayout>
+    android:background="@drawable/bg_history_card"
+    android:orientation="horizontal">
 
     <!-- 内容区：背景铺在容器本体上，这里保持透明 -->
     <LinearLayout
         android:id="@+id/contentRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
+        android:background="@drawable/bg_swipe_content"
         android:clickable="true"
         android:focusable="false"
         android:focusableInTouchMode="false"
@@ -99,6 +65,16 @@
                 android:maxLines="1"
                 android:textColor="@color/ui_text_secondary"
                 android:textSize="@dimen/ts_14" />
+
+            <TextView
+                android:id="@+id/tvSwipeHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/swipe_delete_hint"
+                android:textColor="@color/ui_muted"
+                android:textSize="@dimen/ts_14"
+                android:visibility="gone" />
         </LinearLayout>
 
         <ImageView
@@ -110,4 +86,35 @@
             android:contentDescription="@null"
             android:visibility="gone" />
     </LinearLayout>
-</com.github.tvbox.osc.ui.widget.SwipeActionLayout>
+    <!-- 菜单层在下：预 inflate 的真 Button，宽度由 ItemTouchHelper 实测，不写死 -->
+    <!-- 左滑露出删除；松手过半直接执行删除，不再保留置顶 -->
+    <LinearLayout
+        android:id="@+id/swipeActions"
+        android:layout_width="100dp"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="2dp"
+        android:paddingTop="8dp"
+        android:paddingRight="2dp"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnDelete"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_swipe_delete_inactive"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:stateListAnimator="@null"
+            android:text="删除"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_danger"
+            android:textSize="@dimen/ts_16" />
+    </LinearLayout>
+
+</LinearLayout>

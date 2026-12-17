@@ -12,7 +12,6 @@ import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.cache.DownloadRecord;
-import com.github.tvbox.osc.ui.widget.SwipeActionLayout;
 import com.github.tvbox.osc.util.ImgUtil;
 
 import java.util.ArrayList;
@@ -44,6 +43,11 @@ public class DownloadBarAdapter extends BaseQuickAdapter<DownloadRecord, BaseVie
 
     private OnItemActionListener itemListener;
     private OnItemDeleteListener deleteListener;
+    /** 左滑过半松手：把对应位置交给已有的删除回调 */
+    public void deleteAt(int position) {
+        if (position < 0 || position >= getData().size()) return;
+        if (deleteListener != null) deleteListener.onDelete(getData().get(position));
+    }
     private int radiusPx;
 
     private boolean editMode = false;
@@ -105,9 +109,10 @@ public class DownloadBarAdapter extends BaseQuickAdapter<DownloadRecord, BaseVie
     }
 
     @Override
-    protected void convert(BaseViewHolder helper, final DownloadRecord item) {
+    protected void convert(final BaseViewHolder helper, final DownloadRecord item) {
         if (radiusPx == 0) {
-            radiusPx = (int) (10 * helper.itemView.getContext().getResources().getDisplayMetrics().density);
+            // Telegram 风格圆形缩略图：56dp 正方形，圆角取半径即为正圆
+            radiusPx = (int) (28 * helper.itemView.getContext().getResources().getDisplayMetrics().density);
         }
         TextView tvName = helper.getView(R.id.tvName);
         TextView tvInfo = helper.getView(R.id.tvInfo);
@@ -116,10 +121,8 @@ public class DownloadBarAdapter extends BaseQuickAdapter<DownloadRecord, BaseVie
         ImageView ivThumb = helper.getView(R.id.ivThumb);
         ImageView ivCheck = helper.getView(R.id.ivCheck);
         View btnDelete = helper.getView(R.id.btnDelete);
-        SwipeActionLayout swipe = (SwipeActionLayout) helper.itemView;
+        View contentRoot = helper.getView(R.id.contentRoot);
 
-        swipe.resetNow();
-        swipe.setSwipeEnabled(!editMode);
 
         ivCheck.setVisibility(editMode ? View.VISIBLE : View.GONE);
         ivCheck.setSelected(selected.contains(keyOf(item)));
@@ -148,7 +151,6 @@ public class DownloadBarAdapter extends BaseQuickAdapter<DownloadRecord, BaseVie
             }
         });
 
-        View contentRoot = helper.getView(R.id.contentRoot);
         contentRoot.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -171,6 +173,13 @@ public class DownloadBarAdapter extends BaseQuickAdapter<DownloadRecord, BaseVie
         } else {
             ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.vodName));
         }
+    }
+
+    @Override
+    public void onViewRecycled(BaseViewHolder holder) {
+        super.onViewRecycled(holder);
+        // 状态残留：复用前把 item 的横向滚动归零
+        holder.itemView.scrollTo(0, 0);
     }
 
     private String stateText(DownloadRecord item) {

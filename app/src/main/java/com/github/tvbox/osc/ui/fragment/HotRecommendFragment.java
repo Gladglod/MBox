@@ -127,7 +127,8 @@ public class HotRecommendFragment extends BaseLazyFragment {
             mGridView.setLayoutManager(new GridLayoutManager(mContext, spanCount));
         }
         // 和分类页用同一套间距：以前这里没加，落地页是 0dp，两页呼吸感不一致
-        mGridView.addItemDecoration(new GridSpacingItemDecoration((int) getResources().getDimension(R.dimen.vs_8)));
+        mGridView.addItemDecoration(new GridSpacingItemDecoration(
+                (int) getResources().getDimension(R.dimen.vs_8), true));
 
         gridAdapter = new GridAdapter(false, style);
         mGridView.setAdapter(gridAdapter);

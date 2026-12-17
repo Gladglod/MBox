@@ -2,7 +2,6 @@ package com.github.tvbox.osc.ui.fragment;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,13 +28,15 @@ import com.github.tvbox.osc.ui.activity.CollectActivity;
 import com.github.tvbox.osc.ui.activity.DetailActivity;
 import com.github.tvbox.osc.ui.activity.DownloadActivity;
 import com.github.tvbox.osc.ui.activity.HistoryActivity;
+import com.github.tvbox.osc.ui.activity.HomeActivity;
 import com.github.tvbox.osc.ui.activity.MineSettingActivity;
 import com.github.tvbox.osc.ui.adapter.ContinueSquareAdapter;
 import com.github.tvbox.osc.ui.widget.GlassGroupView;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.LunarCalendarUtils;
 import com.github.tvbox.osc.util.MotionCompat;
-import com.orhanobut.hawk.Hawk;
+import com.github.tvbox.osc.util.ThemeUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +67,7 @@ public class UserFragment extends BaseLazyFragment {
         }
     }
 
-    private static final MenuEntry E_SOURCE = new MenuEntry("数据源地址", R.drawable.ic_mine_source, ACTION_SOURCE, null);
+    private static final MenuEntry E_SOURCE = new MenuEntry("数据源", R.drawable.ic_mine_source, ACTION_SOURCE, null);
     private static final MenuEntry E_THEME = new MenuEntry("外观主题", R.drawable.ic_mine_theme, ACTION_SECTION, MineSettingActivity.SECTION_APPEARANCE);
     private static final MenuEntry E_HISTORY = new MenuEntry("播放历史", R.drawable.ic_mine_history, ACTION_HISTORY, null);
     private static final MenuEntry E_COLLECT = new MenuEntry("收藏", R.drawable.icon_collect, ACTION_COLLECT, null);
@@ -88,11 +89,11 @@ public class UserFragment extends BaseLazyFragment {
             {E_PLAY, E_UI, E_GESTURE, E_DANMU, E_BACKUP},
             {E_ABOUT}
     };
-    private static final String[] GROUP_TITLES = {null, "媒体库", "播放设置", null};
+    // 各组之间统一用同样的卡片间距，不再额外插组头把间距撑大
+    private static final String[] GROUP_TITLES = {null, null, null, null};
 
     private static final int CONTINUE_LIMIT = 12;
 
-    private TextView tvSourceValue;
     private NestedScrollView userScroll;
     private RecyclerView continueStrip;
     private ContinueSquareAdapter continueAdapter;
@@ -122,13 +123,14 @@ public class UserFragment extends BaseLazyFragment {
     @Override
     protected void onFragmentResume() {
         super.onFragmentResume();
-        refreshSourceValue();
+        refreshLunarHeader();
         loadContinueList();
     }
 
     @Override
     protected void init() {
         userScroll = findViewById(R.id.userScroll);
+        setupHeader();
         buildMenu();
         loadContinueList();
         // 分组卡片首次进场：轻微上浮 + 淡入（MotionCompat 里会尊重「移除动画」）
@@ -140,6 +142,42 @@ public class UserFragment extends BaseLazyFragment {
     }
 
     private boolean sceneAnimated;
+
+    /* ======================== 顶栏：农历 + 主题快切 ======================== */
+
+    /** 左上角农历（与音乐模块同一套 todayText），右上角太阳/月亮一键切日夜 */
+    private void setupHeader() {
+        ImageView toggle = findViewById(R.id.ivThemeToggle);
+        if (toggle == null) return;
+        toggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                boolean night = ThemeUtil.isNight(mContext);
+                // 系统模式也按当前实际明暗取反，保证点一下一定换到另一边。
+                // setMode 会重建 Activity，先记下「我的」页，重建后由 HomeActivity 恢复。
+                HomeActivity.pendingTabAfterThemeSwitch = 3;
+                ThemeUtil.setMode(night ? HawkConfig.UI_MODE_DAY : HawkConfig.UI_MODE_NIGHT);
+                applyThemeIcon(toggle);
+            }
+        });
+        refreshLunarHeader();
+    }
+
+    /** 回到本页 / 主题变更后刷新农历文本与太阳月亮图标 */
+    private void refreshLunarHeader() {
+        TextView lunar = findViewById(R.id.tvLunarDate);
+        if (lunar != null) lunar.setText(LunarCalendarUtils.todayText());
+        ImageView toggle = findViewById(R.id.ivThemeToggle);
+        if (toggle != null) applyThemeIcon(toggle);
+    }
+
+    private void applyThemeIcon(ImageView toggle) {
+        boolean night = ThemeUtil.isNight(mContext);
+        toggle.setImageResource(night ? R.drawable.ic_theme_day : R.drawable.ic_theme_night);
+        toggle.setContentDescription(mContext.getString(night
+                ? R.string.theme_to_day : R.string.theme_to_night));
+    }
 
     /* ======================== 条状菜单 ======================== */
 
@@ -157,8 +195,8 @@ public class UserFragment extends BaseLazyFragment {
             GlassGroupView card = new GlassGroupView(mContext);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (g > 0 && !hasHeader) {
-                clp.topMargin = dp(8); // 无组头时用上间距区分分组
+            if (g > 0) {
+                clp.topMargin = dp(6); // 三组之间统一间距（与「备份与同步 → 关于」一致）
             }
             card.setLayoutParams(clp);
 
@@ -173,12 +211,8 @@ public class UserFragment extends BaseLazyFragment {
                 menuIcon.setColorFilter(getResources().getColor(R.color.ui_icon));
                 ((TextView) row.findViewById(R.id.tvMenuName)).setText(entry.title);
                 TextView value = row.findViewById(R.id.tvMenuValue);
-                if (entry.action == ACTION_SOURCE) {
-                    tvSourceValue = value;
-                    refreshSourceValue();
-                } else {
-                    value.setVisibility(View.GONE);
-                }
+                // 「数据源」不再在表面显示网址，统一隐藏右侧值
+                value.setVisibility(View.GONE);
                 // 按压反馈：整行轻缩放 0.98 回弹（不挂 card 的圆角裁剪也没关系，
                 // 26dp 圆角 + 行缩放 2% 视觉上几乎察觉不到溢出）
                 MotionCompat.attachPressScale(row);
@@ -207,18 +241,6 @@ public class UserFragment extends BaseLazyFragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         wrap.setLayoutParams(wlp);
         wrap.setPadding(0, 0, 0, dp(4));
-
-        TextView tip = new TextView(mContext);
-        tip.setText("继续观看");
-        tip.setTextColor(getResources().getColor(R.color.ui_muted));
-        tip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
-                getResources().getDimensionPixelSize(R.dimen.ts_14));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.leftMargin = dp(14);
-        tlp.topMargin = dp(2);
-        tlp.bottomMargin = dp(6);
-        wrap.addView(tip, tlp);
 
         continueStrip = new RecyclerView(mContext);
         continueStrip.setLayoutManager(new LinearLayoutManager(mContext, LinearLayoutManager.HORIZONTAL, false));
@@ -307,14 +329,6 @@ public class UserFragment extends BaseLazyFragment {
 
     private void jumpSharedAxis(Class<? extends android.app.Activity> clazz) {
         jumpSharedAxis(clazz, null);
-    }
-
-    /* ======================== 数据源地址 ======================== */
-
-    private void refreshSourceValue() {
-        if (tvSourceValue == null) return;
-        String api = Hawk.get(HawkConfig.API_URL, "");
-        tvSourceValue.setText(TextUtils.isEmpty(api) ? "未配置" : api);
     }
 
     /* ======================== 继续观看 ======================== */

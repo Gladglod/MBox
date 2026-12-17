@@ -13,7 +13,6 @@ import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.cache.VodCollect;
-import com.github.tvbox.osc.ui.widget.SwipeActionLayout;
 import com.github.tvbox.osc.util.ImgUtil;
 
 import java.text.SimpleDateFormat;
@@ -31,8 +30,6 @@ import java.util.Set;
 public class CollectBarAdapter extends BaseQuickAdapter<VodCollect, BaseViewHolder> {
 
     public interface OnActionListener {
-        void onPin(VodCollect item);
-
         void onDelete(VodCollect item);
     }
 
@@ -50,6 +47,11 @@ public class CollectBarAdapter extends BaseQuickAdapter<VodCollect, BaseViewHold
     private final Set<Integer> selected = new LinkedHashSet<>();
     private OnActionListener actionListener;
     private OnItemActionListener itemActionListener;
+    /** 左滑过半松手：把对应位置交给已有的删除回调 */
+    public void deleteAt(int position) {
+        if (position < 0 || position >= getData().size()) return;
+        if (actionListener != null) actionListener.onDelete(getData().get(position));
+    }
 
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA);
     /**
@@ -67,6 +69,13 @@ public class CollectBarAdapter extends BaseQuickAdapter<VodCollect, BaseViewHold
     public void setNewData(@Nullable List<VodCollect> data) {
         timeTextCache.clear();
         super.setNewData(data);
+    }
+
+    @Override
+    public void onViewRecycled(BaseViewHolder holder) {
+        super.onViewRecycled(holder);
+        // 状态残留：复用前把 item 的横向滚动归零
+        holder.itemView.scrollTo(0, 0);
     }
 
     private String timeTextOf(VodCollect item) {
@@ -132,19 +141,16 @@ public class CollectBarAdapter extends BaseQuickAdapter<VodCollect, BaseViewHold
     }
 
     @Override
-    protected void convert(BaseViewHolder helper, final VodCollect item) {
+    protected void convert(final BaseViewHolder helper, final VodCollect item) {
         ensureSizes(helper.itemView.getContext());
         TextView tvName = helper.getView(R.id.tvName);
         TextView tvSource = helper.getView(R.id.tvSource);
         TextView tvTime = helper.getView(R.id.tvTime);
         ImageView ivThumb = helper.getView(R.id.ivThumb);
         ImageView ivCheck = helper.getView(R.id.ivCheck);
-        View btnPin = helper.getView(R.id.btnPin);
         View btnDelete = helper.getView(R.id.btnDelete);
-        SwipeActionLayout swipe = (SwipeActionLayout) helper.itemView;
+        View contentRoot = helper.getView(R.id.contentRoot);
 
-        swipe.resetNow();
-        swipe.setSwipeEnabled(!editMode);
 
         ivCheck.setVisibility(editMode ? View.VISIBLE : View.GONE);
         ivCheck.setSelected(selected.contains(item.getId()));
@@ -161,12 +167,6 @@ public class CollectBarAdapter extends BaseQuickAdapter<VodCollect, BaseViewHold
             tvTime.setVisibility(View.GONE);
         }
 
-        btnPin.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (actionListener != null) actionListener.onPin(item);
-            }
-        });
         btnDelete.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -174,7 +174,6 @@ public class CollectBarAdapter extends BaseQuickAdapter<VodCollect, BaseViewHold
             }
         });
 
-        View contentRoot = helper.getView(R.id.contentRoot);
         contentRoot.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

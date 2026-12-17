@@ -6,8 +6,8 @@ android {
     defaultConfig {
         applicationId 'com.github.mbox.osc.dong'
         targetSdkVersion 28
-        versionCode 16
-        versionName '3.3.0'
+        versionCode 17
+        versionName '3.3.1'
         multiDexEnabled true
         //设置room的Schema的位置
         javaCompileOptions {
@@ -20,6 +20,11 @@ android {
     packagingOptions {
         exclude 'META-INF/DEPENDENCIES'
         exclude 'META-INF/beans.xml'
+        // minSdk 23 起 AGP 默认 extractNativeLibs=false（.so 原样 Stored，不压缩），
+        // 会让 APK 体积翻倍；恢复旧包行为：压缩 .so，安装时解压（与 Media3 迁移前一致）。
+        jniLibs {
+            useLegacyPackaging true
+        }
     }
 
     flavorDimensions "mode"

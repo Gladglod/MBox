@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 日间：极浅灰白渐变 + 极细磨砂噪点，干净通透的浅色玻璃底 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#FFE8EDF3"
+                android:startColor="#FFF5F7FA" />
+        </shape>
+    </item>
+    <item>
+        <bitmap
+            android:src="@drawable/home_noise"
+            android:tileMode="repeat" />
+    </item>
+</layer-list>
