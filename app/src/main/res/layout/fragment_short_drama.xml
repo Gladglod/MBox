@@ -85,7 +85,7 @@
             android:paddingTop="@dimen/vs_4"
             android:paddingEnd="@dimen/vs_6"
             android:paddingRight="@dimen/vs_6"
-            android:paddingBottom="@dimen/vs_8" />
+            android:paddingBottom="@dimen/vs_200" />
 
         <ProgressBar
             android:id="@+id/progressBar"

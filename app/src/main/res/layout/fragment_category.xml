@@ -26,6 +26,7 @@
         android:layout_marginTop="@dimen/vs_12"
         android:layout_weight="1"
         android:clipToPadding="false"
+        android:paddingBottom="@dimen/vs_200"
         android:overScrollMode="never"
         android:scrollbars="none" />
 </LinearLayout>

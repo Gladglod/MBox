@@ -1,22 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   首页右下角搜索玻璃钮（常态）：正圆毛玻璃 + 描边 + 顶部高光。
-  和底部导航胶囊（bg_glass_tabbar）共用 glass_card_* 主题色，日间白玻璃 / 夜间深玻璃。
+  与底部导航大胶囊共用 glass_bar_* 60% 主题色，通透感保持一致。
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/glass_card_fill" />
+            <solid android:color="@color/glass_bar_bg" />
             <stroke
                 android:width="1dp"
-                android:color="@color/glass_card_stroke" />
+                android:color="@color/glass_bar_stroke" />
         </shape>
     </item>
-    <item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
         <shape android:shape="oval">
             <gradient
                 android:angle="270"
-                android:startColor="@color/glass_card_highlight"
+                android:startColor="@color/glass_bar_highlight"
                 android:endColor="#00FFFFFF" />
         </shape>
     </item>

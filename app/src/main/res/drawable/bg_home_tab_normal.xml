@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 首页分类页签未选中态：日间白色半透明胶囊，夜间深玻璃胶囊 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/ui_home_tab_normal_bg" />
-    <stroke
-        android:width="1dp"
-        android:color="@color/ui_home_tab_normal_stroke" />
-    <corners android:radius="99dp" />
-</shape>
+<!-- 首页分类页签未选中态：磨砂玻璃胶囊 + 顶部高光，跟随日夜主题色 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ui_home_tab_normal_bg" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/ui_home_tab_normal_stroke" />
+            <corners android:radius="99dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#00FFFFFF"
+                android:startColor="@color/glass_card_highlight"
+                android:type="linear" />
+            <corners android:radius="99dp" />
+        </shape>
+    </item>
+</layer-list>

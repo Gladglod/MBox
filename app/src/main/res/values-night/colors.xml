@@ -12,6 +12,7 @@
     <color name="ui_bar_bg">#FF17171C</color>
     <color name="ui_text_primary">#FFFFFFFF</color>
     <color name="ui_text_secondary">#BBFFFFFF</color>
+    <color name="nav_label_idle">#BBFFFFFF</color>
     <color name="ui_text_tertiary">#6CFFFFFF</color>
     <color name="ui_text_hint">#66FFFFFF</color>
     <color name="ui_divider">#1FFFFFFF</color>
@@ -53,7 +54,7 @@
     <color name="dialog_text_hint">#80FFFFFF</color>
 
     <!-- Liquid Glass：夜间是带 alpha 的深灰玻璃，描边换成极淡的亮色（深底上才看得见边缘） -->
-    <color name="glass_bar_bg">#B31E1E22</color>
+    <color name="glass_bar_bg">#991E1E22</color>
     <color name="glass_bar_stroke">#33FFFFFF</color>
     <color name="glass_bar_highlight">#1AFFFFFF</color>
     <color name="glass_menu_bg">#F21B1B20</color>

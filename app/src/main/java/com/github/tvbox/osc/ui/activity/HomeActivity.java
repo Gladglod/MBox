@@ -820,7 +820,7 @@ public class HomeActivity extends BaseActivity {
     private void updateBottomNav(int selected) {
         // 用语义色：日间是深青 + 半透明黑，夜间是亮青 + 半透明白，否则日间模式下图标会白到看不见
         int on = getResources().getColor(R.color.ui_accent);
-        int off = getResources().getColor(R.color.ui_text_secondary);
+        int off = getResources().getColor(R.color.nav_label_idle);
         applyNavState(ivNavHome, tvNavHome, selected == 0, on, off);
         applyNavState(ivNavDrama, tvNavDrama, selected == 1, on, off);
         applyNavState(ivNavLive, tvNavLive, selected == 2, on, off);

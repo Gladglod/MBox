@@ -23,6 +23,8 @@
         android:orientation="vertical">
 
         <!-- 内容区：首页(推荐 + 分类页) 与 短剧/我的 片段共用 -->
+        <!-- 不在这里加底 padding：内容要延伸到悬浮导航背后；
+             底部可滚动余量加在各个列表/ScrollView 自身 -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -84,7 +86,7 @@
                     android:id="@+id/inlineFilterBar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@color/ui_surface"
+                    android:background="@null"
                     android:orientation="horizontal"
                     android:paddingStart="@dimen/vs_12"
                     android:paddingLeft="@dimen/vs_12"
@@ -142,6 +144,8 @@
                 android:visibility="gone" />
         </FrameLayout>
 
+    </LinearLayout>
+
         <!--
           底部导航：悬浮胶囊（Liquid Glass）。
 
@@ -156,6 +160,11 @@
             android:id="@+id/bottomNavWrap"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@null"
+            android:elevation="0dp"
+            android:outlineProvider="none"
+            android:clipToPadding="false"
             android:paddingStart="@dimen/vs_24"
             android:paddingLeft="@dimen/vs_24"
             android:paddingTop="@dimen/vs_8"
@@ -238,7 +247,7 @@
                             android:layout_marginTop="2dp"
                             android:includeFontPadding="false"
                             android:text="@string/nav_short_drama"
-                            android:textColor="@color/ui_text_secondary"
+                            android:textColor="@color/nav_label_idle"
                             android:textSize="@dimen/ts_14" />
                     </LinearLayout>
 
@@ -301,7 +310,7 @@
                             android:layout_marginTop="2dp"
                             android:includeFontPadding="false"
                             android:text="@string/nav_live"
-                            android:textColor="@color/ui_text_secondary"
+                            android:textColor="@color/nav_label_idle"
                             android:textSize="@dimen/ts_14" />
                     </LinearLayout>
 
@@ -331,13 +340,12 @@
                             android:layout_marginTop="2dp"
                             android:includeFontPadding="false"
                             android:text="@string/nav_mine"
-                            android:textColor="@color/ui_text_secondary"
+                            android:textColor="@color/nav_label_idle"
                             android:textSize="@dimen/ts_14" />
                     </LinearLayout>
                 </LinearLayout>
             </com.github.tvbox.osc.ui.widget.LiquidTabBar>
         </FrameLayout>
-    </LinearLayout>
 
     <!--
       首页浮层：蒙层 + 两级快捷胶囊串 + 搜索玻璃钮。
@@ -391,6 +399,7 @@
                 android:id="@+id/ivFabSearch"
                 android:layout_width="@dimen/vs_60"
                 android:layout_height="@dimen/vs_60"
+                android:alpha="0.6"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_search"

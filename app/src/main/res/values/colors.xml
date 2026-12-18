@@ -80,6 +80,8 @@
     <color name="ui_text_primary">#FF17181D</color>
     <!-- 次要文字（说明、副标题） -->
     <color name="ui_text_secondary">#99000000</color>
+    <!-- 底部导航未选中文字：日间加深到接近主文字色，夜间保持柔和白 -->
+    <color name="nav_label_idle">#FF17181D</color>
     <!-- 三级文字（提示、禁用） -->
     <color name="ui_text_tertiary">#4D000000</color>
     <!-- 输入框 hint -->
@@ -155,12 +157,12 @@
       描边单独一层，模拟玻璃边缘的高光（日间用极淡的暗色勾边，夜间用极淡的亮色勾边，
       因为玻璃边缘的可见性取决于它压着的底色，不是取决于它自己是亮是暗）。
     -->
-    <!-- 底部导航胶囊主体（85% 白） -->
-    <color name="glass_bar_bg">#D9FFFFFF</color>
+    <!-- 底部导航胶囊主体：60% 不透明玻璃，背后内容仍可透出 -->
+    <color name="glass_bar_bg">#99FFFFFF</color>
     <!-- 胶囊描边：日间压在浅底上，靠一点点暗边勾出轮廓 -->
     <color name="glass_bar_stroke">#1A000000</color>
     <!-- 顶部高光渐变（从玻璃上沿往下淡出） -->
-    <color name="glass_bar_highlight">#66FFFFFF</color>
+    <color name="glass_bar_highlight">#33FFFFFF</color>
     <!-- 下拉菜单面板：比导航条更实一点，避免背后文字透过来干扰阅读 -->
     <color name="glass_menu_bg">#F2FFFFFF</color>
     <color name="glass_menu_stroke">#1A000000</color>
