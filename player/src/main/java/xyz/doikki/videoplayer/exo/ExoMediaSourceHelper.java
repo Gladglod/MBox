@@ -21,6 +21,7 @@ import androidx.media3.datasource.cache.CacheDataSource;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import okhttp3.OkHttpClient;
@@ -106,8 +107,10 @@ public final class ExoMediaSourceHelper {
             return new RtspMediaSource.Factory().createMediaSource(MediaItem.fromUri(contentUri));
         }
         DataSource.Factory upstream = getDataSourceFactory(headers);
-        // 只对网络流启用磁盘缓存：本地文件/本地缓存播放不必再拷贝一份
-        DataSource.Factory factory = isCache && isHttpUri(contentUri)
+        // 只对网络流启用磁盘缓存：本地文件/本地缓存播放不必再拷贝一份；
+        // 本机环回地址（如应用自身 RemoteServer 的 http://127.0.0.1:9978/proxy?... 代理地址）也不进入缓存，
+        // 否则会把本地代理当成普通视频源反复回源，触发源 JAR 重复执行（重复弹 Toast / 重复过滤广告）。
+        DataSource.Factory factory = isCache && isCacheableUri(contentUri)
                 ? getCacheDataSourceFactory(upstream, headers)
                 : upstream;
         switch (contentType) {
@@ -126,6 +129,55 @@ public final class ExoMediaSourceHelper {
     private boolean isHttpUri(Uri uri) {
         String scheme = uri.getScheme();
         return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+    }
+
+    private boolean isCacheableUri(Uri uri) {
+        if (!isHttpUri(uri)) {
+            return false;
+        }
+        String host = uri.getHost();
+        if (host == null) {
+            return true;
+        }
+        host = host.toLowerCase(Locale.US);
+        if (host.startsWith("[") && host.endsWith("]")) {
+            host = host.substring(1, host.length() - 1);
+        }
+        boolean loopback;
+        if ("localhost".equals(host) || "::1".equals(host) || "0.0.0.0".equals(host)) {
+            loopback = true;
+        } else if (host.startsWith("127.")) {
+            String[] parts = host.split("\\.");
+            loopback = parts.length == 4;
+            if (loopback) {
+                for (String part : parts) {
+                    try {
+                        int value = Integer.parseInt(part);
+                        if (value < 0 || value > 255) {
+                            loopback = false;
+                            break;
+                        }
+                    } catch (Throwable ignored) {
+                        loopback = false;
+                        break;
+                    }
+                }
+            }
+        } else {
+            loopback = false;
+        }
+        if (!loopback) {
+            return true;
+        }
+        String path = uri.getPath();
+        if (path == null) {
+            return true;
+        }
+        // 本机 RemoteServer /proxy?...、/proxyM3u8、/dash/... 与缓存本地代理 /video/... 一律不进入缓存
+        return !(path.startsWith("/proxy")
+                || path.startsWith("/proxyM3u8")
+                || path.startsWith("/dash/")
+                || path.startsWith("/video/"));
     }
 
     private int inferContentType(String fileName, Map<String, String> headers) {

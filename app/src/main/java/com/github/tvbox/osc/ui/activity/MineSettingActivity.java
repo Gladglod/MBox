@@ -456,6 +456,7 @@ public class MineSettingActivity extends BaseActivity {
         addSwitchRow("IJK缓存", "开启后可减少卡顿，占用更多内存", HawkConfig.IJK_CACHE_PLAY, false, null);
         addSwitchRow("自动换线", "播放失败时自动切换线路", HawkConfig.AUTO_SWITCH_LINE, true, null);
         addSwitchRow("M3U8去广告", "自动过滤 M3U8 中的广告分片", HawkConfig.M3U8_PURIFY, false, null);
+        addSwitchRow("屏蔽播放提示", "不显示去广告、弹幕自动加载等播放过程中的轻提示", HawkConfig.SUPPRESS_PLAY_TIPS, false, null);
         addSwitchRow("窗口预览", "详情页顶部显示小窗预览", HawkConfig.SHOW_PREVIEW, true, null);
 
         header("片头片尾");

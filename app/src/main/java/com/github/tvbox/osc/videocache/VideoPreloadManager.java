@@ -130,7 +130,7 @@ public final class VideoPreloadManager {
     }
 
     private boolean isEnabled(String url, long durationMs) {
-        return !shutdown && config.isPreloadEnabled() && isHttpUrl(url) && durationMs > 0;
+        return !shutdown && config.isPreloadEnabled() && VideoCacheManager.isCacheableUrl(url) && durationMs > 0;
     }
 
     private void schedule(final PlaybackBackend backend, final String key, final String url,

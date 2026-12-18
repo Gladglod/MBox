@@ -204,3 +204,4 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14"
 7. **DRM**：不缓存任何许可证/密钥请求；仅缓存媒体字节。若 DRM 流因缓存策略异常，Exo 的 `FLAG_IGNORE_CACHE_ON_ERROR` 会回退直连；未经授权（401/403）的响应不会写入缓存。
 8. **总容量上限**：Exo 由 LRU 实时限制；Ijk 由 60s 定时淘汰 + 启动清理限制，两次清理之间可能存在短暂超额。旧版本遗留的 `exo-video-cache/` 目录不会自动迁移。
 9. **直播流**：不缓存、不预缓存（`PLAYER_IS_LIVE` 时关闭）。
+10. **本机代理地址不进入缓存**：`VideoCacheManager.isCacheableUrl()` 会排除宿主 `RemoteServer` 的本地代理地址（`http://127.0.0.1:9978/proxy?...`、`/proxyM3u8`、`/dash/...`）以及统一缓存的本地代理地址（`/video/...`），避免缓存分块回源时反复调用源 JAR 的 `Proxy`（导致重复过滤广告、重复加载弹幕、重复弹 Toast 与播放重试）。Ijk、Exo 与预加载均使用该判定。

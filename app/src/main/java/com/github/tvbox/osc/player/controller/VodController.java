@@ -4156,6 +4156,9 @@ public class VodController extends BaseController {
         return !line.startsWith("#") && (line.endsWith(".m3u8") || line.contains(".m3u8?"));
     }
 
+    private String lastAdTipKey;
+    private long lastAdTipAt;
+
     private void processM3u8Content(String url, String content, HashMap<String, String> headers) {
         String basePath = getBasePath(url);
         RemoteServer.m3u8Content = M3u8.purify(basePath, content);
@@ -4166,7 +4169,14 @@ public class VodController extends BaseController {
             String proxyUrl = ControlManager.get().getAddress(true) + "proxyM3u8";
             listener.onM3u8ProxyUrl(proxyUrl, url);
             listener.startPlayUrl(proxyUrl, headers);
-            GlassTip.show(getContext(), "已移除视频广告 "+M3u8.currentAdCount+" 条");
+            String tipKey = url + "#" + M3u8.currentAdCount;
+            long now = SystemClock.uptimeMillis();
+            if (!Hawk.get(HawkConfig.SUPPRESS_PLAY_TIPS, false)
+                    && (!tipKey.equals(lastAdTipKey) || now - lastAdTipAt > 10_000L)) {
+                lastAdTipKey = tipKey;
+                lastAdTipAt = now;
+                GlassTip.show(getContext(), "已移除视频广告 " + M3u8.currentAdCount + " 条");
+            }
         }
     }
 

@@ -109,8 +109,9 @@ public class IjkMediaPlayer extends IjkPlayer {
         cachePlayable = false;
         lastCacheReportMs = 0;
         boolean live = Hawk.get(HawkConfig.PLAYER_IS_LIVE, false);
-        // 网络点播 progressive 视频走本地代理 + 分块磁盘缓存；m3u8/dash/直播保持原链路
-        boolean useProxy = !live && VideoCacheManager.isHttpUrl(path)
+        // 网络点播 progressive 视频走本地代理 + 分块磁盘缓存；m3u8/dash/直播保持原链路；
+        // 本机/环回地址（含应用自身 RemoteServer 的 /proxy?do=... 代理地址）绝不再次进入缓存代理
+        boolean useProxy = !live && VideoCacheManager.isCacheableUrl(path)
                 && getStreamType(path) != M3U8 && !isDashPath(path);
         try {
             switch (getStreamType(path)) {

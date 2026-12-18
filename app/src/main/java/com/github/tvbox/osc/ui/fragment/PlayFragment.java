@@ -204,6 +204,11 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
     private IntroSkipHelper introSkipHelper;
     /** 每一集只提示一次「起播跳过片头」，避免多次回调重复弹胶囊 */
     private final Set<String> introResumeTipShown = new HashSet<>();
+    /** 已点按撤销的片头跳过：本集后续起播不再按 st 跳片头 */
+    private final Set<String> introSkipUndone = new HashSet<>();
+    /** 起播跳过片头的待弹提示：等视频真正进入已播放状态再显示 */
+    private String pendingIntroSkipKey;
+    private long pendingIntroSkipFromPos;
     private final List<Cue> exoCues = new ArrayList<>();
     private boolean exoInternalSubtitle;
 
@@ -299,9 +304,13 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
         }
     }
 
+    private String lastDanmuTipKey;
+    private long lastDanmuTipAt;
+
     /** 自动加载弹幕挂载成功后的富玻璃提示：图标 + 「弹幕加载成功」+ 剧名·集名 */
     private void showDanmuAutoLoadedTip() {
         if (!isAdded()) return;
+        if (Hawk.get(HawkConfig.SUPPRESS_PLAY_TIPS, false)) return;
         VodInfo.VodSeries series = mVodInfo == null ? null : getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
         StringBuilder subtitle = new StringBuilder();
         if (mVodInfo != null && !TextUtils.isEmpty(mVodInfo.name)) subtitle.append(mVodInfo.name);
@@ -309,6 +318,11 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
             if (subtitle.length() > 0) subtitle.append(" · ");
             subtitle.append(series.name);
         }
+        String tipKey = progressKey + "|" + subtitle;
+        long now = SystemClock.uptimeMillis();
+        if (tipKey.equals(lastDanmuTipKey) && now - lastDanmuTipAt <= 10_000L) return;
+        lastDanmuTipKey = tipKey;
+        lastDanmuTipAt = now;
         GlassTip.showRich(requireContext(), R.drawable.ic_mine_danmu, "弹幕加载成功", subtitle);
     }
 
@@ -333,6 +347,8 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
         }
         long skip = st * 1000L;
         String cacheKey = MD5.string2MD5(url);
+        // 本集已撤销过片头跳过：不再按 st 起播跳转，回到剧集开始
+        if (introSkipUndone.contains(cacheKey)) return 0L;
         Object theCache = CacheManager.getCache(cacheKey);
         long rec = 0;
         if (theCache instanceof Long) {
@@ -347,12 +363,27 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
             LOG.i("echo-Value cannot be converted to long.");
         }
         long effective = Math.max(rec, skip);
-        // 起播按 st 跳过片头：每集提示一次，点按可回到跳过前位置
+        // 起播按 st 跳过片头：先记下待弹提示，等视频真正开始播放再显示
         if (skip > 0 && effective > rec && url.equals(progressKey)
                 && introResumeTipShown.add(cacheKey)) {
-            showIntroSkipTip(rec);
+            pendingIntroSkipKey = cacheKey;
+            pendingIntroSkipFromPos = 0L; // 起播跳过时撤销应回到剧集开始
         }
         return effective;
+    }
+
+    /** 视频进入已播放状态后，兑现起播跳过片头的待弹提示 */
+    private void flushPendingIntroSkipTip() {
+        if (pendingIntroSkipKey == null || progressKey == null) return;
+        String currentKey = MD5.string2MD5(progressKey);
+        if (!pendingIntroSkipKey.equals(currentKey)) {
+            pendingIntroSkipKey = null;
+            return;
+        }
+        long fromPos = pendingIntroSkipFromPos;
+        pendingIntroSkipKey = null;
+        pendingIntroSkipFromPos = 0L;
+        showIntroSkipTip(fromPos);
     }
 
     /** 片头跳过后的玻璃动作胶囊：点按撤销，回到跳过前的位置 */
@@ -362,8 +393,12 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
             @Override
             public void run() {
                 if (introSkipHelper != null) introSkipHelper.markIntroDone();
+                // 本集后续起播/重试都不要再按 st 跳过片头
+                String key = MD5.string2MD5(progressKey == null ? "" : progressKey);
+                introSkipUndone.add(key);
+                CacheManager.delete(key, 0);
                 if (mVideoView != null) {
-                    LOG.i("echo-intro 撤销起播跳过: seekTo " + Math.max(0, fromPos) + "ms");
+                    LOG.i("echo-intro 撤销片头跳过: seekTo " + Math.max(0, fromPos) + "ms");
                     mVideoView.seekTo(Math.max(0, fromPos));
                 }
             }
@@ -429,6 +464,8 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
                 if (webPlayUrl != null && isStartedPlayState(playState)) {
                     markPlaybackStarted();
                     hideTipOnUiThread();
+                    // 视频真正就绪后再弹「已跳过片头 · 点按撤销」，避免画面还没出来就提示
+                    flushPendingIntroSkipTip();
                 }
                 if (playState == VideoView.STATE_PREPARING) {
                     // 换集 / 重播会新建渲染层和视轨状态，后台音频模式下要重新应用
@@ -725,6 +762,9 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
     /** 换集后预取本集的片头片尾数据（内部有缓存与序号保护，重复调用安全） */
     private void prepareIntroSkip() {
         introResumeTipShown.clear();
+        introSkipUndone.clear();
+        pendingIntroSkipKey = null;
+        pendingIntroSkipFromPos = 0L;
         if (introSkipHelper == null || mVodInfo == null || mVideoView == null) {
             LOG.i("echo-intro prepare 跳过: helper=" + (introSkipHelper == null ? "null" : "ok")
                     + ", mVodInfo=" + (mVodInfo == null ? "null" : "ok")

@@ -101,11 +101,12 @@ public class ExoPlayer extends ExoMediaPlayer {
         defaultSubtitleTrackSelected = false;
         defaultSubtitleTrackSelectionClosed = false;
         boolean live = Hawk.get(HawkConfig.PLAYER_IS_LIVE, false);
-        // 直播流不落盘缓存、不预缓存；点播启用磁盘缓存，seek 时已下载片段直接读本地
-        cachePlayUrl = live ? null : path;
+        // 直播流、本机代理地址（127.0.0.1/localhost 等）不落盘缓存、不预缓存；点播外部源启用磁盘缓存
+        boolean cacheable = !live && VideoCacheManager.isCacheableUrl(path);
+        cachePlayUrl = cacheable ? path : null;
         cachePlayHeaders = headers == null ? null : new HashMap<>(headers);
         lastCacheReportMs = 0;
-        setCacheEnabled(!live);
+        setCacheEnabled(cacheable);
         super.setDataSource(path, headers);
     }
 

@@ -54,6 +54,8 @@ public class HawkConfig {
     public static final String LIVE_GROUP_LIST = "live_group_list";
     public static final String LIVE_API_URL = "live_api_url";
     public static final String M3U8_PURIFY = "m3u8_purify";
+    /** 屏蔽播放过程中的轻提示（去广告条数、弹幕自动加载成功等） */
+    public static final String SUPPRESS_PLAY_TIPS = "suppress_play_tips";
     public static final String AUTO_SWITCH_LINE = "auto_switch_line";
     public static final String SCREEN_DISPLAY = "screen_display";
     public static final String LIVE_WEB_HEADER = "live_web_header";

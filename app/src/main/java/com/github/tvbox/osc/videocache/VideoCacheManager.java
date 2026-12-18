@@ -341,11 +341,118 @@ public final class VideoCacheManager {
     }
 
     /**
-     * 注册代理目标并返回本地代理地址；代理未启用、非 http(s) 或启动失败时返回 null。
+     * 是否为本机/环回地址（127.x、localhost、::1、0.0.0.0）。
+     * 应用自身的 RemoteServer 代理（http://127.0.0.1:9978/proxy?...）、缓存本地代理（127.0.0.1:随机端口/video/...）
+     * 以及其它本机服务都属于此类，不能再次进入视频缓存代理，否则会把本地代理地址当成视频源反复回源。
+     */
+    public static boolean isLoopbackUrl(String url) {
+        if (url == null) {
+            return false;
+        }
+        String trimmed = url.trim();
+        int schemeEnd = trimmed.indexOf("://");
+        if (schemeEnd < 0) {
+            return false;
+        }
+        String rest = trimmed.substring(schemeEnd + 3);
+        int end = rest.length();
+        for (int i = 0; i < rest.length(); i++) {
+            char c = rest.charAt(i);
+            if (c == '/' || c == '?' || c == '#') {
+                end = i;
+                break;
+            }
+        }
+        String authority = rest.substring(0, end);
+        int at = authority.lastIndexOf('@');
+        if (at >= 0) {
+            authority = authority.substring(at + 1);
+        }
+        String host = authority;
+        if (host.startsWith("[")) {
+            int close = host.indexOf(']');
+            if (close > 0) {
+                host = host.substring(1, close);
+            }
+        } else {
+            int colon = host.indexOf(':');
+            if (colon >= 0) {
+                host = host.substring(0, colon);
+            }
+        }
+        host = host.toLowerCase(Locale.US);
+        if (host.isEmpty()) {
+            return false;
+        }
+        if ("localhost".equals(host) || "::1".equals(host) || "0.0.0.0".equals(host)) {
+            return true;
+        }
+        if (!host.startsWith("127.")) {
+            return false;
+        }
+        String[] parts = host.split("\\.");
+        if (parts.length != 4) {
+            return false;
+        }
+        for (String part : parts) {
+            try {
+                int value = Integer.parseInt(part);
+                if (value < 0 || value > 255) {
+                    return false;
+                }
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 是否为应用自身的本机代理地址（或本地缓存代理地址）：
+     * - 宿主 RemoteServer：http://127.0.0.1:9978/proxy?... / proxyM3u8 / dash/...
+     * - 统一视频缓存本地代理：http://127.0.0.1:<port>/video/<key>/video.mp4
+     * 这类地址由本机服务转发到源 JAR 的 Proxy 处理器，绝不能再次进入视频缓存代理，
+     * 否则每个分块/Range 请求都会重复调用源 JAR（重复过滤广告、重复加载弹幕、重复弹 Toast）。
+     */
+    public static boolean isLocalProxyUrl(String url) {
+        if (!isHttpUrl(url) || !isLoopbackUrl(url)) {
+            return false;
+        }
+        String trimmed = url.trim();
+        int schemeEnd = trimmed.indexOf("://");
+        String rest = schemeEnd >= 0 ? trimmed.substring(schemeEnd + 3) : trimmed;
+        int pathStart = -1;
+        for (int i = 0; i < rest.length(); i++) {
+            char c = rest.charAt(i);
+            if (c == '/' || c == '?' || c == '#') {
+                pathStart = i;
+                break;
+            }
+        }
+        if (pathStart < 0 || rest.charAt(pathStart) != '/') {
+            return false;
+        }
+        String path = rest.substring(pathStart);
+        return path.startsWith("/proxy")
+                || path.startsWith("/proxyM3u8")
+                || path.startsWith("/dash/")
+                || path.startsWith("/video/");
+    }
+
+    /**
+     * 是否允许进入统一视频缓存（代理 / 预加载 / SimpleCache）。
+     * 仅外部 http(s) 资源可缓存；本机代理地址、file/content 等本地地址一律直连。
+     */
+    public static boolean isCacheableUrl(String url) {
+        return isHttpUrl(url) && !isLocalProxyUrl(url);
+    }
+
+    /**
+     * 注册代理目标并返回本地代理地址；代理未启用、非可缓存 http(s) 或启动失败时返回 null。
      * 原始 URL 与鉴权头只保存在内存中，代理 URL 只包含 SHA-256 缓存 Key。
      */
     public String getProxyUrl(String url, Map<String, String> headers) {
-        if (!config.isProxyEnabled() || !isHttpUrl(url) || released) {
+        if (!config.isProxyEnabled() || !isCacheableUrl(url) || released) {
             return null;
         }
         synchronized (proxyLock) {
@@ -369,7 +476,7 @@ public final class VideoCacheManager {
 
     public void onPlaybackProgress(PlaybackBackend backend, String url, Map<String, String> headers,
                                    long positionMs, long durationMs, boolean playing) {
-        if (released) {
+        if (released || !isCacheableUrl(url)) {
             return;
         }
         preloadManager.onPlaybackProgress(backend, url, headers, positionMs, durationMs, playing);
@@ -377,7 +484,7 @@ public final class VideoCacheManager {
 
     public void onSeek(PlaybackBackend backend, String url, Map<String, String> headers,
                        long fromMs, long toMs, long durationMs, boolean playing) {
-        if (released) {
+        if (released || !isCacheableUrl(url)) {
             return;
         }
         preloadManager.onSeek(backend, url, headers, fromMs, toMs, durationMs, playing);
@@ -385,7 +492,7 @@ public final class VideoCacheManager {
 
     public void onPause(PlaybackBackend backend, String url, Map<String, String> headers,
                         long positionMs, long durationMs) {
-        if (released) {
+        if (released || !isCacheableUrl(url)) {
             return;
         }
         preloadManager.onPause(backend, url, headers, positionMs, durationMs);
@@ -393,7 +500,7 @@ public final class VideoCacheManager {
 
     public void preload(PlaybackBackend backend, String url, Map<String, String> headers,
                         long positionMs, long durationMs) {
-        if (released) {
+        if (released || !isCacheableUrl(url)) {
             return;
         }
         preloadManager.preload(backend, url, headers, positionMs, durationMs);
