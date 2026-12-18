@@ -16,13 +16,27 @@
     android:paddingRight="@dimen/vs_12"
     android:paddingBottom="@dimen/vs_6">
 
-    <TextView
-        android:id="@+id/tvTrackIndex"
+    <FrameLayout
         android:layout_width="@dimen/vs_56"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textColor="@color/ui_text_tertiary"
-        android:textSize="@dimen/ts_14" />
+        android:layout_height="@dimen/vs_56">
+
+        <TextView
+            android:id="@+id/tvTrackIndex"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+
+        <com.github.tvbox.osc.ui.widget.PlayingBarsView
+            android:id="@+id/ivTrackPlaying"
+            android:layout_width="@dimen/vs_56"
+            android:layout_height="@dimen/vs_56"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"

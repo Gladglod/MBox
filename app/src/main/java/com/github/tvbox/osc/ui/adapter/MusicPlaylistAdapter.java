@@ -11,12 +11,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.music.MusicTrack;
+import com.github.tvbox.osc.ui.widget.PlayingBarsView;
 
 import java.util.List;
 import java.util.Locale;
 
 /**
- * 音频播放页的歌单列表（测试版）。
+ * 音频播放页的歌单列表。
  * 只负责展示和点击，不持有播放器。
  */
 public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdapter.ViewHolder> {
@@ -27,6 +28,7 @@ public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdap
     private final List<MusicTrack> data;
     private final OnTrackClickListener listener;
     private int currentIndex = -1;
+    private boolean playing;
 
     public MusicPlaylistAdapter(List<MusicTrack> data, OnTrackClickListener listener) {
         this.data = data;
@@ -40,6 +42,13 @@ public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdap
         if (index >= 0) notifyItemChanged(index);
     }
 
+    /** 播放/暂停状态变化：正在播放的那一行在跳动与静止之间切换 */
+    public void setPlaying(boolean playing) {
+        if (this.playing == playing) return;
+        this.playing = playing;
+        if (currentIndex >= 0) notifyItemChanged(currentIndex);
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -50,13 +59,24 @@ public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdap
     @Override
     public void onBindViewHolder(@NonNull final ViewHolder holder, int position) {
         final MusicTrack track = data.get(position);
+        boolean isCurrent = position == currentIndex;
         holder.tvIndex.setText(String.format(Locale.CHINA, "%02d", position + 1));
         holder.tvTitle.setText(track.title);
         holder.tvArtist.setText(track.artist);
-        holder.tvTag.setText(track.isLocal() ? R.string.audio_local_track : R.string.audio_demo_track);
-        holder.itemView.setSelected(position == currentIndex);
+        // 在线曲目不再挂「LX 演示曲」标签，只有本地导入的才标一下
+        if (track.isLocal()) {
+            holder.tvTag.setVisibility(View.VISIBLE);
+            holder.tvTag.setText(R.string.audio_local_track);
+        } else {
+            holder.tvTag.setVisibility(View.GONE);
+        }
+        // 正在播放的那首用跳动图标顶掉序号
+        holder.tvIndex.setVisibility(isCurrent ? View.INVISIBLE : View.VISIBLE);
+        holder.bars.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
+        holder.bars.setAnimating(isCurrent && playing);
+        holder.itemView.setSelected(isCurrent);
         holder.tvTitle.setTextColor(ContextCompat.getColor(holder.itemView.getContext(),
-                position == currentIndex ? R.color.ui_accent : R.color.ui_text_primary));
+                isCurrent ? R.color.ui_accent : R.color.ui_text_primary));
         holder.itemView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -64,6 +84,12 @@ public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdap
                 if (index != RecyclerView.NO_POSITION && listener != null) listener.onTrackClick(index);
             }
         });
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull ViewHolder holder) {
+        super.onViewRecycled(holder);
+        holder.bars.setAnimating(false);
     }
 
     @Override
@@ -76,6 +102,7 @@ public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdap
         final TextView tvTitle;
         final TextView tvArtist;
         final TextView tvTag;
+        final PlayingBarsView bars;
 
         ViewHolder(View itemView) {
             super(itemView);
@@ -83,6 +110,7 @@ public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdap
             tvTitle = itemView.findViewById(R.id.tvTrackTitle);
             tvArtist = itemView.findViewById(R.id.tvTrackArtist);
             tvTag = itemView.findViewById(R.id.tvTrackTag);
+            bars = itemView.findViewById(R.id.ivTrackPlaying);
         }
     }
 }

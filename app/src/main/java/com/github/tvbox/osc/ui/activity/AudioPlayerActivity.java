@@ -41,6 +41,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -328,6 +329,10 @@ public class AudioPlayerActivity extends BaseActivity {
     private MusicCoverView ivLyricCover;
     private ScrollView lyricScroll;
     private LinearLayout lyricLines;
+    private View lyricStage;
+    private View lyricGuideLine;
+    private View btnLyricCalibrate;
+    private TextView tvLyricCalibrateHint;
     private SeekBar lyricSeekBar;
     private ImageView btnLyricPlay;
     private ImageView btnLyricNext;
@@ -660,6 +665,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private int currentPage = PAGE_HOME;
     private int currentIndex = -1;
     private int qualityIndex = 0;
+    /**
+     * 本次真正发给音源脚本的音质（{@link #pickQuality} 的结果，可能因源不支持而回退）。
+     * 缓存键/响度键必须用它而不是偏好值，否则「偏好 flac、实际拿到 128k」会写错缓存。
+     */
+    private String pickedQuality = "";
+    /** 手动切换音源时记下当前进度，prepare 完成后 seek 回去，别从 0 重放 */
+    private long resumeSeekMs;
     private View qualitySettingsPage;
     private LinearLayout wifiQualityList;
     private LinearLayout mobileQualityList;
@@ -689,8 +701,25 @@ public class AudioPlayerActivity extends BaseActivity {
     private boolean lyricHasRealWords;
     /** 用户手动拖过歌词：暂停自动跟随 */
     private boolean lyricBrowsing;
+    /** 歌词整体偏移（毫秒）：实际时间 = 原时间 + offset，负数表示歌词提前出现 */
+    private long lyricOffsetMs;
+    /** 左侧滑动校准：虚辅助线 / 按钮当前纵坐标（相对歌词区域顶部） */
+    private int lyricGuideY;
+    private int lyricCalibrateCandidate = -1;
+    private int lyricCalibrateDownRawY;
+    private int lyricCalibrateDownGuideY;
+    private int lyricCalibrateScrollDir;
+    /** 校准时的基准播放位置：拖动/松手那一刻的进度，应用时按它算差值 */
+    private long lyricCalibrateAnchorPos;
+    private boolean lyricCalibrating;
+    private boolean lyricCalibrateDragging;
+    private boolean lyricCalibrateMoved;
+    private boolean lyricCalibrateLongPressFired;
+    private static final long LYRIC_OFFSET_LIMIT_MS = 60000L;
+    private static final String PREF_LYRIC_OFFSET = "music_lyric_offset";
     private final Handler lyricResumeHandler = new Handler(Looper.getMainLooper());
     private final Handler lyricTickHandler = new Handler(Looper.getMainLooper());
+    private final Handler lyricCalibrateHandler = new Handler(Looper.getMainLooper());
     private Typeface lyricFont = Typeface.DEFAULT;
     private int lyricSizeSp = 15;
     private boolean lyricBlur = true;
@@ -836,6 +865,10 @@ public class AudioPlayerActivity extends BaseActivity {
         lyricRoot = findViewById(R.id.lyricRoot);
         if (lyricRoot == null) lyricRoot = lyricPage;
         lyricScroll = findViewById(R.id.lyricScroll);
+        lyricStage = findViewById(R.id.lyricStage);
+        lyricGuideLine = findViewById(R.id.lyricGuideLine);
+        btnLyricCalibrate = findViewById(R.id.btnLyricCalibrate);
+        tvLyricCalibrateHint = findViewById(R.id.tvLyricCalibrateHint);
         tvLyricTitle = findViewById(R.id.tvLyricTitle);
         tvLyricArtist = findViewById(R.id.tvLyricArtist);
         ivLyricCover = findViewById(R.id.ivLyricCover);
@@ -2228,6 +2261,15 @@ public class AudioPlayerActivity extends BaseActivity {
                 showPlayerTrackSheet();
             }
         });
+        // 点歌手旁边的「来源」标签：手动切换音源
+        if (tvSourceChip != null) {
+            tvSourceChip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showSourceSwitchSheet();
+                }
+            });
+        }
         // 点小行歌词直接进完整歌词页（有返回按钮/返回键可退出）
         tvLyric.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2402,6 +2444,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 userSeeking = false;
             }
         });
+        initLyricCalibrate();
     }
 
     private void openLyricPage() {
@@ -2415,11 +2458,14 @@ public class AudioPlayerActivity extends BaseActivity {
         if (track == null) return;
         refreshLyricPageTrack(track);
         lyricSeekBar.setProgress(seekBar.getProgress());
+        // 进来就直接停在正在唱的这一句，不等下一句切换才滚过去
+        scrollLyricToCurrent(false);
         startLyricTicker();
     }
 
     /** 歌词页停留时切歌（下一首/手势/面板选歌）要整页跟着换 */
     private void refreshLyricPageTrack(MusicTrack track) {
+        exitLyricCalibration();
         tvLyricTitle.setText(track.title);
         tvLyricArtist.setText(track.artist);
         ivLyricCover.setLabel(track.title);
@@ -2432,6 +2478,7 @@ public class AudioPlayerActivity extends BaseActivity {
         currentLyricIndex = -2;
         lyricBrowsing = false;
         updateLyricHighlight(player == null ? 0 : player.getCurrentPosition());
+        scrollLyricToCurrent(false);
         startLyricTicker();
     }
     private void refreshLyricFavIcon() {
@@ -2461,9 +2508,11 @@ public class AudioPlayerActivity extends BaseActivity {
      */
     /** 用接口拿到的 LRC 重建歌词行 */
     private void renderLyricLines() {
+        if (lyricCalibrating) exitLyricCalibration();
         lyricViews.clear();
         lyricLines.removeAllViews();
         if (lyricData.isEmpty()) {
+            if (btnLyricCalibrate != null) btnLyricCalibrate.setVisibility(View.GONE);
             TextView empty = new TextView(this);
             empty.setText(TextUtils.isEmpty(lyricError)
                     ? getString(R.string.music_lyric_no_data) : lyricError);
@@ -2498,15 +2547,21 @@ public class AudioPlayerActivity extends BaseActivity {
         }
         currentLyricIndex = -2;
         lyricWordCursor = -1;
+        if (btnLyricCalibrate != null) btnLyricCalibrate.setVisibility(View.VISIBLE);
         applyLyricStyle();
     }
 
     /** 按平台拉歌词（含逐字）；当前平台没有就跨平台找同名同歌手的那首的歌词 */
     private void loadLyric(MusicTrack track) {
-        if (track == null || track.isLocal()) return;
+        if (track == null) return;
+        if (track.isLocal()) {
+            lyricOffsetMs = 0L;
+            return;
+        }
         final String key = track.source + ":" + track.id;
         if (key.equals(lyricCacheKey)) return;
         lyricCacheKey = key;
+        lyricOffsetMs = loadLyricOffset(key);
         lyricError = "";
         lyricData.clear();
         lyricHasRealWords = false;
@@ -2648,11 +2703,13 @@ public class AudioPlayerActivity extends BaseActivity {
      */
     private void updateLyricHighlight(long positionMs) {
         if (lyricViews.isEmpty() || lyricData.isEmpty()) return;
-        int index = Lyric.indexAt(lyricData, positionMs);
+        // 歌词校准偏移：实际时间 = 原时间 + offset，比较时反向减掉
+        long adjusted = positionMs - lyricOffsetMs;
+        int index = Lyric.indexAt(lyricData, adjusted);
         boolean lineChanged = index != currentLyricIndex;
         if (!lineChanged) {
             // 行没变：只有逐字模式需要继续刷字
-            refreshWordHighlight(index, positionMs);
+            refreshWordHighlight(index, adjusted);
             return;
         }
         int previous = currentLyricIndex;
@@ -2677,23 +2734,70 @@ public class AudioPlayerActivity extends BaseActivity {
         if (tvLyric != null) tvLyric.setText(lyricData.get(index).text);
         // 桌面歌词 / 锁屏 / 蓝牙读的就是这一行；桌面歌词还会带上后面几句
         setCurrentLyricLine(lyricData.get(index).text, index);
-        refreshWordHighlight(index, positionMs);
-        if (lyricScroll != null && index < lyricViews.size() && !lyricBrowsing) {
-            TextView current = lyricViews.get(index);
-            lyricScroll.smoothScrollTo(0,
-                    Math.max(0, current.getTop() - lyricScroll.getHeight() / 2));
+        refreshWordHighlight(index, adjusted);
+        if (!lyricBrowsing && currentPage == PAGE_LYRIC) {
+            scrollLyricToCurrent(true);
         }
     }
 
+    /**
+     * 把当前唱到的行滚到歌词区中间。
+     *
+     * <p>切页或刚 inflate 歌词行时视图还没测量，getTop()/getHeight() 都是 0，
+     * 这时直接滚只会落到顶部；必须等这一帧布局完成再算目标位置，
+     * 否则要等到下一句切换才会跳过去。</p>
+     */
+    private void scrollLyricToCurrent(final boolean smooth) {
+        if (lyricScroll == null || lyricData.isEmpty() || currentPage != PAGE_LYRIC) return;
+        final int index = currentLyricIndex;
+        if (index < 0 || index >= lyricViews.size()) {
+            if (!smooth) lyricScroll.scrollTo(0, 0);
+            return;
+        }
+        final TextView target = lyricViews.get(index);
+        final boolean[] done = {false};
+        final Runnable doScroll = new Runnable() {
+            @Override
+            public void run() {
+                if (lyricScroll == null) return;
+                int viewport = lyricScroll.getHeight();
+                if (viewport <= 0 || target.getHeight() <= 0) return;
+                done[0] = true;
+                int y = target.getTop() + target.getHeight() / 2 - viewport / 2;
+                if (y < 0) y = 0;
+                if (smooth) lyricScroll.smoothScrollTo(0, y);
+                else lyricScroll.scrollTo(0, y);
+            }
+        };
+        if (lyricScroll.getHeight() > 0 && target.getHeight() > 0) {
+            doScroll.run();
+            return;
+        }
+        lyricScroll.getViewTreeObserver().addOnGlobalLayoutListener(
+                new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        if (lyricScroll == null) return;
+                        ViewTreeObserver observer = lyricScroll.getViewTreeObserver();
+                        if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
+                        if (done[0]) return;
+                        if (lyricScroll.getHeight() <= 0 || target.getHeight() <= 0) return;
+                        doScroll.run();
+                    }
+                });
+        // 兜底：个别机型 GONE→VISIBLE 后不会立刻触发全局布局回调
+        lyricScroll.post(doScroll);
+    }
+
     /** 逐字上色：已唱的字用主色，没唱到的用次级色 */
-    private void refreshWordHighlight(int index, long positionMs) {
+    private void refreshWordHighlight(int index, long adjustedPositionMs) {
         if (!lyricWordByWord || index < 0 || index >= lyricData.size()
                 || index >= lyricViews.size()) {
             return;
         }
         Lyric.Line line = lyricData.get(index);
         if (!line.hasWords()) return;
-        int cursor = Lyric.wordIndexAt(line, positionMs);
+        int cursor = Lyric.wordIndexAt(line, adjustedPositionMs);
         if (cursor == lyricWordCursor) return;
         lyricWordCursor = cursor;
 
@@ -2730,8 +2834,9 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 点某一行歌词：跳到那一行的时间点，并恢复自动跟随 */
     private void seekToLyricLine(int index) {
         if (index < 0 || index >= lyricData.size()) return;
-        long target = lyricData.get(index).timeMs;
-        if (player != null && target >= 0) {
+        if (lyricCalibrating) exitLyricCalibration();
+        long target = Math.max(0L, lyricData.get(index).timeMs + lyricOffsetMs);
+        if (player != null) {
             player.seekTo(target);
             long duration = safeDuration();
             int progress = duration > 0 ? (int) (target * 1000 / duration) : 0;
@@ -2743,11 +2848,7 @@ public class AudioPlayerActivity extends BaseActivity {
         clearLyricSpans();
         currentLyricIndex = -2;
         updateLyricHighlight(target);
-        if (lyricScroll != null && index < lyricViews.size()) {
-            TextView view = lyricViews.get(index);
-            lyricScroll.smoothScrollTo(0,
-                    Math.max(0, view.getTop() - lyricScroll.getHeight() / 2));
-        }
+        scrollLyricToCurrent(true);
         startLyricTicker();
     }
 
@@ -2755,12 +2856,15 @@ public class AudioPlayerActivity extends BaseActivity {
     private void onLyricScrollTouched() {
         lyricBrowsing = true;
         lyricResumeHandler.removeCallbacks(lyricResumeRunnable);
+        // 校准模式下保持手动，别过几秒又被自动跟随拽回当前句
+        if (lyricCalibrating) return;
         lyricResumeHandler.postDelayed(lyricResumeRunnable, 3000);
     }
 
     private final Runnable lyricResumeRunnable = new Runnable() {
         @Override
         public void run() {
+            if (lyricCalibrating) return;
             lyricBrowsing = false;
             clearLyricSpans();
             currentLyricIndex = -2;
@@ -2792,6 +2896,346 @@ public class AudioPlayerActivity extends BaseActivity {
             lyricTickHandler.postDelayed(this, player.isPlaying() ? 90 : 300);
         }
     };
+
+    // ------------------------------------------------------------------ 歌词校准（左侧滑动）
+
+    /**
+     * 左侧「校」按钮：上下拖动虚辅助线到正在唱的那一句，再点一下按钮，
+     * 把这一句的时间和当前播放位置对齐，整首歌词按这个差值整体平移。
+     * 长按按钮清除本首歌的校准。
+     */
+    private void initLyricCalibrate() {
+        if (lyricStage != null) {
+            lyricStage.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    int h = bottom - top;
+                    if (h <= 0) return;
+                    if (!lyricCalibrating) lyricGuideY = h / 2;
+                    else lyricGuideY = Math.max(0, Math.min(h - 1, lyricGuideY));
+                    positionCalibrateViews();
+                }
+            });
+        }
+        if (btnLyricCalibrate != null) {
+            btnLyricCalibrate.setOnTouchListener(new View.OnTouchListener() {
+                @Override
+                public boolean onTouch(View v, MotionEvent event) {
+                    return handleLyricCalibrateTouch(event);
+                }
+            });
+        }
+        if (lyricScroll != null) {
+            lyricScroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+                @Override
+                public void onScrollChange(View v, int scrollX, int scrollY,
+                                           int oldScrollX, int oldScrollY) {
+                    // 校准中手动滚动歌词：辅助线不动，重新找它压到的那一句
+                    if (lyricCalibrating && !lyricCalibrateDragging) {
+                        lyricCalibrateAnchorPos = lyricPosition();
+                        updateCalibrateCandidate(false);
+                        showCalibrateHint();
+                    }
+                }
+            });
+        }
+    }
+
+    private boolean handleLyricCalibrateTouch(MotionEvent event) {
+        if (lyricStage == null || btnLyricCalibrate == null) return false;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                lyricCalibrateDownRawY = (int) event.getRawY();
+                lyricCalibrateMoved = false;
+                lyricCalibrateDragging = false;
+                lyricCalibrateLongPressFired = false;
+                if (lyricGuideY <= 0 && lyricStage.getHeight() > 0) {
+                    lyricGuideY = lyricStage.getHeight() / 2;
+                }
+                lyricCalibrateDownGuideY = lyricGuideY;
+                lyricCalibrateHandler.postDelayed(lyricCalibrateLongPress, 600);
+                btnLyricCalibrate.setPressed(true);
+                return true;
+            case MotionEvent.ACTION_MOVE: {
+                int dy = (int) event.getRawY() - lyricCalibrateDownRawY;
+                if (!lyricCalibrateDragging && Math.abs(dy) > dp(6)) {
+                    lyricCalibrateDragging = true;
+                    lyricCalibrateMoved = true;
+                    lyricCalibrateHandler.removeCallbacks(lyricCalibrateLongPress);
+                    if (!lyricCalibrating) enterLyricCalibration(false);
+                }
+                if (lyricCalibrateDragging) {
+                    moveLyricGuideTo(lyricCalibrateDownGuideY + dy);
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                lyricCalibrateHandler.removeCallbacks(lyricCalibrateLongPress);
+                stopCalibrateAutoScroll();
+                btnLyricCalibrate.setPressed(false);
+                boolean wasDragging = lyricCalibrateDragging;
+                lyricCalibrateDragging = false;
+                if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) return true;
+                if (lyricCalibrateLongPressFired) return true;
+                if (wasDragging) {
+                    // 拖到位先吸附到最近的一句，再点一下按钮才真正应用
+                    lyricCalibrateAnchorPos = lyricPosition();
+                    updateCalibrateCandidate(true);
+                    showCalibrateHint();
+                } else if (lyricCalibrating) {
+                    applyLyricCalibration();
+                } else {
+                    if (lyricPosition() <= 0) {
+                        toast(getString(R.string.music_lyric_calibrate_need_play));
+                        return true;
+                    }
+                    enterLyricCalibration(true);
+                }
+                return true;
+            }
+            default:
+                return false;
+        }
+    }
+
+    private final Runnable lyricCalibrateLongPress = new Runnable() {
+        @Override
+        public void run() {
+            if (lyricCalibrateDragging || lyricCalibrateMoved) return;
+            if (lyricOffsetMs == 0L && !lyricCalibrating) return;
+            lyricCalibrateLongPressFired = true;
+            resetLyricOffset();
+        }
+    };
+
+    private final Runnable lyricCalibrateAutoScroll = new Runnable() {
+        @Override
+        public void run() {
+            if (!lyricCalibrateDragging || !lyricCalibrating || lyricScroll == null) return;
+            int dir = lyricCalibrateScrollDir;
+            if (dir == 0) return;
+            int before = lyricScroll.getScrollY();
+            lyricScroll.scrollBy(0, dir * dp(6));
+            if (lyricScroll.getScrollY() != before) {
+                updateCalibrateCandidate(false);
+                showCalibrateHint();
+            }
+            lyricCalibrateHandler.postDelayed(this, 16);
+        }
+    };
+
+    private void enterLyricCalibration(boolean snapToCurrent) {
+        if (lyricStage == null) return;
+        lyricCalibrating = true;
+        lyricBrowsing = true;
+        lyricCalibrateAnchorPos = lyricPosition();
+        lyricResumeHandler.removeCallbacks(lyricResumeRunnable);
+        if (lyricGuideLine != null) lyricGuideLine.setVisibility(View.VISIBLE);
+        if (tvLyricCalibrateHint != null) tvLyricCalibrateHint.setVisibility(View.VISIBLE);
+        int h = lyricStage.getHeight();
+        if (h <= 0) return;
+        if (snapToCurrent) {
+            int index = currentLyricIndex;
+            if (index < 0) index = Lyric.indexAt(lyricData, lyricPosition() - lyricOffsetMs);
+            if (index >= 0 && index < lyricViews.size() && lyricScroll != null) {
+                View view = lyricViews.get(index);
+                int center = view.getTop() + view.getHeight() / 2 - lyricScroll.getScrollY();
+                lyricGuideY = Math.max(0, Math.min(h - 1, center));
+            } else {
+                lyricGuideY = h / 2;
+            }
+        } else if (lyricGuideY <= 0) {
+            lyricGuideY = h / 2;
+        }
+        positionCalibrateViews();
+        updateCalibrateCandidate(false);
+        showCalibrateHint();
+    }
+
+    private void exitLyricCalibration() {
+        boolean was = lyricCalibrating;
+        lyricCalibrating = false;
+        lyricCalibrateDragging = false;
+        lyricCalibrateMoved = false;
+        lyricCalibrateCandidate = -1;
+        lyricCalibrateScrollDir = 0;
+        lyricCalibrateHandler.removeCallbacks(lyricCalibrateAutoScroll);
+        lyricCalibrateHandler.removeCallbacks(lyricCalibrateLongPress);
+        if (lyricGuideLine != null) lyricGuideLine.setVisibility(View.GONE);
+        if (tvLyricCalibrateHint != null) tvLyricCalibrateHint.setVisibility(View.GONE);
+        if (lyricStage != null && lyricStage.getHeight() > 0) {
+            lyricGuideY = lyricStage.getHeight() / 2;
+            positionCalibrateViews();
+        }
+        if (was) {
+            lyricBrowsing = false;
+            lyricResumeHandler.removeCallbacks(lyricResumeRunnable);
+            if (currentPage == PAGE_LYRIC) startLyricTicker();
+        }
+    }
+
+    private void moveLyricGuideTo(int y) {
+        if (lyricStage == null) return;
+        int h = lyricStage.getHeight();
+        if (h <= 0) return;
+        if (y < 0) y = 0;
+        if (y > h - 1) y = h - 1;
+        lyricGuideY = y;
+        lyricCalibrateAnchorPos = lyricPosition();
+        positionCalibrateViews();
+        updateCalibrateCandidate(false);
+        updateAutoScrollDir(y, h);
+        showCalibrateHint();
+    }
+
+    private void positionCalibrateViews() {
+        if (lyricStage == null) return;
+        int h = lyricStage.getHeight();
+        if (h <= 0) return;
+        if (lyricGuideLine != null) {
+            int lineH = lyricGuideLine.getHeight();
+            if (lineH <= 0) lineH = dp(2);
+            int y = Math.max(0, Math.min(h - lineH, lyricGuideY - lineH / 2));
+            lyricGuideLine.setTranslationY(y);
+        }
+        if (btnLyricCalibrate != null) {
+            int btnH = btnLyricCalibrate.getHeight();
+            if (btnH <= 0) btnH = dp(32);
+            int y = Math.max(0, Math.min(h - btnH, lyricGuideY - btnH / 2));
+            btnLyricCalibrate.setTranslationY(y);
+        }
+    }
+
+    private void updateAutoScrollDir(int y, int h) {
+        int edge = dp(64);
+        int dir = 0;
+        if (y < edge) dir = -1;
+        else if (y > h - edge) dir = 1;
+        if (dir != lyricCalibrateScrollDir) {
+            lyricCalibrateScrollDir = dir;
+            lyricCalibrateHandler.removeCallbacks(lyricCalibrateAutoScroll);
+            if (dir != 0) lyricCalibrateHandler.post(lyricCalibrateAutoScroll);
+        }
+    }
+
+    private void stopCalibrateAutoScroll() {
+        lyricCalibrateScrollDir = 0;
+        lyricCalibrateHandler.removeCallbacks(lyricCalibrateAutoScroll);
+    }
+
+    /** 找辅助线当前压着的歌词行（不在任何一行内就取最近的一行） */
+    private void updateCalibrateCandidate(boolean snap) {
+        lyricCalibrateCandidate = -1;
+        if (lyricScroll == null || lyricViews.isEmpty() || lyricData.isEmpty()) return;
+        int scrollY = lyricScroll.getScrollY();
+        int best = -1;
+        int bestDist = Integer.MAX_VALUE;
+        for (int i = 0; i < lyricViews.size() && i < lyricData.size(); i++) {
+            View view = lyricViews.get(i);
+            if (view.getHeight() <= 0) continue;
+            int top = view.getTop() - scrollY;
+            int bottom = view.getBottom() - scrollY;
+            if (lyricGuideY >= top && lyricGuideY <= bottom) {
+                best = i;
+                bestDist = 0;
+                break;
+            }
+            int center = (top + bottom) / 2;
+            int dist = Math.abs(lyricGuideY - center);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+            }
+        }
+        lyricCalibrateCandidate = best;
+        if (snap && best >= 0 && lyricStage != null) {
+            View view = lyricViews.get(best);
+            int center = view.getTop() + view.getHeight() / 2 - scrollY;
+            int h = lyricStage.getHeight();
+            lyricGuideY = Math.max(0, Math.min(Math.max(0, h - 1), center));
+            positionCalibrateViews();
+        }
+    }
+
+    private void showCalibrateHint() {
+        if (tvLyricCalibrateHint == null) return;
+        if (!lyricCalibrating) {
+            tvLyricCalibrateHint.setVisibility(View.GONE);
+            return;
+        }
+        tvLyricCalibrateHint.setVisibility(View.VISIBLE);
+        if (lyricCalibrateCandidate < 0 || lyricCalibrateCandidate >= lyricData.size()) {
+            tvLyricCalibrateHint.setText(R.string.music_lyric_calibrate_tip);
+            return;
+        }
+        Lyric.Line line = lyricData.get(lyricCalibrateCandidate);
+        long delta = lyricCalibrateAnchorPos - line.timeMs;
+        tvLyricCalibrateHint.setText(getString(R.string.music_lyric_calibrate_candidate,
+                line.text, lyricOffsetLabel(delta)));
+    }
+
+    private void applyLyricCalibration() {
+        if (lyricCalibrateCandidate < 0 || lyricCalibrateCandidate >= lyricData.size()) {
+            toast(getString(R.string.music_lyric_calibrate_tip));
+            return;
+        }
+        long position = lyricCalibrateAnchorPos > 0 ? lyricCalibrateAnchorPos : lyricPosition();
+        long offset = position - lyricData.get(lyricCalibrateCandidate).timeMs;
+        if (offset > LYRIC_OFFSET_LIMIT_MS) offset = LYRIC_OFFSET_LIMIT_MS;
+        if (offset < -LYRIC_OFFSET_LIMIT_MS) offset = -LYRIC_OFFSET_LIMIT_MS;
+        if (Math.abs(offset) < 100) offset = 0L;
+        lyricOffsetMs = offset;
+        saveLyricOffset(lyricCacheKey, offset);
+        exitLyricCalibration();
+        lyricBrowsing = false;
+        clearLyricSpans();
+        currentLyricIndex = -2;
+        lyricWordCursor = -1;
+        updateLyricHighlight(position);
+        startLyricTicker();
+        toast(getString(R.string.music_lyric_calibrate_done, lyricOffsetLabel(offset)));
+    }
+
+    private void resetLyricOffset() {
+        lyricOffsetMs = 0L;
+        saveLyricOffset(lyricCacheKey, 0L);
+        exitLyricCalibration();
+        lyricBrowsing = false;
+        clearLyricSpans();
+        currentLyricIndex = -2;
+        lyricWordCursor = -1;
+        updateLyricHighlight(lyricPosition());
+        startLyricTicker();
+        toast(getString(R.string.music_lyric_calibrate_reset));
+    }
+
+    private long lyricPosition() {
+        return player == null ? 0L : Math.max(0L, player.getCurrentPosition());
+    }
+
+    private String lyricOffsetLabel(long delta) {
+        long abs = Math.abs(delta);
+        if (abs < 100) return getString(R.string.music_lyric_offset_aligned);
+        String seconds = String.format(Locale.US, "%.1f", abs / 1000f);
+        return getString(delta < 0 ? R.string.music_lyric_offset_early
+                : R.string.music_lyric_offset_late, seconds);
+    }
+
+    private long loadLyricOffset(String key) {
+        if (TextUtils.isEmpty(key)) return 0L;
+        return getSharedPreferences(PREF_LYRIC_OFFSET, MODE_PRIVATE).getLong(key, 0L);
+    }
+
+    private void saveLyricOffset(String key, long offsetMs) {
+        if (TextUtils.isEmpty(key)) return;
+        SharedPreferences.Editor editor =
+                getSharedPreferences(PREF_LYRIC_OFFSET, MODE_PRIVATE).edit();
+        if (offsetMs == 0L) editor.remove(key);
+        else editor.putLong(key, offsetMs);
+        editor.apply();
+    }
 
     private float spToPx(float sp) {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp,
@@ -5904,13 +6348,20 @@ public class AudioPlayerActivity extends BaseActivity {
     private void resolveWithFallback(final MusicTrack track, final boolean autoPlay,
                                      final int index, final int attempt,
                                      final boolean retriedRateLimit) {
+        resolveWithFallback(track, autoPlay, index, attempt, retriedRateLimit, null);
+    }
+
+    private void resolveWithFallback(final MusicTrack track, final boolean autoPlay,
+                                     final int index, final int attempt,
+                                     final boolean retriedRateLimit, final String forcedQuality) {
         if (lxEngine == null || !lxEngine.isReady()) return;
         // 每次解析都按当前网络取对应的音质偏好，WiFi 切换后立刻生效
         qualityIndex = currentQualityIndex();
         final String source = track.source;
         final LxSourceEngine.SourceInfo info = lxEngine.findSource(source);
         final boolean aggregate = info != null && info.aggregate;
-        final String quality = pickQuality(source);
+        final String quality = forcedQuality != null ? forcedQuality : pickQuality(source);
+        pickedQuality = quality;
         sourceBalancer.markUsed(source, MusicSourceBalancer.LANE_URL);
         lxEngine.resolveMusicUrl(track, quality, new LxSourceEngine.UrlCallback() {
             @Override
@@ -5938,8 +6389,18 @@ public class AudioPlayerActivity extends BaseActivity {
                 sourceBalancer.recordFailure(source, MusicSourceBalancer.LANE_URL, message);
                 // 限流不切源，跟 LX 一样随机等几秒再试一次
                 if (!retriedRateLimit && MusicSourceBalancer.isRateLimited(message)) {
-                    delayRateLimitRetry(track, autoPlay, index, attempt);
+                    delayRateLimitRetry(track, autoPlay, index, attempt, forcedQuality);
                     return;
+                }
+                // 本平台解析不出来，先换成它支持的最高档音质再试一次，别直接跳平台。
+                // 超时说明是网络/脚本卡住，不是音质问题，再试一次只会让用户多等一倍时间。
+                if (forcedQuality == null && !"解析超时".equals(message)) {
+                    String retryQuality = retryQualityFor(source, quality);
+                    if (retryQuality != null) {
+                        resolveWithFallback(track, autoPlay, index, attempt, retriedRateLimit,
+                                retryQuality);
+                        return;
+                    }
                 }
                 int max = aggregate ? AGGREGATE_FALLBACK_MAX : FALLBACK_MAX_PLATFORMS;
                 if (attempt >= max) {
@@ -5972,11 +6433,35 @@ public class AudioPlayerActivity extends BaseActivity {
         for (int i = qualityIndex - 1; i >= 0; i--) {
             if (info.qualitys.contains(QUALITIES[i])) return QUALITIES[i];
         }
-        return QUALITIES[0];
+        // 偏好已经是最低档、而源根本不提供这一档时，原来直接返回 QUALITIES[0]，
+        // 脚本收到不认识的 type 往往返回空地址或别的资源；这里改成往上找它支持的档位
+        for (int i = qualityIndex + 1; i < QUALITIES.length; i++) {
+            if (info.qualitys.contains(QUALITIES[i])) return QUALITIES[i];
+        }
+        return wanted;
+    }
+
+    /**
+     * 同一首歌在当前平台按某个音质解析失败时，先别急着换平台（换平台后的同名匹配可能
+     * 命中伴奏/翻唱版，听起来像「人声很小」）。优先换成该源声明支持的另一档音质重试一次，
+     * 通常是它最高支持的档位。
+     *
+     * @return 可重试的音质；没有其它可用档位时返回 null
+     */
+    private String retryQualityFor(String source, String tried) {
+        LxSourceEngine.SourceInfo info = lxEngine == null ? null : lxEngine.findSource(source);
+        if (info == null || info.qualitys == null || info.qualitys.isEmpty()) return null;
+        for (int i = QUALITIES.length - 1; i >= 0; i--) {
+            String q = QUALITIES[i];
+            if (q.equals(tried)) continue;
+            if (info.qualitys.contains(q)) return q;
+        }
+        return null;
     }
 
     private void delayRateLimitRetry(final MusicTrack track, final boolean autoPlay,
-                                     final int index, final int attempt) {
+                                     final int index, final int attempt,
+                                     final String forcedQuality) {
         long delay = RATE_LIMIT_RETRY_MIN_MS
                 + (long) (Math.random() * (RATE_LIMIT_RETRY_MAX_MS - RATE_LIMIT_RETRY_MIN_MS));
         int seconds = Math.max(1, (int) ((delay + 500) / 1000));
@@ -5985,7 +6470,7 @@ public class AudioPlayerActivity extends BaseActivity {
             @Override
             public void run() {
                 if (isFinishing() || currentIndex != index) return;
-                resolveWithFallback(track, autoPlay, index, attempt, true);
+                resolveWithFallback(track, autoPlay, index, attempt, true, forcedQuality);
             }
         }, delay);
     }
@@ -6147,25 +6632,89 @@ public class AudioPlayerActivity extends BaseActivity {
         });
     }
 
-    /** 同名（或高度相似）且歌手对得上，才算同一首歌 */
+    /**
+     * 同名（或高度相似）且歌手对得上，才算同一首歌。
+     *
+     * <p>版本必须一致：歌名括号里的「伴奏 / 纯音乐 / 消音 / Live / DJ / 翻唱」等信息会被
+     * {@link #normalizeSongName} 连同括号一起去掉，只看歌名会把伴奏版当成原曲——回退到
+     * 别的平台后播出来就是「人声很小、像纯音乐」。所以这里先比版本标记，再比歌名。
+     */
     private MusicTrack pickSameTrack(List<MusicTrack> songs, MusicTrack origin) {
         if (songs == null || songs.isEmpty()) return null;
         String title = normalizeSongName(origin.title);
+        if (TextUtils.isEmpty(title)) return null;
+        String tag = versionTag(origin.title);
         String artist = origin.artist == null ? "" : origin.artist;
-        MusicTrack loose = null;
+        MusicTrack best = null;
+        int bestRank = 0;
         for (MusicTrack song : songs) {
+            if (song == null) continue;
             String other = normalizeSongName(song.title);
-            if (TextUtils.isEmpty(title) || TextUtils.isEmpty(other)) continue;
-            if (!other.contains(title) && !title.contains(other)) continue;
+            if (TextUtils.isEmpty(other)) continue;
+            if (!tag.equals(versionTag(song.title))) continue;
+            boolean exact = other.equals(title);
+            if (!exact && !other.contains(title) && !title.contains(other)) continue;
             String otherArtist = song.artist == null ? "" : song.artist;
+            int rank;
             if (TextUtils.isEmpty(artist) || TextUtils.isEmpty(otherArtist)) {
-                if (loose == null) loose = song;
-                continue;
+                rank = exact ? 3 : 1;
+            } else if (otherArtist.contains(artist) || artist.contains(otherArtist)) {
+                rank = exact ? 4 : 3;
+            } else {
+                // 歌名对得上但歌手完全不是一个人：只认全等，且排在最后
+                rank = exact ? 2 : 0;
             }
-            if (otherArtist.contains(artist) || artist.contains(otherArtist)) return song;
-            if (loose == null) loose = song;
+            if (rank > bestRank) {
+                bestRank = rank;
+                best = song;
+            }
         }
-        return loose;
+        return best;
+    }
+
+    /** 版本标记词：命中任意一个就写进 {@link #versionTag} 的结果 */
+    private static final String[] VERSION_WORDS = {
+            "伴奏", "纯音乐", "纯享", "消音", "伴唱", "和声", "卡拉ok", "ktv",
+            "instrumental", "inst", "offvocal", "off vocal", "karaoke",
+            "现场", "演唱会", "live", "翻唱", "cover", "remix", "dj", "混音", "慢摇",
+            "串烧", "片段", "试听", "铃声", "加速", "降速", "变速", "spedup", "sped up",
+            "slowed", "nightcore", "钢琴", "吉他", "八音盒", "古筝", "二胡", "笛子", "口琴",
+            "demo", "女声", "男声", "粤语", "国语", "英文", "日文", "韩文"
+    };
+
+    /** 拉丁字母词按整词匹配，避免 "Alive" 命中 "live"、"DJ" 命中普通单词 */
+    private static final java.util.regex.Pattern[] VERSION_PATTERNS = buildVersionPatterns();
+
+    private static java.util.regex.Pattern[] buildVersionPatterns() {
+        java.util.regex.Pattern[] out = new java.util.regex.Pattern[VERSION_WORDS.length];
+        for (int i = 0; i < VERSION_WORDS.length; i++) {
+            String w = VERSION_WORDS[i];
+            boolean ascii = true;
+            for (int k = 0; k < w.length(); k++) {
+                if (w.charAt(k) > 127) {
+                    ascii = false;
+                    break;
+                }
+            }
+            out[i] = ascii
+                    ? java.util.regex.Pattern.compile("(?<![a-z0-9])"
+                    + java.util.regex.Pattern.quote(w) + "(?![a-z0-9])")
+                    : null;
+        }
+        return out;
+    }
+
+    /** 一首歌的版本标记集合（拼成字符串比较）；没标记返回空串 */
+    private static String versionTag(String name) {
+        if (name == null || name.isEmpty()) return "";
+        String lower = name.toLowerCase(Locale.ROOT);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < VERSION_WORDS.length; i++) {
+            java.util.regex.Pattern p = VERSION_PATTERNS[i];
+            boolean hit = p != null ? p.matcher(lower).find() : lower.contains(VERSION_WORDS[i]);
+            if (hit) sb.append(VERSION_WORDS[i]).append('|');
+        }
+        return sb.toString();
     }
 
     private static String normalizeSongName(String name) {
@@ -6191,6 +6740,11 @@ public class AudioPlayerActivity extends BaseActivity {
                         .createMediaSource(MediaItem.fromUri(track.url)));
             }
             player.prepare();
+            // 手动切换音源时保留播放进度：解析完在 prepare 之后 seek 回去
+            if (resumeSeekMs > 0L) {
+                player.seekTo(resumeSeekMs);
+                resumeSeekMs = 0L;
+            }
             // 从这里开始播放器里的就是新歌了，进度可以正常读
             progressPendingReset = false;
             progressHandler.removeCallbacks(progressResetTimeout);
@@ -6204,15 +6758,18 @@ public class AudioPlayerActivity extends BaseActivity {
         }
     }
 
-    /** 稳定缓存键：音源地址会带过期签名，不能用 URL 当缓存键 */
+    /** 稳定缓存键：音源地址会带过期签名，不能用 URL 当缓存键；音质用实际选中的那档 */
     private String audioCacheKey(MusicTrack track) {
         String id = TextUtils.isEmpty(track.id)
                 ? String.valueOf(track.url == null ? 0 : track.url.hashCode()) : track.id;
-        return track.source + ":" + id + ":" + QUALITIES[qualityIndex];
+        String quality = TextUtils.isEmpty(pickedQuality) ? QUALITIES[qualityIndex] : pickedQuality;
+        return track.source + ":" + id + ":" + quality;
     }
 
     private void bindTrack(MusicTrack track) {
         // 换歌了：先把上一首这一段播放结算掉，再开新的一条
+        pickedQuality = "";
+        resumeSeekMs = 0L;
         flushPlayRecord();
         beginPlayRecord(track);
         tvSongTitle.setText(track.title);
@@ -6493,6 +7050,8 @@ public class AudioPlayerActivity extends BaseActivity {
             btnPlayPause.setContentDescription(getString(playing ? R.string.audio_pause : R.string.audio_play));
         }
         if (btnLyricPlay != null) btnLyricPlay.setImageResource(icon);
+        // 播放列表里当前行的跳动图标跟着播放/暂停走
+        if (panelAdapter != null) panelAdapter.setPlaying(playing);
     }
 
     private void loadQualityPrefs() {
@@ -6707,11 +7266,15 @@ public class AudioPlayerActivity extends BaseActivity {
                 .putInt(KEY_SYSTEM_EFFECT_MODE, systemEffectMode).apply();
     }
 
-    /** 响度缓存键：只用「平台 + 歌曲 id」，换音质不影响 */
+    /**
+     * 响度缓存键：平台 + 歌曲 id + 实际音质。同一首歌不同音质是不同母带/响度，
+     * 混用一个键会把 320k 测出来的响度套到 128k 上，切音质瞬间音量会偏掉好几 dB。
+     */
     private String loudnessKey(MusicTrack track) {
         String id = TextUtils.isEmpty(track.id)
                 ? String.valueOf(track.url == null ? 0 : track.url.hashCode()) : track.id;
-        return track.source + ":" + id;
+        String quality = TextUtils.isEmpty(pickedQuality) ? QUALITIES[qualityIndex] : pickedQuality;
+        return track.source + ":" + id + ":" + quality;
     }
 
     private void initEffectPage() {
@@ -7682,6 +8245,8 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void showPage(int page, boolean animate) {
         if (page == PAGE_NOW_PLAYING && panelVisible) hidePanel();
+        // 离开歌词页时退出校准态，免得辅助线和提示条留在别的页面上
+        if (page != PAGE_LYRIC && lyricCalibrating) exitLyricCalibration();
         // 逐字刷新只在歌词页跑，离开就停，别在后台空转
         if (page != PAGE_LYRIC) stopLyricTicker();
         // 设置页的状态文字/开关每次进来都按磁盘上的配置重刷一遍
@@ -7874,6 +8439,121 @@ public class AudioPlayerActivity extends BaseActivity {
         }
     }
 
+    /**
+     * 点「来源」弹出的切换音源抽屉：对每个已装 LX 音源的平台按「歌名 + 歌手」搜一遍，
+     * 只有搜到同款（同名同歌手、同版本）的平台才列进菜单，避免切过去播成伴奏/翻唱。
+     */
+    private void showSourceSwitchSheet() {
+        final MusicTrack track = currentTrack();
+        if (track == null) return;
+        if (track.isLocal()) {
+            toast(getString(R.string.music_switch_source_local));
+            return;
+        }
+        if (lxEngine == null || !lxEngine.isReady()) {
+            toast(getString(R.string.audio_engine_loading));
+            return;
+        }
+        final Dialog dialog = showBottomSheet(R.layout.music_source_quick_sheet);
+        dialog.findViewById(R.id.quickSourceScrim).setOnClickListener(v -> dialog.dismiss());
+        final LinearLayout list = dialog.findViewById(R.id.quickSourceList);
+        final TextView loading = dialog.findViewById(R.id.tvSourceLoading);
+        if (list == null) return;
+        list.removeAllViews();
+        // 当前音源放第一行，只做标识不可点
+        addSourceRow(list, PlatformApi.displayName(track.source),
+                getString(R.string.music_switch_source_current), true, null);
+
+        final List<String> platforms = new ArrayList<>();
+        for (String platform : browsePlatforms()) {
+            if (TextUtils.equals(platform, track.source)) continue;
+            // 没装对应 LX 源的平台，搜到了也解析不出地址
+            if (lxEngine.findSource(platform) == null) continue;
+            platforms.add(platform);
+        }
+        if (platforms.isEmpty()) {
+            loading.setText(R.string.music_switch_source_empty);
+            return;
+        }
+        final String keyword = TextUtils.isEmpty(track.artist)
+                ? track.title : track.title + " " + track.artist;
+        final int[] pending = {platforms.size()};
+        final int[] found = {0};
+        for (final String platform : platforms) {
+            PlatformApi.search(platform, keyword, 1, new PlatformApi.SongCallback() {
+                @Override
+                public void onResult(List<MusicTrack> songs) {
+                    pending[0]--;
+                    if (!dialog.isShowing()) return;
+                    final MusicTrack hit = pickSameTrack(songs, track);
+                    if (hit != null) {
+                        found[0]++;
+                        loading.setVisibility(View.GONE);
+                        String desc = TextUtils.isEmpty(hit.artist) ? hit.title
+                                : hit.title + " - " + hit.artist;
+                        addSourceRow(list, PlatformApi.displayName(platform), desc, false,
+                                new View.OnClickListener() {
+                                    @Override
+                                    public void onClick(View v) {
+                                        dialog.dismiss();
+                                        switchTrackSource(hit);
+                                    }
+                                });
+                    }
+                    if (pending[0] == 0 && found[0] == 0) {
+                        loading.setText(R.string.music_switch_source_empty);
+                    }
+                }
+
+                @Override
+                public void onError(String message) {
+                    pending[0]--;
+                    if (!dialog.isShowing()) return;
+                    if (pending[0] == 0 && found[0] == 0) {
+                        loading.setText(R.string.music_switch_source_empty);
+                    }
+                }
+            });
+        }
+    }
+
+    /** 抽屉里的一行：复用音质选择的行布局（名称 + 说明 + 选中圈） */
+    private void addSourceRow(LinearLayout list, String name, String desc, boolean current,
+                              View.OnClickListener click) {
+        if (list == null) return;
+        View row = getLayoutInflater().inflate(R.layout.item_music_quality_option, list, false);
+        ((TextView) row.findViewById(R.id.tvQualityName)).setText(name);
+        ((TextView) row.findViewById(R.id.tvQualityDesc)).setText(desc);
+        ((ImageView) row.findViewById(R.id.ivQualityCheck)).setImageResource(
+                current ? R.drawable.bg_music_sheet_check_on : R.drawable.bg_music_sheet_check_off);
+        if (click != null) {
+            row.setOnClickListener(click);
+        } else {
+            row.setClickable(false);
+            row.setFocusable(false);
+        }
+        list.addView(row);
+    }
+
+    /**
+     * 把当前这首换成另一个音源的同款曲目：队列里替换掉、保留播放进度，
+     * 重新解析并沿用原来的播放/暂停状态。
+     */
+    private void switchTrackSource(final MusicTrack hit) {
+        if (hit == null || currentIndex < 0 || currentIndex >= queue.size()) return;
+        final int index = currentIndex;
+        long pos = lyricPosition();
+        boolean playing = isPlaying();
+        queue.set(index, hit);
+        if (panelAdapter != null) panelAdapter.notifyItemChanged(index);
+        pickedQuality = "";
+        applyFallbackSource(hit);
+        resumeSeekMs = pos;
+        toast(getString(R.string.music_switch_source_switching,
+                PlatformApi.displayName(hit.source)));
+        resolveLxTrack(hit, playing);
+    }
+
     /** 歌曲详情：歌名、歌手、专辑、音源、音质、ID */
     private void showDetailDialog() {
         final MusicTrack track = currentTrack();
@@ -7968,7 +8648,25 @@ public class AudioPlayerActivity extends BaseActivity {
         panelContainer.setTranslationY(dp(120));
         panelContainer.setAlpha(0f);
         panelContainer.animate().translationY(0f).alpha(1f).setDuration(220).start();
+        scrollPanelToCurrent();
         playlistList.requestFocus();
+    }
+
+    /** 打开播放列表时把正在播放的那首滚到可视区（放在上三分之一处，上下都能看到邻居） */
+    private void scrollPanelToCurrent() {
+        final int target = currentIndex;
+        if (target < 0 || target >= queue.size()) return;
+        // 面板刚从 GONE 变 VISIBLE，等这一帧布局完成后再滚，否则高度还是 0
+        playlistList.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!panelVisible) return;
+                RecyclerView.LayoutManager lm = playlistList.getLayoutManager();
+                if (!(lm instanceof LinearLayoutManager)) return;
+                int h = playlistList.getHeight();
+                ((LinearLayoutManager) lm).scrollToPositionWithOffset(target, h > 0 ? h / 3 : 0);
+            }
+        });
     }
 
     private void hidePanel() {

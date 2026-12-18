@@ -84,28 +84,86 @@
             android:tint="@color/ui_text_primary" />
     </LinearLayout>
 
-    <ScrollView
-        android:id="@+id/lyricScroll"
+    <FrameLayout
+        android:id="@+id/lyricStage"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:fillViewport="true"
-        android:scrollbars="none">
+        android:layout_weight="1">
 
-        <LinearLayout
-            android:id="@+id/lyricLines"
+        <ScrollView
+            android:id="@+id/lyricScroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/lyricLines"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingLeft="20dp"
+                android:paddingTop="48dp"
+                android:paddingEnd="20dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="24dp" />
+        </ScrollView>
+
+        <!-- 歌词校准：虚辅助线跟着左侧按钮走，指示要对准的那一句 -->
+        <View
+            android:id="@+id/lyricGuideLine"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_gravity="top"
+            android:layout_marginStart="48dp"
+            android:layout_marginLeft="48dp"
+            android:background="@drawable/bg_lyric_guide_line"
+            android:layerType="software"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvLyricCalibrateHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingLeft="20dp"
-            android:paddingTop="48dp"
-            android:paddingEnd="20dp"
-            android:paddingRight="20dp"
-            android:paddingBottom="24dp" />
-    </ScrollView>
+            android:layout_gravity="top"
+            android:layout_marginStart="48dp"
+            android:layout_marginLeft="48dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginRight="12dp"
+            android:background="@drawable/bg_music_play_pill"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingLeft="12dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="12dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="5dp"
+            android:text="@string/music_lyric_calibrate_tip"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="@dimen/ts_14"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnLyricCalibrate"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="start|top"
+            android:layout_marginStart="6dp"
+            android:layout_marginLeft="6dp"
+            android:background="@drawable/bg_music_circle_soft"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_lyric_calibrate"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="@dimen/ts_14" />
+    </FrameLayout>
 
     <SeekBar
         android:id="@+id/lyricSeekBar"

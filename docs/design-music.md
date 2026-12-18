@@ -355,7 +355,7 @@
 - 播放模式只保留顺序与单曲，随机模式已移除。
 - 音乐模块按手机竖屏设计，未做 TV / 平板 / 横屏适配。
 
-## 十、迭代记录（2026-12-07 ~ 12-14）
+## 十、迭代记录（2026-12-07 ~ 12-19）
 
 | 日期 | 主要改动 |
 | --- | --- |
@@ -364,6 +364,8 @@
 | 12-09 | 播放设置精简、音质选择二级页、定时关闭；歌曲详情抽屉与临时音质；桌面歌词扩展（字号/透明度/颜色/行数/对齐）；全局主题色统一 #4DC997；音频缓存与上限抽屉；批量替换模块图标；LX 混淆脚本导入兼容与预加载优化 |
 | 12-13 | 音效第一阶段落地：自研 DSP 链（10 段图形 EQ / 外放高通 / 响度两段式 / 前瞻真峰限幅 / 增益斜坡）接入 ExoPlayer 音频出口；6 条场景预设 + 4 条设备基线叠加；按输出路径记忆；系统音效三档让位；音效抽屉与 `PAGE_EFFECT` 二级页；淡入淡出从 `player.setVolume` 迁到 DSP 增益节点。第二阶段：参数 EQ（对数坐标 + 精细视图）、虚拟低音、立体声展宽、交叉馈送（多声道自动旁通）、人声消除、Schroeder 混响、预设另存为与 SAF 导入导出。第三阶段前置：新增 8 条音色风格预设（流行/摇滚/古典/爵士/电子/人声/重低音/轻音乐），音效页重排为「风格 + 场景 + 快速调节（低音/高音/人声）」并把专业参数折叠进「高级设置」；设置页新增「音效设置」入口行 |
 | 12-14 | 音效交互三处修复：旁通按钮由「按住对比」改为点击切换（文字 旁通/已旁通 + 主题色 + 顶部说明条），抽屉同步；`effectReturnPage` 记录来源页，从设置进音效页返回不再跳到播放页；「音频处理」单选圈改用音效页专用行 `item_effect_mode.xml`（22dp、主题绿） |
+| 12-18 | 歌词页两项优化：① 切入歌词页即定位当前句——新增 `scrollLyricToCurrent(boolean)`，在 `openLyricPage` / `refreshLyricPageTrack` 时调用，等 `lyricViews` 完成测量（`OnGlobalLayoutListener` + `post` 兜底）再按行中心滚动，不再等下一句；② 左侧滑动校准——歌词舞台改为 `FrameLayout(lyricStage)` 叠加虚线辅助线 `lyricGuideLine`、提示条 `tvLyricCalibrateHint`、左侧 32dp「校」按钮 `btnLyricCalibrate`；拖动辅助线吸附到某句后点击应用整体偏移（`lyricOffsetMs`，±60s，<100ms 归零），长按重置，按 `source:id` 持久化到 `music_lyric_offset`；偏移参与高亮/逐字/点击跳转，校准期间暂停自动跟随与 3s 抢回。另修复「非 320k 音质人声极小」：`pickQuality` 偏好档源不支持时改为往上找（原来直接返回 128k，脚本收到不认识的 type 返回空/异常资源）；解析失败先按源支持的最高档重试一次再换平台（`retryQualityFor`）；`pickSameTrack` 增加 `versionTag` 版本标记比对（伴奏/纯音乐/消音/Live/DJ/翻唱等），不再把伴奏版当原曲；缓存键与响度键改用实际选中的音质 `pickedQuality` |
+| 12-19 | ① 播放页歌手旁的「来源」标签改为可点：新增 `music_source_quick_sheet.xml` + `showSourceSwitchSheet()`，对每个已装 LX 源的平台按「歌名 歌手」搜索并用 `pickSameTrack` 过滤，只把确实搜到同款（同名同歌手同版本）的平台列进菜单，当前源置顶不可点；选中后 `switchTrackSource()` 替换队列条目、`applyFallbackSource` 刷新封面/歌词、`resumeSeekMs` 在 prepare 后 seek 回原进度并沿用播放状态。② 播放列表：`showPanel()` 后 `scrollPanelToCurrent()` 用 `scrollToPositionWithOffset(index, h/3)` 定位当前曲；`item_audio_track.xml` 序号位改 FrameLayout 内嵌 `PlayingBarsView`（三根错相位竖条，暂停静止、滚出屏幕停表），在线曲目不再显示「LX 演示曲」标签（本地曲仍标「本地」），`updatePlayButton()` 同步 `panelAdapter.setPlaying()` |
 
 ## 十一、构建验证
 
