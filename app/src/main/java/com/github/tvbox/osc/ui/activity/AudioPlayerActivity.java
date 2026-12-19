@@ -751,6 +751,8 @@ public class AudioPlayerActivity extends BaseActivity {
     private boolean lyricCalibrateLongPressFired;
     private static final long LYRIC_OFFSET_LIMIT_MS = 60000L;
     private static final String PREF_LYRIC_OFFSET = "music_lyric_offset";
+    /** 用户手动指定的歌词来源：key 为 source:id，值为平台代号，没设就是自动匹配 */
+    private static final String PREF_LYRIC_SOURCE = "music_lyric_source";
     private final Handler lyricResumeHandler = new Handler(Looper.getMainLooper());
     private final Handler lyricTickHandler = new Handler(Looper.getMainLooper());
     private final Handler lyricCalibrateHandler = new Handler(Looper.getMainLooper());
@@ -1373,25 +1375,50 @@ public class AudioPlayerActivity extends BaseActivity {
         int[] covers = {R.id.ivTrioCover1, R.id.ivTrioCover2, R.id.ivTrioCover3};
         int[] titles = {R.id.tvTrioTitle1, R.id.tvTrioTitle2, R.id.tvTrioTitle3};
         int[] artists = {R.id.tvTrioArtist1, R.id.tvTrioArtist2, R.id.tvTrioArtist3};
+        int[] rows = {R.id.rowTrio1, R.id.rowTrio2, R.id.rowTrio3};
         for (int i = 0; i < 3; i++) {
             MusicCoverView cover = card.findViewById(covers[i]);
             TextView title = card.findViewById(titles[i]);
             TextView artist = card.findViewById(artists[i]);
+            View row = card.findViewById(rows[i]);
             if (i < tracks.size()) {
-                MusicTrack track = tracks.get(i);
+                final MusicTrack track = tracks.get(i);
                 cover.setLabel(track.title);
                 cover.setCornerRadiusDp(8);
                 if (!TextUtils.isEmpty(track.cover)) cover.setCoverUrl(track.cover);
                 title.setText(track.title);
                 artist.setText(track.artist);
+                // 点单曲：插到当前播放的下一首并立刻播放，播完接着放队列里后面的
+                if (row != null) row.setOnClickListener(v -> playInsertNext(track));
             } else {
                 cover.setLabel("");
                 title.setText("");
                 artist.setText("");
+                if (row != null) row.setVisibility(View.GONE);
             }
         }
         card.setOnClickListener(v -> openTrackList(getString(R.string.music_section_single), tracks));
         return card;
+    }
+
+    /**
+     * 偶遇心动单曲点单曲：有队列就插到当前歌后面立刻播，播完继续接原来的下一首；
+     * 没有队列就直接以这首歌起播。
+     */
+    private void playInsertNext(MusicTrack track) {
+        if (track == null) return;
+        if (queue.isEmpty() || currentIndex < 0 || currentIndex >= queue.size()) {
+            queue.clear();
+            queue.add(track);
+            if (panelAdapter != null) panelAdapter.notifyDataSetChanged();
+            playAt(0, true);
+        } else {
+            int insertAt = currentIndex + 1;
+            queue.add(insertAt, track);
+            if (panelAdapter != null) panelAdapter.notifyItemInserted(insertAt);
+            playAt(insertAt, true);
+        }
+        showPage(PAGE_NOW_PLAYING, true);
     }
 
     /** 右上角的刷新键：重新从汇总池抽五组单曲 */
@@ -2440,7 +2467,7 @@ public class AudioPlayerActivity extends BaseActivity {
         btnLyricSing.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                toast(getString(R.string.mine_toast_soon));
+                showLyricSourceSheet();
             }
         });
         btnLyricConfig.setOnClickListener(new View.OnClickListener() {
@@ -2588,7 +2615,7 @@ public class AudioPlayerActivity extends BaseActivity {
         applyLyricStyle();
     }
 
-    /** 按平台拉歌词（含逐字）；当前平台没有就跨平台找同名同歌手的那首的歌词 */
+    /** 按平台拉歌词（含逐字）；用户选了歌词来源就只从那个平台取，否则当前平台优先、没有就跨平台找 */
     private void loadLyric(MusicTrack track) {
         if (track == null) return;
         if (track.isLocal()) {
@@ -2628,6 +2655,21 @@ public class AudioPlayerActivity extends BaseActivity {
             }
         };
         lyricTimeoutHandler.postDelayed(lyricTimeoutRunnable, LYRIC_TIMEOUT_MS);
+        String preferred = loadLyricSourcePref(key);
+        if (!TextUtils.isEmpty(preferred)) {
+            // 用户手动指定了歌词来源：先走这个平台，失败再回落到自动匹配
+            loadLyricFromPlatform(preferred, track, token, key, ranked, true);
+            return;
+        }
+        loadLyricAuto(track, token, key, ranked);
+    }
+
+    /** 自动流程：先取当前播放平台，没有就按健康度跨平台找同名同歌手 */
+    private void loadLyricAuto(final MusicTrack track, final int token, final String key,
+                               final List<String> ranked) {
+        final String title = track.title;
+        final String artist = track.artist;
+        final String source = track.source;
         PlatformApi.lyricRich(source, track.id, title, artist,
                 new PlatformApi.LyricRichCallback() {
                     @Override
@@ -2668,6 +2710,200 @@ public class AudioPlayerActivity extends BaseActivity {
                                 });
                     }
                 });
+    }
+
+    /** 从指定平台取歌词：当前平台直接按 id 取，其它平台先按歌名+歌手搜到同款再取 */
+    private void loadLyricFromPlatform(final String platform, final MusicTrack track,
+                                       final int token, final String key,
+                                       final List<String> ranked, final boolean fallbackToAuto) {
+        fetchLyricFromPlatform(platform, track, new PlatformApi.LyricRichCallback() {
+            @Override
+            public void onResult(PlatformApi.LyricResult result) {
+                if (isFinishing() || token != lyricToken) return;
+                cancelLyricTimeout();
+                sourceBalancer.recordSuccess(platform, MusicSourceBalancer.LANE_LYRIC);
+                lyricFailureCache.remove(key);
+                applyLyric(result);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || token != lyricToken) return;
+                sourceBalancer.recordFailure(platform, MusicSourceBalancer.LANE_LYRIC, message);
+                if (fallbackToAuto) loadLyricAuto(track, token, key, ranked);
+                else lyricFailed(token, key, message);
+            }
+        });
+    }
+
+    /** 单个平台的歌词探测/获取：供手动选源与按来源加载共用 */
+    private void fetchLyricFromPlatform(final String platform, final MusicTrack track,
+                                        final PlatformApi.LyricRichCallback callback) {
+        if (TextUtils.equals(platform, track.source) && !TextUtils.isEmpty(track.id)) {
+            PlatformApi.lyricRich(platform, track.id, track.title, track.artist, callback);
+            return;
+        }
+        String keyword = TextUtils.isEmpty(track.artist)
+                ? track.title : track.title + " " + track.artist;
+        PlatformApi.search(platform, keyword, 1, new PlatformApi.SongCallback() {
+            @Override
+            public void onResult(List<MusicTrack> songs) {
+                MusicTrack hit = pickSameTrack(songs, track);
+                if (hit == null) {
+                    callback.onError("没有找到同款歌曲");
+                    return;
+                }
+                PlatformApi.lyricRich(platform, hit.id, track.title, track.artist, callback);
+            }
+
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        });
+    }
+
+    /** 歌词页点「源」：列出各平台，探测哪些真的有歌词，选中即切换来源 */
+    private void showLyricSourceSheet() {
+        final MusicTrack track = currentTrack();
+        if (track == null || track.isLocal()) {
+            toast(getString(R.string.music_lyric_source_need_play));
+            return;
+        }
+        final String key = track.source + ":" + track.id;
+        final String pref = loadLyricSourcePref(key);
+        final Dialog dialog = showBottomSheet(R.layout.music_lyric_source_sheet);
+        dialog.findViewById(R.id.lyricSourceScrim).setOnClickListener(v -> dialog.dismiss());
+        final LinearLayout list = dialog.findViewById(R.id.lyricSourceList);
+        final TextView loading = dialog.findViewById(R.id.tvLyricSourceLoading);
+        if (list == null) return;
+        list.removeAllViews();
+        // 自动匹配：清掉本曲的指定来源
+        addLyricSourceRow(list, getString(R.string.music_lyric_source_auto),
+                getString(R.string.music_lyric_source_auto_desc), TextUtils.isEmpty(pref),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        dialog.dismiss();
+                        selectLyricSource(null, null);
+                    }
+                });
+        final List<String> platforms = new ArrayList<>();
+        if (browsePlatforms().contains(track.source)) platforms.add(track.source);
+        for (String platform : browsePlatforms()) {
+            if (!platforms.contains(platform)) platforms.add(platform);
+        }
+        final Map<String, View> rows = new HashMap<>();
+        for (final String platform : platforms) {
+            View row = addLyricSourceRow(list, PlatformApi.displayName(platform),
+                    getString(R.string.music_lyric_source_checking), false, null);
+            rows.put(platform, row);
+        }
+        final int[] pending = {platforms.size()};
+        final int[] found = {0};
+        for (final String platform : platforms) {
+            fetchLyricFromPlatform(platform, track, new PlatformApi.LyricRichCallback() {
+                @Override
+                public void onResult(final PlatformApi.LyricResult result) {
+                    pending[0]--;
+                    if (!dialog.isShowing()) return;
+                    found[0]++;
+                    loading.setVisibility(View.GONE);
+                    View row = rows.get(platform);
+                    if (row == null) return;
+                    TextView desc = row.findViewById(R.id.tvQualityDesc);
+                    if (desc != null) {
+                        desc.setText(result.hasWords()
+                                ? R.string.music_lyric_source_words
+                                : R.string.music_lyric_source_line);
+                    }
+                    boolean selected = platform.equals(pref);
+                    ImageView check = row.findViewById(R.id.ivQualityCheck);
+                    if (check != null) {
+                        check.setImageResource(selected
+                                ? R.drawable.bg_music_sheet_check_on
+                                : R.drawable.bg_music_sheet_check_off);
+                    }
+                    row.setClickable(true);
+                    row.setFocusable(true);
+                    row.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            dialog.dismiss();
+                            selectLyricSource(platform, result);
+                        }
+                    });
+                    if (pending[0] == 0 && found[0] == 0) {
+                        loading.setText(R.string.music_lyric_source_empty);
+                    }
+                }
+
+                @Override
+                public void onError(String message) {
+                    pending[0]--;
+                    if (!dialog.isShowing()) return;
+                    View row = rows.get(platform);
+                    if (row != null) {
+                        TextView desc = row.findViewById(R.id.tvQualityDesc);
+                        if (desc != null) desc.setText(R.string.music_lyric_source_none);
+                        row.setAlpha(0.4f);
+                        row.setClickable(false);
+                        row.setFocusable(false);
+                        ImageView check = row.findViewById(R.id.ivQualityCheck);
+                        if (check != null) check.setVisibility(View.GONE);
+                    }
+                    if (pending[0] == 0 && found[0] == 0) {
+                        loading.setText(R.string.music_lyric_source_empty);
+                    }
+                }
+            });
+        }
+    }
+
+    /** 歌词来源抽屉里的一行，复用音质选择的行布局 */
+    private View addLyricSourceRow(LinearLayout list, String name, String desc, boolean selected,
+                                   View.OnClickListener click) {
+        View row = getLayoutInflater().inflate(R.layout.item_music_quality_option, list, false);
+        ((TextView) row.findViewById(R.id.tvQualityName)).setText(name);
+        ((TextView) row.findViewById(R.id.tvQualityDesc)).setText(desc);
+        ((ImageView) row.findViewById(R.id.ivQualityCheck)).setImageResource(
+                selected ? R.drawable.bg_music_sheet_check_on : R.drawable.bg_music_sheet_check_off);
+        if (click != null) {
+            row.setOnClickListener(click);
+        } else {
+            row.setClickable(false);
+            row.setFocusable(false);
+        }
+        list.addView(row);
+        return row;
+    }
+
+    /**
+     * 应用选中的歌词来源：指定平台就记住并按它重载，null 表示恢复自动匹配。
+     * 已经探测到歌词的（cached 非空）直接套用，不再重复请求。
+     */
+    private void selectLyricSource(String platform, PlatformApi.LyricResult cached) {
+        MusicTrack track = currentTrack();
+        if (track == null || track.isLocal()) return;
+        final String key = track.source + ":" + track.id;
+        saveLyricSourcePref(key, platform);
+        if (cached != null) {
+            lyricToken++;
+            cancelLyricTimeout();
+            lyricCacheKey = key;
+            lyricOffsetMs = loadLyricOffset(key);
+            lyricFailureCache.remove(key);
+            lyricError = "";
+            applyLyric(cached);
+        } else {
+            lyricCacheKey = "";
+            lyricFailureCache.remove(key);
+            loadLyric(track);
+        }
+        toast(getString(R.string.music_lyric_source_switched,
+                TextUtils.isEmpty(platform)
+                        ? getString(R.string.music_lyric_source_auto)
+                        : PlatformApi.displayName(platform)));
     }
 
     /** 跨平台找歌词时，按健康度和轮转次数排平台；熔断中的排最后 */
@@ -3274,6 +3510,20 @@ public class AudioPlayerActivity extends BaseActivity {
         editor.apply();
     }
 
+    private String loadLyricSourcePref(String key) {
+        if (TextUtils.isEmpty(key)) return "";
+        return getSharedPreferences(PREF_LYRIC_SOURCE, MODE_PRIVATE).getString(key, "");
+    }
+
+    private void saveLyricSourcePref(String key, String platform) {
+        if (TextUtils.isEmpty(key)) return;
+        SharedPreferences.Editor editor =
+                getSharedPreferences(PREF_LYRIC_SOURCE, MODE_PRIVATE).edit();
+        if (TextUtils.isEmpty(platform)) editor.remove(key);
+        else editor.putString(key, platform);
+        editor.apply();
+    }
+
     private float spToPx(float sp) {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp,
                 getResources().getDisplayMetrics());
@@ -3766,7 +4016,8 @@ public class AudioPlayerActivity extends BaseActivity {
                 openSearchPage(SEARCH_SCOPE_COLLECTION, "", ""));
         findViewById(R.id.btnColFavorite).setOnClickListener(v ->
                 toggleCollectedPlaylist(collectionPlaylist));
-        findViewById(R.id.btnColMenu).setOnClickListener(v -> showCollectionMenu());
+        // 远程歌单右上角是刷新键；首页轮播图的本地汇总歌单没有右上角按钮
+        findViewById(R.id.btnColMenu).setOnClickListener(v -> reloadCollection());
     }
 
     private String collectionSortKey() {
@@ -3781,23 +4032,32 @@ public class AudioPlayerActivity extends BaseActivity {
         }
     }
 
-    private void showCollectionMenu() {
-        final boolean byName = getSharedPreferences(PREF_COL_SORT, MODE_PRIVATE)
-                .getInt(collectionSortKey(), 0) == 1;
-        CharSequence[] items = {
-                getString(byName ? R.string.music_menu_sort_default : R.string.music_menu_sort_name),
-                getString(R.string.music_cancel)
-        };
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(collectionTitle)
-                .setItems(items, (dialog, which) -> {
-                    if (which != 0) return;
-                    getSharedPreferences(PREF_COL_SORT, MODE_PRIVATE).edit()
-                            .putInt(collectionSortKey(), byName ? 0 : 1).apply();
-                    sortCollectionTracks();
-                    buildCollectionDetailPage();
-                })
-                .show();
+    /** 重新拉取当前远程歌单的歌曲（右上角刷新键） */
+    private void reloadCollection() {
+        if (collectionOrigin != COLLECTION_PLAYLIST || collectionPlaylist == null) return;
+        final int token = ++collectionLoadToken;
+        collectionLoading = true;
+        PlatformApi.playlistSongs(collectionPlaylist, new PlatformApi.SongCallback() {
+            @Override
+            public void onResult(List<MusicTrack> songs) {
+                if (token != collectionLoadToken || isFinishing()) return;
+                collectionLoading = false;
+                collectionTracks.clear();
+                if (songs != null) collectionTracks.addAll(songs);
+                sortCollectionTracks();
+                buildCollectionDetailPage();
+                toast(getString(R.string.music_playlist_refreshed));
+            }
+
+            @Override
+            public void onError(String message) {
+                if (token != collectionLoadToken || isFinishing()) return;
+                collectionLoading = false;
+                buildCollectionDetailPage();
+                toast(getString(R.string.music_list_failed,
+                        TextUtils.isEmpty(message) ? "请求失败" : message));
+            }
+        });
     }
 
     /** 首页推荐卡：直接带着随机 30 首进类「喜欢」详情页 */
@@ -4142,6 +4402,18 @@ public class AudioPlayerActivity extends BaseActivity {
                 ? count : count + " · by " + collectionAuthor);
         tvColSubtitle.setText(TextUtils.isEmpty(collectionSubtitle) ? "" : collectionSubtitle);
         refreshCollectionFavoriteIcon();
+        ImageView action = findViewById(R.id.btnColMenu);
+        if (action != null) {
+            if (collectionOrigin == COLLECTION_PLAYLIST && collectionPlaylist != null) {
+                // 远程歌单：右上角是刷新键，重新拉一遍歌单歌曲
+                action.setVisibility(View.VISIBLE);
+                action.setImageResource(R.drawable.ic_music_refresh);
+                action.setContentDescription(getString(R.string.music_refresh_playlist));
+            } else {
+                // 首页轮播图汇总歌单：不提供右上角菜单
+                action.setVisibility(View.GONE);
+            }
+        }
         ivColBigCover.setLabel(collectionTitle);
         ivColBigCover.setCornerRadiusDp(20);
         if (TextUtils.isEmpty(collectionCover)) ivColBigCover.setCover(null);
