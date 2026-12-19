@@ -327,7 +327,6 @@
 | `music_audio_cache` | 音频缓存上限（MB） |
 | `music_effect_route_state` | 四个输出路径各自的音效参数快照（JSON） |
 | `music_effect_options` | 按设备记忆、限幅、响度匹配、目标电平、音频处理模式 |
-| `music_settings` 内 `effect_advanced` | 音效页「高级设置」是否展开 |
 | `music_loudness` | 曲目响度缓存（`平台:歌曲id` → LUFS） |
 | `music_desktop_lyric` | 桌面歌词字号/透明度/颜色/行数/对齐/位置/锁定 |
 | `lx_music_sources` | 音源脚本元信息与启用状态 |
@@ -366,6 +365,8 @@
 | 12-14 | 音效交互三处修复：旁通按钮由「按住对比」改为点击切换（文字 旁通/已旁通 + 主题色 + 顶部说明条），抽屉同步；`effectReturnPage` 记录来源页，从设置进音效页返回不再跳到播放页；「音频处理」单选圈改用音效页专用行 `item_effect_mode.xml`（22dp、主题绿） |
 | 12-18 | 歌词页两项优化：① 切入歌词页即定位当前句——新增 `scrollLyricToCurrent(boolean)`，在 `openLyricPage` / `refreshLyricPageTrack` 时调用，等 `lyricViews` 完成测量（`OnGlobalLayoutListener` + `post` 兜底）再按行中心滚动，不再等下一句；② 左侧滑动校准——歌词舞台改为 `FrameLayout(lyricStage)` 叠加虚线辅助线 `lyricGuideLine`、提示条 `tvLyricCalibrateHint`、左侧 32dp「校」按钮 `btnLyricCalibrate`；拖动辅助线吸附到某句后点击应用整体偏移（`lyricOffsetMs`，±60s，<100ms 归零），长按重置，按 `source:id` 持久化到 `music_lyric_offset`；偏移参与高亮/逐字/点击跳转，校准期间暂停自动跟随与 3s 抢回。另修复「非 320k 音质人声极小」：`pickQuality` 偏好档源不支持时改为往上找（原来直接返回 128k，脚本收到不认识的 type 返回空/异常资源）；解析失败先按源支持的最高档重试一次再换平台（`retryQualityFor`）；`pickSameTrack` 增加 `versionTag` 版本标记比对（伴奏/纯音乐/消音/Live/DJ/翻唱等），不再把伴奏版当原曲；缓存键与响度键改用实际选中的音质 `pickedQuality` |
 | 12-19 | ① 播放页歌手旁的「来源」标签改为可点：新增 `music_source_quick_sheet.xml` + `showSourceSwitchSheet()`，对每个已装 LX 源的平台按「歌名 歌手」搜索并用 `pickSameTrack` 过滤，只把确实搜到同款（同名同歌手同版本）的平台列进菜单，当前源置顶不可点；选中后 `switchTrackSource()` 替换队列条目、`applyFallbackSource` 刷新封面/歌词、`resumeSeekMs` 在 prepare 后 seek 回原进度并沿用播放状态。② 播放列表：`showPanel()` 后 `scrollPanelToCurrent()` 用 `scrollToPositionWithOffset(index, h/3)` 定位当前曲；`item_audio_track.xml` 序号位改 FrameLayout 内嵌 `PlayingBarsView`（三根错相位竖条，暂停静止、滚出屏幕停表），在线曲目不再显示「LX 演示曲」标签（本地曲仍标「本地」），`updatePlayButton()` 同步 `panelAdapter.setPlaying()` |
+| 12-19 | 音效页按波点音乐结构重做：顶部三标签「银河音效 / 蝰蛇音效 / 环境音」；银河音效 = 顶部轮播（`EffectHeroView` 自绘轨道光晕 + 3 条特色预设 清澈人声/Live超现场/重低音，圆点可点、点卡片切下一张）+「推荐」列表（全部 11 条音色风格，行内「使用/使用中」按钮）；蝰蛇音效 = 六项特色宫格（AI智能音效/一键HiFi/3D环绕/超重低音/虚拟现场/纯净人声，对应 `smart/hifi/spatial/bass/live/vocal` 预设）；环境音 = 6 条使用场景；保留「我的预设」横滑卡片、快速调节、高级设置折叠（面板抽到 `music_effect_advanced_panel.xml` 用 include 复用）；**删除旁通按钮与旁通说明条**（页面右上与音效抽屉），改为底部固定「开启音效：<预设名> / 已启用·未启用」+ 总开关（`swEffectEnabled`，关 = `setUserBypass(true)`）；新增 `smart`（智能音效）/`hifi`（一键HiFi）/`spatial`（3D环绕）三条内置风格预设；新增条目布局 `item_effect_showcase.xml`、`item_effect_viper.xml`，图标 `ic_effect_*` 6 个，背景/指示点 drawable 若干 |
+| 12-19 | 音效页结构调整与预设完善：顶部标签改为「乾坤音效 / 苍穹音效 / 天工音效 / 高级配置」四个（`tabEffectConfig` + `effectTabConfig`）；快速调节三滑块与整块高级设置面板从原页面底部移入「高级配置」标签（删除原折叠开关 `rowEffectAdvanced`/`tvEffectAdvancedToggle`/`bindAdvancedToggle`，面板 `music_effect_advanced_panel.xml` 去掉 `visibility=gone` 直接展示，`selectEffectTab` 支持 0–3 并点标签时 `effectScroll.scrollTo(0,0)`）；轮播扩为 5 条（vocal/spatial/live/bass/smart）；`SoundPresetStore` 重新调校全部内置预设（补充 preamp 抵消增益、高通、低音增强、展宽、混响与衰减），新增 4 条风格预设 `acoustic` 民谣原声 / `hiphop` 说唱嘻哈 / `ancient` 国风古韵 / `acg` 二次元 与 1 条场景预设 `cinema` 影院观影，`presetIcon` 补新图标映射（新增 `ic_effect_{acoustic,hiphop,ancient,acg,cinema}.xml`） |
 
 ## 十一、构建验证
 

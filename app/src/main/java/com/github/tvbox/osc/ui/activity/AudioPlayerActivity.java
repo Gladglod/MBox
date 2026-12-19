@@ -175,8 +175,6 @@ public class AudioPlayerActivity extends BaseActivity {
     private static final int PAGE_MUSIC_STATS = 17;
     private static final int PAGE_QUALITY = 18;
     private static final int PAGE_EFFECT = 19;
-    /** 高级设置折叠状态，跟着配置走 */
-    private static final String KEY_EFFECT_ADVANCED = "effect_advanced";
     /** 快速调节的频段映射：低音 31/62/125Hz，高音 4k/8k/16k，人声 500/1k/2k */
     private static final int[] QUICK_BASS_BANDS = {0, 1, 2};
     private static final int[] QUICK_TREBLE_BANDS = {7, 8, 9};
@@ -603,11 +601,43 @@ public class AudioPlayerActivity extends BaseActivity {
     // 音效
     private SoundEffectEngine soundEffects;
     private View effectPage;
-    /** 预设卡片分三组横滑：音色风格 / 使用场景 / 我的预设 */
-    private LinearLayout effectStyleList;
-    private LinearLayout effectSceneList;
+    /** 我的预设：自定义预设横滑卡片 */
     private LinearLayout effectCustomList;
     private View effectCustomSection;
+    /** 乾坤音效 / 苍穹音效 / 天工音效 / 高级配置 四个标签的页面与内容容器 */
+    private LinearLayout effectTabGalaxy;
+    private LinearLayout effectTabViper;
+    private LinearLayout effectTabAmbient;
+    private LinearLayout effectTabConfig;
+    private LinearLayout effectGalaxyList;
+    private LinearLayout effectViperGrid;
+    private LinearLayout effectAmbientList;
+    private LinearLayout effectHeroDots;
+    private com.github.tvbox.osc.ui.widget.EffectHeroView effectHeroView;
+    private TextView tvEffectTabGalaxy;
+    private TextView tvEffectTabViper;
+    private TextView tvEffectTabAmbient;
+    private TextView tvEffectTabConfig;
+    private View indEffectTabGalaxy;
+    private View indEffectTabViper;
+    private View indEffectTabAmbient;
+    private View indEffectTabConfig;
+    private ScrollView effectScroll;
+    private TextView tvHeroName;
+    private TextView tvHeroDesc;
+    private TextView btnHeroUse;
+    private ImageView ivHeroIcon;
+    private TextView tvEffectEnabledTitle;
+    private TextView tvEffectEnabledSub;
+    private ImageView ivEffectBottomIcon;
+    private SwitchCompat swEffectEnabled;
+    private boolean bindingEffectSwitch;
+    /** 当前标签：0 乾坤音效 / 1 苍穹音效 / 2 天工音效 / 3 高级配置 */
+    private int effectTab;
+    /** 顶部轮播当前显示第几个 */
+    private int heroIndex;
+    /** 顶部轮播的预设 id */
+    private static final String[] EFFECT_HERO_PRESETS = {"vocal", "spatial", "live", "bass", "smart"};
     /** 抽屉里的那一份预设列表，抽屉关掉就置空，免得角标刷到已销毁的视图上 */
     private LinearLayout effectSheetPresetList;
     private LinearLayout effectModeList;
@@ -619,7 +649,6 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvEffectRoute;
     private View effectStatusBar;
     private TextView tvEffectStatus;
-    private View effectBypassBar;
     /** 音效页从哪进来的：设置页进来就退回设置页，抽屉进来就退回播放页 */
     private int effectReturnPage = PAGE_NOW_PLAYING;
     private SwitchCompat swEffectLoudness;
@@ -631,7 +660,6 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvCompatSummary;
     private TextView tvCompatStatus;
     private boolean bindingCompatSwitch;
-    private TextView btnEffectBypass;
     private View effectFinePanel;
     private TextView tvEffectFineBand;
     private SeekBar sbEffectFreq;
@@ -653,8 +681,6 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvEffectQuickBass;
     private TextView tvEffectQuickTreble;
     private TextView tvEffectQuickVocal;
-    private View effectAdvancedPanel;
-    private TextView tvEffectAdvancedToggle;
     private TextView tvEffectSettingsSummary;
     /** 参数 EQ 当前选中的频段 */
     private int effectFineBand;
@@ -7294,10 +7320,59 @@ public class AudioPlayerActivity extends BaseActivity {
     private void initEffectPage() {
         if (effectPage == null) return;
         effectPage.findViewById(R.id.btnEffectBack).setOnClickListener(v -> onBackPressed());
-        effectStyleList = effectPage.findViewById(R.id.effectStyleList);
-        effectSceneList = effectPage.findViewById(R.id.effectSceneList);
         effectCustomList = effectPage.findViewById(R.id.effectCustomList);
         effectCustomSection = effectPage.findViewById(R.id.effectCustomSection);
+        effectTabGalaxy = effectPage.findViewById(R.id.effectTabGalaxy);
+        effectTabViper = effectPage.findViewById(R.id.effectTabViper);
+        effectTabAmbient = effectPage.findViewById(R.id.effectTabAmbient);
+        effectTabConfig = effectPage.findViewById(R.id.effectTabConfig);
+        effectGalaxyList = effectPage.findViewById(R.id.effectGalaxyList);
+        effectViperGrid = effectPage.findViewById(R.id.effectViperGrid);
+        effectAmbientList = effectPage.findViewById(R.id.effectAmbientList);
+        effectHeroDots = effectPage.findViewById(R.id.effectHeroDots);
+        effectHeroView = effectPage.findViewById(R.id.effectHeroView);
+        effectScroll = effectPage.findViewById(R.id.effectScroll);
+        tvEffectTabGalaxy = effectPage.findViewById(R.id.tvEffectTabGalaxy);
+        tvEffectTabViper = effectPage.findViewById(R.id.tvEffectTabViper);
+        tvEffectTabAmbient = effectPage.findViewById(R.id.tvEffectTabAmbient);
+        tvEffectTabConfig = effectPage.findViewById(R.id.tvEffectTabConfig);
+        indEffectTabGalaxy = effectPage.findViewById(R.id.indEffectTabGalaxy);
+        indEffectTabViper = effectPage.findViewById(R.id.indEffectTabViper);
+        indEffectTabAmbient = effectPage.findViewById(R.id.indEffectTabAmbient);
+        indEffectTabConfig = effectPage.findViewById(R.id.indEffectTabConfig);
+        tvHeroName = effectPage.findViewById(R.id.tvHeroName);
+        tvHeroDesc = effectPage.findViewById(R.id.tvHeroDesc);
+        btnHeroUse = effectPage.findViewById(R.id.btnHeroUse);
+        ivHeroIcon = effectPage.findViewById(R.id.ivHeroIcon);
+        tvEffectEnabledTitle = effectPage.findViewById(R.id.tvEffectEnabledTitle);
+        tvEffectEnabledSub = effectPage.findViewById(R.id.tvEffectEnabledSub);
+        ivEffectBottomIcon = effectPage.findViewById(R.id.ivEffectBottomIcon);
+        swEffectEnabled = effectPage.findViewById(R.id.swEffectEnabled);
+        effectPage.findViewById(R.id.tabEffectGalaxy).setOnClickListener(v -> onEffectTabClicked(0));
+        effectPage.findViewById(R.id.tabEffectViper).setOnClickListener(v -> onEffectTabClicked(1));
+        effectPage.findViewById(R.id.tabEffectAmbient).setOnClickListener(v -> onEffectTabClicked(2));
+        effectPage.findViewById(R.id.tabEffectConfig).setOnClickListener(v -> onEffectTabClicked(3));
+        // 轮播卡片：点卡片切下一个，点「使用」直接套用当前展示的预设
+        View heroCard = effectPage.findViewById(R.id.effectHeroCard);
+        if (heroCard != null) {
+            heroCard.setOnClickListener(v -> {
+                heroIndex = (heroIndex + 1) % EFFECT_HERO_PRESETS.length;
+                renderEffectHero();
+            });
+        }
+        if (btnHeroUse != null) {
+            btnHeroUse.setOnClickListener(v -> {
+                if (EFFECT_HERO_PRESETS.length == 0) return;
+                applyEffectPreset(EFFECT_HERO_PRESETS[heroIndex % EFFECT_HERO_PRESETS.length]);
+            });
+        }
+        if (swEffectEnabled != null) {
+            swEffectEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (bindingEffectSwitch) return;
+                // 开关就是原来的旁通位取反：关掉 = 旁通，声音直出
+                setUserBypass(!isChecked);
+            });
+        }
         effectModeList = effectPage.findViewById(R.id.effectModeList);
         effectEqView = effectPage.findViewById(R.id.effectEqView);
         tvEffectHighPass = effectPage.findViewById(R.id.tvEffectHighPass);
@@ -7307,7 +7382,6 @@ public class AudioPlayerActivity extends BaseActivity {
         tvEffectRoute = effectPage.findViewById(R.id.tvEffectRoute);
         effectStatusBar = effectPage.findViewById(R.id.effectStatusBar);
         tvEffectStatus = effectPage.findViewById(R.id.tvEffectStatus);
-        effectBypassBar = effectPage.findViewById(R.id.effectBypassBar);
         swEffectLoudness = effectPage.findViewById(R.id.swEffectLoudness);
         swEffectDeviceMemory = effectPage.findViewById(R.id.swEffectDeviceMemory);
         swEffectFine = effectPage.findViewById(R.id.swEffectFine);
@@ -7330,7 +7404,6 @@ public class AudioPlayerActivity extends BaseActivity {
             refreshEffectPage();
             toast(getString(R.string.music_compat_rechecked));
         });
-        btnEffectBypass = effectPage.findViewById(R.id.btnEffectBypass);
         effectFinePanel = effectPage.findViewById(R.id.effectFinePanel);
         tvEffectFineBand = effectPage.findViewById(R.id.tvEffectFineBand);
         sbEffectFreq = effectPage.findViewById(R.id.sbEffectFreq);
@@ -7351,8 +7424,6 @@ public class AudioPlayerActivity extends BaseActivity {
         tvEffectQuickBass = effectPage.findViewById(R.id.tvEffectQuickBass);
         tvEffectQuickTreble = effectPage.findViewById(R.id.tvEffectQuickTreble);
         tvEffectQuickVocal = effectPage.findViewById(R.id.tvEffectQuickVocal);
-        effectAdvancedPanel = effectPage.findViewById(R.id.effectAdvancedPanel);
-        tvEffectAdvancedToggle = effectPage.findViewById(R.id.tvEffectAdvancedToggle);
 
         effectEqView.setOnGainChanged(new EffectEqView.OnGainChanged() {
             @Override
@@ -7399,16 +7470,10 @@ public class AudioPlayerActivity extends BaseActivity {
         bindFineSliders();
         bindEnhanceSliders();
         bindQuickSliders();
-        bindAdvancedToggle();
 
         effectPage.findViewById(R.id.rowEffectCenter).setOnClickListener(v -> cycleCenterCancel());
         effectPage.findViewById(R.id.rowEffectCrossfeed).setOnClickListener(v -> cycleCrossfeed());
         effectPage.findViewById(R.id.rowEffectManage).setOnClickListener(v -> showEffectManageSheet());
-
-        // 二级页的旁通：点一下切换，状态常驻（以前是按住对比，手一松就恢复，点了像没反应）
-        btnEffectBypass.setOnClickListener(v -> toggleUserBypass());
-        View restoreBypass = effectPage.findViewById(R.id.btnEffectBypassRestore);
-        if (restoreBypass != null) restoreBypass.setOnClickListener(v -> setUserBypass(false));
 
         effectPage.findViewById(R.id.rowEffectTarget).setOnClickListener(v -> cycleTargetLufs());
         effectPage.findViewById(R.id.rowEffectLimiter).setOnClickListener(v -> {
@@ -7483,30 +7548,6 @@ public class AudioPlayerActivity extends BaseActivity {
         int progress = dbToProgress(sum / bands.length);
         sb.setProgress(progress);
         if (tv != null) tv.setText(quickDbText(progress));
-    }
-
-    /** 高级设置默认收起，展开状态记在配置里 */
-    private void bindAdvancedToggle() {
-        applyAdvancedExpanded(getSetting(KEY_EFFECT_ADVANCED, false));
-        View row = effectPage.findViewById(R.id.rowEffectAdvanced);
-        if (row != null) {
-            row.setOnClickListener(v -> {
-                boolean next = effectAdvancedPanel == null
-                        || effectAdvancedPanel.getVisibility() != View.VISIBLE;
-                applyAdvancedExpanded(next);
-                saveSetting(KEY_EFFECT_ADVANCED, next);
-            });
-        }
-    }
-
-    private void applyAdvancedExpanded(boolean expanded) {
-        if (effectAdvancedPanel != null) {
-            effectAdvancedPanel.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        }
-        if (tvEffectAdvancedToggle != null) {
-            tvEffectAdvancedToggle.setText(expanded
-                    ? R.string.music_effect_collapse : R.string.music_effect_expand);
-        }
     }
 
     /** 参数 EQ：频率走对数映射（20Hz–20kHz），Q 也是对数（0.3–8） */
@@ -7865,28 +7906,279 @@ public class AudioPlayerActivity extends BaseActivity {
         showPage(PAGE_EFFECT, true);
     }
 
-    /** 旁通开关：点一下切换，状态一直保持，直到再点一次 */    private void toggleUserBypass() {
-        if (soundEffects == null) return;
-        setUserBypass(!soundEffects.isUserBypass());
-    }
-
+    /** 音效总开关（底部开关）：true = 旁通（直出，不做任何处理） */
     private void setUserBypass(boolean bypass) {
         if (soundEffects == null) return;
         soundEffects.setUserBypass(bypass);
         refreshEffectPage();
     }
 
-    /** 二级页：音色风格 / 使用场景 / 我的预设 分三组渲染 */
+    /** 套用某个预设：顺手把音效总开关打开，再存一次当前路由状态 */
+    private void applyEffectPreset(String id) {
+        if (soundEffects == null || TextUtils.isEmpty(id)) return;
+        if (soundEffects.isUserBypass()) soundEffects.setUserBypass(false);
+        applyScenePreset(id);
+        saveActiveRouteState();
+        refreshEffectPage();
+    }
+
+    /** 切换顶部标签：0 乾坤音效 / 1 苍穹音效 / 2 天工音效 / 3 高级配置 */
+    private void selectEffectTab(int tab) {
+        effectTab = Math.max(0, Math.min(3, tab));
+        if (effectTabGalaxy != null) {
+            effectTabGalaxy.setVisibility(effectTab == 0 ? View.VISIBLE : View.GONE);
+        }
+        if (effectTabViper != null) {
+            effectTabViper.setVisibility(effectTab == 1 ? View.VISIBLE : View.GONE);
+        }
+        if (effectTabAmbient != null) {
+            effectTabAmbient.setVisibility(effectTab == 2 ? View.VISIBLE : View.GONE);
+        }
+        if (effectTabConfig != null) {
+            effectTabConfig.setVisibility(effectTab == 3 ? View.VISIBLE : View.GONE);
+        }
+        int active = ContextCompat.getColor(this, R.color.ui_text_primary);
+        int idle = ContextCompat.getColor(this, R.color.ui_text_secondary);
+        if (tvEffectTabGalaxy != null) tvEffectTabGalaxy.setTextColor(effectTab == 0 ? active : idle);
+        if (tvEffectTabViper != null) tvEffectTabViper.setTextColor(effectTab == 1 ? active : idle);
+        if (tvEffectTabAmbient != null) tvEffectTabAmbient.setTextColor(effectTab == 2 ? active : idle);
+        if (tvEffectTabConfig != null) tvEffectTabConfig.setTextColor(effectTab == 3 ? active : idle);
+        if (indEffectTabGalaxy != null) {
+            indEffectTabGalaxy.setVisibility(effectTab == 0 ? View.VISIBLE : View.INVISIBLE);
+        }
+        if (indEffectTabViper != null) {
+            indEffectTabViper.setVisibility(effectTab == 1 ? View.VISIBLE : View.INVISIBLE);
+        }
+        if (indEffectTabAmbient != null) {
+            indEffectTabAmbient.setVisibility(effectTab == 2 ? View.VISIBLE : View.INVISIBLE);
+        }
+        if (indEffectTabConfig != null) {
+            indEffectTabConfig.setVisibility(effectTab == 3 ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    /** 点顶部标签：切页并回到顶部，避免上一页滚动位置带过来 */
+    private void onEffectTabClicked(int tab) {
+        selectEffectTab(tab);
+        if (effectScroll != null) effectScroll.scrollTo(0, 0);
+    }
+
+    /** 二级页：按三个标签重建预设内容 */
     private void buildPresetCards() {
         if (soundEffects == null) return;
-        fillPresetRow(effectStyleList, SoundPresetStore.styles(), null);
-        fillPresetRow(effectSceneList, SoundPresetStore.scenes(), null);
+        renderEffectHero();
+        renderShowcaseList(effectGalaxyList, SoundPresetStore.styles());
+        renderViperGrid();
+        renderShowcaseList(effectAmbientList, SoundPresetStore.scenes());
         List<SoundPreset> custom = SoundPresetStore.loadCustom(this);
         if (effectCustomSection != null) {
             effectCustomSection.setVisibility(custom.isEmpty() ? View.GONE : View.VISIBLE);
         }
         fillPresetRow(effectCustomList, custom, null);
         updatePresetBadges();
+        selectEffectTab(effectTab);
+    }
+
+    /** 顶部轮播：三张特色预设，点卡片切下一张，点圆点直达 */
+    private void renderEffectHero() {
+        if (tvHeroName == null) return;
+        int count = EFFECT_HERO_PRESETS.length;
+        if (count == 0) return;
+        heroIndex = ((heroIndex % count) + count) % count;
+        SoundPreset preset = SoundPresetStore.findPreset(this, EFFECT_HERO_PRESETS[heroIndex]);
+        if (preset == null) preset = SoundPresetStore.findPreset(this, "flat");
+        if (preset != null) {
+            tvHeroName.setText(preset.nameRes != 0 ? getString(preset.nameRes) : preset.name);
+            if (tvHeroDesc != null) {
+                tvHeroDesc.setText(preset.descRes != 0 ? getString(preset.descRes) : preset.summary());
+            }
+            if (ivHeroIcon != null) ivHeroIcon.setImageResource(presetIcon(preset.id));
+        }
+        if (effectHeroView != null) effectHeroView.setVariant(heroIndex);
+        updateHeroUseState();
+        if (effectHeroDots != null) {
+            effectHeroDots.removeAllViews();
+            for (int i = 0; i < count; i++) {
+                final int index = i;
+                int size = dp(i == heroIndex ? 8 : 6);
+                View dot = new View(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+                lp.setMarginStart(dp(5));
+                lp.setMarginEnd(dp(5));
+                dot.setLayoutParams(lp);
+                dot.setBackgroundResource(R.drawable.bg_effect_dot);
+                dot.setAlpha(i == heroIndex ? 1f : 0.28f);
+                dot.setClickable(true);
+                dot.setOnClickListener(v -> {
+                    heroIndex = index;
+                    renderEffectHero();
+                });
+                effectHeroDots.addView(dot);
+            }
+        }
+    }
+
+    private void updateHeroUseState() {
+        if (btnHeroUse == null || soundEffects == null || EFFECT_HERO_PRESETS.length == 0) return;
+        String id = EFFECT_HERO_PRESETS[heroIndex % EFFECT_HERO_PRESETS.length];
+        boolean using = id.equals(activePresetId) && !soundEffects.isUserBypass();
+        btnHeroUse.setText(using ? R.string.music_effect_in_use : R.string.music_effect_use);
+        btnHeroUse.setBackgroundResource(using
+                ? R.drawable.bg_effect_use_pill_on : R.drawable.bg_effect_use_pill);
+        btnHeroUse.setTextColor(ContextCompat.getColor(this,
+                using ? R.color.ui_on_accent : R.color.ui_accent));
+    }
+
+    private void renderShowcaseList(LinearLayout container, List<SoundPreset> presets) {
+        if (container == null) return;
+        container.removeAllViews();
+        for (final SoundPreset preset : presets) {
+            View row = getLayoutInflater().inflate(R.layout.item_effect_showcase, container, false);
+            ((TextView) row.findViewById(R.id.tvPresetName)).setText(
+                    preset.nameRes != 0 ? getString(preset.nameRes) : preset.name);
+            ((TextView) row.findViewById(R.id.tvPresetDesc)).setText(
+                    preset.descRes != 0 ? getString(preset.descRes) : preset.summary());
+            ImageView icon = row.findViewById(R.id.ivPresetIcon);
+            if (icon != null) icon.setImageResource(presetIcon(preset.id));
+            row.setTag(preset.id);
+            row.setOnClickListener(v -> applyEffectPreset(preset.id));
+            row.setOnLongClickListener(v -> {
+                showPresetActions(preset);
+                return true;
+            });
+            container.addView(row);
+        }
+        applyShowcaseStates(container);
+    }
+
+    /** 苍穹音效：两列宫格，六项特色功能各对应一条内置预设 */
+    private void renderViperGrid() {
+        if (effectViperGrid == null) return;
+        effectViperGrid.removeAllViews();
+        String[][] cards = {
+                {"smart", getString(R.string.music_effect_viper_smart), getString(R.string.music_effect_viper_smart_desc)},
+                {"hifi", getString(R.string.music_effect_viper_hifi), getString(R.string.music_effect_viper_hifi_desc)},
+                {"spatial", getString(R.string.music_effect_viper_spatial), getString(R.string.music_effect_viper_spatial_desc)},
+                {"bass", getString(R.string.music_effect_viper_bass), getString(R.string.music_effect_viper_bass_desc)},
+                {"live", getString(R.string.music_effect_viper_live), getString(R.string.music_effect_viper_live_desc)},
+                {"vocal", getString(R.string.music_effect_viper_vocal), getString(R.string.music_effect_viper_vocal_desc)}
+        };
+        LinearLayout rowView = null;
+        for (int i = 0; i < cards.length; i++) {
+            if (i % 2 == 0) {
+                rowView = new LinearLayout(this);
+                rowView.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i > 0) rlp.topMargin = dp(10);
+                rowView.setLayoutParams(rlp);
+                effectViperGrid.addView(rowView);
+            }
+            final String presetId = cards[i][0];
+            View card = getLayoutInflater().inflate(R.layout.item_effect_viper, rowView, false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i % 2 == 1) {
+                lp.leftMargin = dp(10);
+                lp.setMarginStart(dp(10));
+            }
+            card.setLayoutParams(lp);
+            ((TextView) card.findViewById(R.id.tvPresetName)).setText(cards[i][1]);
+            ((TextView) card.findViewById(R.id.tvPresetDesc)).setText(cards[i][2]);
+            ImageView icon = card.findViewById(R.id.ivPresetIcon);
+            if (icon != null) icon.setImageResource(presetIcon(presetId));
+            card.setTag(presetId);
+            card.setOnClickListener(v -> applyEffectPreset(presetId));
+            rowView.addView(card);
+            // 奇数个时补一个空位，最后一张别被拉满整行
+            if (i % 2 == 0 && i == cards.length - 1) {
+                View spacer = new View(this);
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, 1, 1f);
+                sp.leftMargin = dp(10);
+                sp.setMarginStart(dp(10));
+                spacer.setLayoutParams(sp);
+                rowView.addView(spacer);
+            }
+        }
+        applyViperStates();
+    }
+
+    private static int presetIcon(String id) {
+        if (id == null) return R.drawable.ic_music_effect_sheet;
+        switch (id) {
+            case "smart":
+                return R.drawable.ic_effect_smart;
+            case "hifi":
+            case "flat":
+                return R.drawable.ic_effect_hifi;
+            case "spatial":
+                return R.drawable.ic_effect_spatial;
+            case "bass":
+            case "sport":
+                return R.drawable.ic_effect_bass;
+            case "live":
+                return R.drawable.ic_effect_live;
+            case "vocal":
+                return R.drawable.ic_effect_vocal;
+            case "acoustic":
+                return R.drawable.ic_effect_acoustic;
+            case "hiphop":
+                return R.drawable.ic_effect_hiphop;
+            case "ancient":
+                return R.drawable.ic_effect_ancient;
+            case "acg":
+                return R.drawable.ic_effect_acg;
+            case "cinema":
+                return R.drawable.ic_effect_cinema;
+            default:
+                return R.drawable.ic_music_effect_sheet;
+        }
+    }
+
+    private void applyShowcaseStates(LinearLayout list) {
+        if (list == null || soundEffects == null) return;
+        boolean bypassed = soundEffects.isUserBypass();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            Object tag = row.getTag();
+            boolean selected = tag != null && tag.equals(activePresetId) && !bypassed;
+            row.setSelected(selected);
+            TextView name = row.findViewById(R.id.tvPresetName);
+            if (name != null) {
+                name.setTextColor(ContextCompat.getColor(this,
+                        selected ? R.color.ui_accent : R.color.ui_text_primary));
+            }
+            TextView use = row.findViewById(R.id.btnPresetUse);
+            if (use != null) {
+                use.setText(selected ? R.string.music_effect_in_use : R.string.music_effect_use);
+                use.setBackgroundResource(selected
+                        ? R.drawable.bg_effect_use_pill_on : R.drawable.bg_effect_use_pill);
+                use.setTextColor(ContextCompat.getColor(this,
+                        selected ? R.color.ui_on_accent : R.color.ui_accent));
+            }
+        }
+    }
+
+    private void applyViperStates() {
+        if (effectViperGrid == null || soundEffects == null) return;
+        boolean bypassed = soundEffects.isUserBypass();
+        for (int r = 0; r < effectViperGrid.getChildCount(); r++) {
+            View row = effectViperGrid.getChildAt(r);
+            if (!(row instanceof ViewGroup)) continue;
+            ViewGroup group = (ViewGroup) row;
+            for (int c = 0; c < group.getChildCount(); c++) {
+                View card = group.getChildAt(c);
+                Object tag = card.getTag();
+                if (tag == null) continue;
+                boolean selected = tag.equals(activePresetId) && !bypassed;
+                card.setSelected(selected);
+                TextView name = card.findViewById(R.id.tvPresetName);
+                if (name != null) {
+                    name.setTextColor(ContextCompat.getColor(this,
+                            selected ? R.color.ui_accent : R.color.ui_text_primary));
+                }
+            }
+        }
     }
 
     /**
@@ -7962,10 +8254,12 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 只更新选中态与「已修改」角标，供拖动 EQ 时高频调用 */
     private void updatePresetBadges() {
         boolean modified = isActiveModified();
-        applyPresetBadges(effectStyleList, modified);
-        applyPresetBadges(effectSceneList, modified);
         applyPresetBadges(effectCustomList, modified);
         applyPresetBadges(effectSheetPresetList, modified);
+        applyShowcaseStates(effectGalaxyList);
+        applyShowcaseStates(effectAmbientList);
+        applyViperStates();
+        updateHeroUseState();
     }
 
     private void applyPresetBadges(LinearLayout list, boolean modified) {
@@ -7996,17 +8290,22 @@ public class AudioPlayerActivity extends BaseActivity {
             }
         }
 
-        // 旁通状态：按钮文字与颜色跟着变，开着的时候顶部给一条说明
+        // 底部总开关：开着 = 启用当前音效，关着 = 直出（未启用）
         boolean bypassed = soundEffects.isUserBypass();
-        if (effectBypassBar != null) {
-            effectBypassBar.setVisibility(bypassed ? View.VISIBLE : View.GONE);
+        if (swEffectEnabled != null) {
+            bindingEffectSwitch = true;
+            swEffectEnabled.setChecked(!bypassed);
+            bindingEffectSwitch = false;
         }
-        if (btnEffectBypass != null) {
-            btnEffectBypass.setText(bypassed
-                    ? R.string.music_effect_bypass_on : R.string.music_effect_bypass);
-            btnEffectBypass.setTextColor(bypassed
-                    ? ContextCompat.getColor(this, R.color.ui_accent)
-                    : ContextCompat.getColor(this, R.color.ui_text_secondary));
+        if (tvEffectEnabledTitle != null) {
+            SoundPreset active = SoundPresetStore.findPreset(this, activePresetId);
+            String name = active == null ? getString(R.string.music_effect_preset_flat)
+                    : (active.nameRes != 0 ? getString(active.nameRes) : active.name);
+            tvEffectEnabledTitle.setText(getString(R.string.music_effect_enable_prefix, name));
+        }
+        if (tvEffectEnabledSub != null) {
+            tvEffectEnabledSub.setText(bypassed
+                    ? R.string.music_effect_state_off : R.string.music_effect_state_on);
         }
 
         if (effectModeList != null) {
@@ -8196,26 +8495,10 @@ public class AudioPlayerActivity extends BaseActivity {
             }
         });
 
-        // 旁通：点一下切换，按钮文字跟着变。翻的是同一个 toneBypass 位，不是重建链路
-        final TextView btnSheetBypass = dialog.findViewById(R.id.btnEffectSheetBypass);
-        applySheetBypassLabel(btnSheetBypass);
-        btnSheetBypass.setOnClickListener(v -> {
-            soundEffects.setUserBypass(!soundEffects.isUserBypass());
-            applySheetBypassLabel(btnSheetBypass);
-        });
         dialog.findViewById(R.id.btnEffectMore).setOnClickListener(v -> {
             dialog.dismiss();
             openEffectPage(currentPage);
         });
-    }
-
-    /** 抽屉里的旁通按钮：开着显示「已旁通」并染色，关着显示「旁通」 */
-    private void applySheetBypassLabel(TextView button) {
-        if (button == null || soundEffects == null) return;
-        boolean bypassed = soundEffects.isUserBypass();
-        button.setText(bypassed ? R.string.music_effect_bypass_on : R.string.music_effect_bypass);
-        button.setTextColor(ContextCompat.getColor(this,
-                bypassed ? R.color.ui_accent : R.color.music_sheet_text_primary));
     }
 
     /** 快捷滑块是「组」操作：低音管 31/62/125Hz，高音管 4k/8k/16kHz，会覆盖这三段的独立设置 */

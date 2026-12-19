@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 预设库与「按输出设备记忆」的存取。
  *
- * <p>场景预设是内置的 6 条；设备基线是按输出路径给的一份保守修正，
+ * <p>场景预设是内置的 7 条；设备基线是按输出路径给的一份保守修正，
  * 用户看不到它，但会在选中场景后叠加。每个输出路径各自保存一份
  * 「场景 + 修正后的参数」，插拔设备时直接恢复。
  *
@@ -53,22 +53,52 @@ public final class SoundPresetStore {
 
     private static List<SoundPreset> buildStyles() {
         List<SoundPreset> list = new ArrayList<>();
+        // 流行：中频人声略提，低频收一点量感，高频保持通透
         list.add(style("pop", R.string.music_effect_preset_pop, R.string.music_effect_desc_pop,
-                new float[]{1.5f, 1f, 0f, 0f, 1f, 1.5f, 1f, 0.5f, 0f, 0f}, 0f, 0f, 0f, 0f, 0.71f, 0f, 0f, 0.5f));
+                new float[]{1.5f, 1.2f, 0.2f, 0f, 0.6f, 1.5f, 1.2f, 0.8f, 0.4f, 0f}, 0f, -1f, 0.05f, 0.06f, 0.71f, 0f, 0f, 0.5f));
+        // 摇滚：低频扎实、鼓点突出，中频略退让给乐器，高频给足亮度
         list.add(style("rock", R.string.music_effect_preset_rock, R.string.music_effect_desc_rock,
-                new float[]{2.5f, 2f, 1f, 0f, -0.5f, -0.5f, 0.5f, 1.5f, 1.5f, 1f}, 0f, -0.5f, 0.15f, 0f, 0.71f, 0f, 0f, 0.5f));
+                new float[]{2.5f, 2f, 1f, 0f, -0.5f, -0.5f, 0.5f, 1.5f, 1.5f, 1f}, 35f, -1.5f, 0.12f, 0.08f, 0.71f, 0f, 0.02f, 0.45f));
+        // 古典：几乎不动 EQ，靠一点混响和展宽补厅堂感
         list.add(style("classical", R.string.music_effect_preset_classical, R.string.music_effect_desc_classical,
-                new float[]{0.5f, 0.5f, 0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 0f, 0f}, 0f, 0f, 0f, 0f, 0.71f, 0f, 0.05f, 0.6f));
+                new float[]{0.5f, 0.5f, 0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 0f, 0f}, 0f, -0.5f, 0f, 0.1f, 0.65f, 0f, 0.07f, 0.75f));
+        // 爵士：暖一点的中低频，小空间混响，不抢细节
         list.add(style("jazz", R.string.music_effect_preset_jazz, R.string.music_effect_desc_jazz,
-                new float[]{1f, 1f, 0.5f, 0f, 0.5f, 1f, 0.5f, 0f, 0f, 0f}, 0f, 0f, 0f, 0f, 0.71f, 0f, 0.04f, 0.5f));
+                new float[]{1f, 1f, 0.5f, 0f, 0.5f, 1f, 0.5f, 0f, 0f, 0f}, 0f, -0.5f, 0.04f, 0.06f, 0.7f, 0f, 0.05f, 0.55f));
+        // 电子：深低频 + 虚拟低音，展宽给包围感
         list.add(style("electronic", R.string.music_effect_preset_electronic, R.string.music_effect_desc_electronic,
-                new float[]{3f, 2.5f, 1f, 0f, 0f, 0f, 0.5f, 1.5f, 2f, 2f}, 45f, -1f, 0.2f, 0.06f, 0.71f, 0f, 0f, 0.5f));
+                new float[]{3f, 2.5f, 1f, 0f, 0f, 0f, 0.5f, 1.5f, 2f, 2f}, 45f, -1.5f, 0.28f, 0.14f, 0.6f, 0f, 0.03f, 0.5f));
+        // 人声：切掉低频浑音，1k–2k 推人声，高频收一点去齿音
         list.add(style("vocal", R.string.music_effect_preset_vocal, R.string.music_effect_desc_vocal,
-                new float[]{-1f, -1f, 0f, 0.5f, 1.5f, 2f, 1.5f, 0f, -0.5f, -1f}, 70f, 0f, 0f, 0f, 0.71f, 0f, 0f, 0.5f));
+                new float[]{-1f, -1f, 0f, 0.5f, 1.5f, 2f, 1.5f, 0f, -0.5f, -1f}, 70f, -1f, 0f, 0.03f, 0.71f, 0f, 0f, 0.5f));
+        // 重低音：低频大推 + 虚拟低音补下潜，中高频略收避免糊
         list.add(style("bass", R.string.music_effect_preset_bass, R.string.music_effect_desc_bass,
-                new float[]{5f, 4.5f, 2f, 0f, 0f, -0.5f, -0.5f, 0.5f, 1f, 1f}, 0f, -1.5f, 0.35f, 0f, 0.71f, 0f, 0f, 0.5f));
+                new float[]{5f, 4.5f, 2f, 0f, 0f, -0.5f, -0.5f, 0.5f, 1f, 1f}, 0f, -2.5f, 0.45f, 0.05f, 0.71f, 0f, 0f, 0.5f));
+        // 轻音乐：中频柔化，高频微收，加一点点空间
         list.add(style("light", R.string.music_effect_preset_light, R.string.music_effect_desc_light,
-                new float[]{0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 0f, 0f, -0.5f, -0.5f}, 0f, 0f, 0f, 0f, 0.71f, 0f, 0.03f, 0.55f));
+                new float[]{0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 0f, 0f, -0.5f, -0.5f}, 0f, 0f, 0f, 0.05f, 0.71f, 0f, 0.05f, 0.65f));
+        // 民谣原声：木吉他中低频饱满，中高频保持自然，轻混响像小房间弹唱
+        list.add(style("acoustic", R.string.music_effect_preset_acoustic, R.string.music_effect_desc_acoustic,
+                new float[]{0.8f, 1f, 0.6f, 0.4f, 0.6f, 0.8f, 0.4f, 0f, 0f, 0f}, 0f, -0.5f, 0.05f, 0.05f, 0.7f, 0f, 0.04f, 0.55f));
+        // 说唱嘻哈：紧实低频 + 少量虚拟低音，人声清楚不轰头
+        list.add(style("hiphop", R.string.music_effect_preset_hiphop, R.string.music_effect_desc_hiphop,
+                new float[]{4f, 3.5f, 1.5f, 0f, -0.5f, 0.5f, 0.5f, 1f, 1f, 0.5f}, 40f, -2f, 0.3f, 0.04f, 0.71f, 0f, 0f, 0.45f));
+        // 国风古韵：中频温润，高频收一点去掉刺耳感，留一点余韵
+        list.add(style("ancient", R.string.music_effect_preset_ancient, R.string.music_effect_desc_ancient,
+                new float[]{0.5f, 0.8f, 0.5f, 0.8f, 1f, 0.8f, 0.5f, 0f, -0.5f, -1f}, 45f, -0.8f, 0.03f, 0.08f, 0.68f, 0f, 0.07f, 0.7f));
+        // 二次元：高频明亮、人声有活力，低频给一点支撑
+        list.add(style("acg", R.string.music_effect_preset_acg, R.string.music_effect_desc_acg,
+                new float[]{1f, 0.8f, 0f, 0f, 0.8f, 1.5f, 1.5f, 1.5f, 1.5f, 1f}, 50f, -1f, 0.08f, 0.1f, 0.68f, 0f, 0.03f, 0.5f));
+        // 「苍穹音效」宫格里的三条特色功能，同时也是可在「推荐」里直接选的正规预设
+        // 智能音效：轻量响度曲线，低频补一点、高频去毛刺，各设备上都不容易出错
+        list.add(style("smart", R.string.music_effect_preset_smart, R.string.music_effect_desc_smart,
+                new float[]{1.2f, 1f, 0.4f, 0f, 0.3f, 0.8f, 0.8f, 0.8f, 0.6f, 0.4f}, 35f, -1f, 0.1f, 0.08f, 0.71f, 0f, 0.02f, 0.5f));
+        // 一键HiFi：全直通，只保证不做多余染色
+        list.add(style("hifi", R.string.music_effect_preset_hifi, R.string.music_effect_desc_hifi,
+                new float[]{0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f}, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.5f));
+        // 3D环绕：大幅展宽 + 少量混响，交叉馈送保持标准，声场更开阔
+        list.add(style("spatial", R.string.music_effect_preset_spatial, R.string.music_effect_desc_spatial,
+                new float[]{0.8f, 0.8f, 0.2f, 0f, 0f, 0.4f, 0.6f, 0.6f, 0.4f, 0.4f}, 40f, -1f, 0.12f, 0.28f, 0.7f, 0f, 0.08f, 0.65f));
         return list;
     }
 
@@ -96,18 +126,27 @@ public final class SoundPresetStore {
 
     private static List<SoundPreset> buildScenes() {
         List<SoundPreset> list = new ArrayList<>();
+        // 直通：什么都不做，方便对照
         list.add(scene("flat", R.string.music_effect_preset_flat, R.string.music_effect_desc_flat,
                 new float[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.5f));
+        // 通勤/外放：切掉低频车噪，中频人声补一点，高频收掉尖锐感
         list.add(scene("commute", R.string.music_effect_preset_commute, R.string.music_effect_desc_commute,
                 new float[]{2.5f, 2f, 1f, 0f, 1.5f, 1f, 0f, 0f, -1f, -1f}, 90f, -1.5f, 0.1f, 0f, 0.71f, 0f, 0f, 0.5f));
+        // 运动：低频和节奏感拉满，高频提亮提神
         list.add(scene("sport", R.string.music_effect_preset_sport, R.string.music_effect_desc_sport,
                 new float[]{4f, 3.5f, 1.5f, 0f, 0f, 0f, 0f, 1f, 1.5f, 1.5f}, 55f, -2f, 0.2f, 0.05f, 0.71f, 0f, 0f, 0.5f));
+        // 睡前/放松：削高频、柔化中频，一点点混响帮助放松
         list.add(scene("sleep", R.string.music_effect_preset_sleep, R.string.music_effect_desc_sleep,
-                new float[]{0f, 0f, 0f, 1f, 1f, 0f, 0f, -1f, -2f, -3f}, 0f, 0f, 0f, 0f, 0.71f, 0f, 0.06f, 0.6f));
+                new float[]{0f, 0f, 0f, 1f, 1f, 0f, 0f, -1f, -2f, -3f}, 0f, 0f, 0f, 0.04f, 0.71f, 0f, 0.06f, 0.6f));
+        // 专注/工作：人声频段清晰，高频收敛，不加多余空间感
         list.add(scene("focus", R.string.music_effect_preset_focus, R.string.music_effect_desc_focus,
-                new float[]{0f, 0f, 0f, 0f, 1f, 0f, 0f, -1f, -1f, -1f}, 0f, 0f, 0f, 0f, 0.6f, 0f, 0f, 0.5f));
+                new float[]{0f, 0f, 0f, 0f, 1f, 0f, 0f, -1f, -1f, -1f}, 0f, 0f, 0f, 0.03f, 0.6f, 0f, 0f, 0.5f));
+        // Live氛围：展宽 + 长一点的混响，像站在舞台前
         list.add(scene("live", R.string.music_effect_preset_live, R.string.music_effect_desc_live,
-                new float[]{1f, 1f, 0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f}, 40f, -1f, 0f, 0.08f, 0.71f, 0f, 0.08f, 0.5f));
+                new float[]{1f, 1f, 0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f}, 40f, -1f, 0.05f, 0.1f, 0.71f, 0f, 0.09f, 0.7f));
+        // 影院观影：低频氛围 + 人声对白清楚 + 开阔声场
+        list.add(scene("cinema", R.string.music_effect_preset_cinema, R.string.music_effect_desc_cinema,
+                new float[]{2f, 1.5f, 0.5f, 0f, 0.5f, 1f, 1f, 0.5f, 0.5f, 0.5f}, 35f, -1.2f, 0.22f, 0.18f, 0.65f, 0f, 0.06f, 0.6f));
         return list;
     }
 

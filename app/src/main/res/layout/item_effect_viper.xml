@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 蝰蛇音效宫格卡片：图标 + 名称 + 一句话说明 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_effect_viper_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:minHeight="132dp"
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingLeft="14dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="14dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="16dp">
+
+    <FrameLayout
+        android:layout_width="@dimen/vs_120"
+        android:layout_height="@dimen/vs_120"
+        android:background="@drawable/bg_music_circle_soft">
+
+        <ImageView
+            android:id="@+id/ivPresetIcon"
+            android:layout_width="@dimen/vs_56"
+            android:layout_height="@dimen/vs_56"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_music_effect_sheet"
+            android:tint="@color/ui_accent" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvPresetName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/ts_18" />
+
+    <TextView
+        android:id="@+id/tvPresetDesc"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/ui_text_tertiary"
+        android:textSize="@dimen/ts_14" />
+</LinearLayout>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 音效推荐/场景列表的一行：圆形图标 + 名称描述 + 使用按钮 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_effect_showcase_row"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/vs_140"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingLeft="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingRight="12dp"
+    android:paddingBottom="10dp">
+
+    <FrameLayout
+        android:layout_width="@dimen/vs_120"
+        android:layout_height="@dimen/vs_120"
+        android:background="@drawable/bg_music_circle_soft">
+
+        <ImageView
+            android:id="@+id/ivPresetIcon"
+            android:layout_width="@dimen/vs_56"
+            android:layout_height="@dimen/vs_56"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_music_effect_sheet"
+            android:tint="@color/ui_accent" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginLeft="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvPresetName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_18" />
+
+        <TextView
+            android:id="@+id/tvPresetDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btnPresetUse"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginLeft="10dp"
+        android:background="@drawable/bg_effect_use_pill"
+        android:gravity="center"
+        android:minWidth="64dp"
+        android:paddingStart="14dp"
+        android:paddingLeft="14dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="14dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="6dp"
+        android:text="@string/music_effect_use"
+        android:textColor="@color/ui_accent"
+        android:textSize="@dimen/ts_14" />
+</LinearLayout>

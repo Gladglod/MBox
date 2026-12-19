@@ -128,24 +128,9 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/btnEffectSheetBypass"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/vs_120"
-                android:layout_weight="1"
-                android:background="@drawable/bg_music_sheet_row"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/music_effect_bypass"
-                android:textColor="@color/music_sheet_text_primary"
-                android:textSize="@dimen/ts_18" />
-
-            <TextView
                 android:id="@+id/btnEffectMore"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/vs_120"
-                android:layout_marginStart="10dp"
-                android:layout_marginLeft="10dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_music_sheet_row"
                 android:clickable="true"
