@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "note": "候选探测表：仅列出可运行时验证的系统 Feature 与 Intent action。所有条目都只是候选，必须经 PackageManager 实测才算 DETECTED；探测不到按未发现处理，不代表设备不支持任何音效。厂商音效是否真正启用没有公开 API 可读。",
+  "probes": [
+    {
+      "id": "xiaomi_sound_entry",
+      "label": "小米系统音效设置候选入口",
+      "minApi": 23,
+      "features": [
+        "com.miui.feature.audio",
+        "com.xiaomi.feature.audio"
+      ],
+      "intentActions": [
+        "miui.intent.action.SOUND_SETTINGS",
+        "miui.intent.action.MI_SOUND_SETTINGS"
+      ]
+    },
+    {
+      "id": "vivo_sound_entry",
+      "label": "vivo 系统音效设置候选入口",
+      "minApi": 23,
+      "features": [
+        "com.vivo.feature.audio",
+        "com.vivo.feature.sound"
+      ],
+      "intentActions": [
+        "com.vivo.settings.SOUND_SETTINGS",
+        "com.vivo.audio.action.SOUND_EFFECT_SETTINGS"
+      ]
+    },
+    {
+      "id": "oppo_sound_entry",
+      "label": "OPPO 系统音效设置候选入口",
+      "minApi": 23,
+      "features": [
+        "com.oplus.feature.audio",
+        "com.oppo.feature.audio"
+      ],
+      "intentActions": [
+        "com.oplus.audio.action.SOUND_SETTINGS",
+        "com.oppo.audio.action.SOUND_SETTINGS"
+      ]
+    },
+    {
+      "id": "honor_sound_entry",
+      "label": "荣耀系统音效设置候选入口",
+      "minApi": 23,
+      "features": [
+        "com.honor.feature.audio",
+        "com.hihonor.feature.audio"
+      ],
+      "intentActions": [
+        "com.honor.intent.action.SOUND_SETTINGS",
+        "com.hihonor.intent.action.SOUND_SETTINGS"
+      ]
+    }
+  ]
+}

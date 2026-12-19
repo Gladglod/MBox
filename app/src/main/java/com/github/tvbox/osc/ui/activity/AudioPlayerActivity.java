@@ -87,6 +87,8 @@ import com.github.tvbox.osc.music.dsp.SoundEffectRenderersFactory;
 import com.github.tvbox.osc.music.dsp.SoundPreset;
 import com.github.tvbox.osc.music.dsp.SoundPresetStore;
 import com.github.tvbox.osc.music.dsp.SystemEffectDetector;
+import com.github.tvbox.osc.music.compat.CompatState;
+import com.github.tvbox.osc.music.compat.SystemAudioCompatManager;
 import com.github.tvbox.osc.music.api.MusicBoard;
 import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
@@ -623,6 +625,12 @@ public class AudioPlayerActivity extends BaseActivity {
     private SwitchCompat swEffectLoudness;
     private SwitchCompat swEffectDeviceMemory;
     private SwitchCompat swEffectFine;
+    /** 系统音效兼容（P1）：状态块与开关 */
+    private SystemAudioCompatManager audioCompat;
+    private SwitchCompat swSystemCompat;
+    private TextView tvCompatSummary;
+    private TextView tvCompatStatus;
+    private boolean bindingCompatSwitch;
     private TextView btnEffectBypass;
     private View effectFinePanel;
     private TextView tvEffectFineBand;
@@ -1056,6 +1064,9 @@ public class AudioPlayerActivity extends BaseActivity {
         player = new ExoPlayer.Builder(this)
                 .setRenderersFactory(new SoundEffectRenderersFactory(this, soundEffects))
                 .build();
+        // 系统音效兼容：在首次 prepare 前把应用自有 audio session 绑定给音乐实例；
+        // 绑定失败只回退默认 session，不影响普通播放
+        if (audioCompat != null) audioCompat.attachPlayer(player);
         // 「与其他应用一起播放」开启时不处理音频焦点，可以和别的 App 同时出声
         playWithOthers = getSetting("play_with_others", false);
         player.setAudioAttributes(new AudioAttributes.Builder()
@@ -7097,6 +7108,9 @@ public class AudioPlayerActivity extends BaseActivity {
     private void initSoundEffects() {
         soundEffects = SoundEffectEngine.get();
         soundEffects.init(this);
+        // 系统音效兼容：读取开关、加载候选探测表并做一次能力探测
+        audioCompat = SystemAudioCompatManager.get();
+        audioCompat.init(this);
         systemEffectMode = getSharedPreferences(PREF_SETTINGS, MODE_PRIVATE)
                 .getInt(KEY_SYSTEM_EFFECT_MODE, SYSTEM_EFFECT_AUTO);
         effectRoute = OutputRoute.detect(this);
@@ -7297,6 +7311,25 @@ public class AudioPlayerActivity extends BaseActivity {
         swEffectLoudness = effectPage.findViewById(R.id.swEffectLoudness);
         swEffectDeviceMemory = effectPage.findViewById(R.id.swEffectDeviceMemory);
         swEffectFine = effectPage.findViewById(R.id.swEffectFine);
+        swSystemCompat = effectPage.findViewById(R.id.swSystemCompat);
+        tvCompatSummary = effectPage.findViewById(R.id.tvCompatSummary);
+        tvCompatStatus = effectPage.findViewById(R.id.tvCompatStatus);
+        swSystemCompat.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (bindingCompatSwitch) return;
+            if (audioCompat != null) audioCompat.setCompatEnabled(isChecked);
+            refreshEffectPage();
+        });
+        effectPage.findViewById(R.id.btnCompatOpenSettings).setOnClickListener(v -> {
+            if (audioCompat == null) return;
+            if (!audioCompat.openSystemSettings(this)) {
+                toast(getString(R.string.music_compat_open_failed));
+            }
+        });
+        effectPage.findViewById(R.id.btnCompatRecheck).setOnClickListener(v -> {
+            if (audioCompat != null) audioCompat.refresh("manual");
+            refreshEffectPage();
+            toast(getString(R.string.music_compat_rechecked));
+        });
         btnEffectBypass = effectPage.findViewById(R.id.btnEffectBypass);
         effectFinePanel = effectPage.findViewById(R.id.effectFinePanel);
         tvEffectFineBand = effectPage.findViewById(R.id.tvEffectFineBand);
@@ -7951,6 +7984,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private void refreshEffectPage() {
         if (effectPage == null || soundEffects == null) return;
         updateSystemTakeover();
+        refreshCompatBlock();
 
         boolean takeover = soundEffects.isSystemTakeover();
         if (effectStatusBar != null) {
@@ -8041,6 +8075,38 @@ public class AudioPlayerActivity extends BaseActivity {
         if (swEffectDeviceMemory != null) {
             swEffectDeviceMemory.setChecked(SoundPresetStore.isDeviceMemoryEnabled(this));
         }
+    }
+
+    /** 系统音效兼容状态块：只展示可验证的事实，不宣称厂商音效已开启 */
+    private void refreshCompatBlock() {
+        if (audioCompat == null || swSystemCompat == null) return;
+        CompatState state = audioCompat.getState();
+        bindingCompatSwitch = true;
+        swSystemCompat.setChecked(state.compatEnabled);
+        bindingCompatSwitch = false;
+        if (tvCompatSummary != null) {
+            tvCompatSummary.setText(state.compatEnabled
+                    ? R.string.music_compat_summary_on
+                    : R.string.music_compat_summary_off);
+        }
+        if (tvCompatStatus == null) return;
+        String sessionText = state.sessionAppOwned
+                ? getString(R.string.music_compat_session_app, state.sessionId)
+                : getString(R.string.music_compat_session_default);
+        StringBuilder sb = new StringBuilder();
+        sb.append(getString(R.string.music_compat_session_line, sessionText));
+        sb.append('\n').append(getString(state.spatializerActive
+                ? R.string.music_compat_spatial_on
+                : R.string.music_compat_spatial_off));
+        if (state.vendorEntryDetected) {
+            sb.append('\n').append(getString(R.string.music_compat_vendor_detected,
+                    state.detectedLabels()));
+        } else {
+            sb.append('\n').append(getString(R.string.music_compat_vendor_none));
+        }
+        sb.append('\n').append(getString(R.string.music_compat_vendor_unknown));
+        sb.append('\n').append(getString(R.string.music_compat_note));
+        tvCompatStatus.setText(sb.toString());
     }
 
     private void cycleHighPass() {
@@ -9223,6 +9289,7 @@ public class AudioPlayerActivity extends BaseActivity {
         unregisterAudioDeviceCallback();
         // 退出前把当前输出路径上的音效配置落盘
         saveActiveRouteState();
+        if (audioCompat != null) audioCompat.onPlayerReleased();
         if (player != null) {
             player.release();
             player = null;

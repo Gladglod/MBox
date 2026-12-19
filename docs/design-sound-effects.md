@@ -771,3 +771,32 @@ private void openEffectPage(int from) {
 24. 音频处理三行：单选圈 22dp、选中为绿色，与页面其它行样式一致。
 
 
+
+## 十八、系统音效兼容（P1：会话归属 + 能力探测 + 设置引导）
+
+> 目标不是「强制开启」厂商音效，而是让系统已启用的音效链能作用于本应用播放，
+> 并在应用内提供可发现、可降级的说明与入口。厂商音效是否启用没有公开 API 可读，状态恒为未知。
+
+### 18.1 实现
+
+| 类 | 职责 |
+| --- | --- |
+| `music.compat.AudioSessionBridge` | 纯 Java。`AudioManager.generateAudioSessionId()` 生成应用自有 session，经公开 API `ExoPlayer.setAudioSessionId(int)` 绑定；关闭/生成失败/绑定异常一律回退默认 session |
+| `music.compat.ProbeSpec` / `CapabilityProbe` / `ProbeEnvironment` | 配置表驱动的候选探测，三态 `DETECTED / NOT_FOUND / UNVERIFIED`；探测异常不误报「不支持」 |
+| `music.compat.AndroidProbeEnvironment` | 只用 `PackageManager.hasSystemFeature` 与 `resolveActivity(MATCH_DEFAULT_ONLY)`；当前 targetSdk 28 不受包可见性过滤 |
+| `music.compat.SystemSettingsNavigator` | 候选入口优先、标准 `ACTION_SOUND_SETTINGS` 兜底，全部失败返回 false 由 UI 提示 |
+| `music.compat.SystemAudioCompatManager` | 门面：开关持久化（`music_audio_compat` / `compat_enabled`，默认开）、播放器 attach/release、探测刷新、日志 |
+| `assets/audio_compat_probes.json` | 候选表：仅列 Feature / Intent action 候选，运行时实测才算证据；不是支持声明 |
+
+- 接入点：`AudioPlayerActivity.initSoundEffects()` 初始化；`initPlayer()` 在首次 prepare 前 `attachPlayer(player)`；
+  `onDestroy()` 调 `onPlayerReleased()`；音效页「音频处理」下新增「系统音效兼容」块（状态、开关、打开系统音效设置、重新检测）。
+- 关闭兼容时对当前播放器调 `setAudioSessionId(0)` 回到默认 session，不重建播放器。
+- 文案只陈述事实：会话归属、空间音频是否启用、是否检测到候选入口、厂商开关状态未知。
+
+### 18.2 边界与降级
+
+- 不调用私有 API、不伪造白名单、不承诺开启 MiSound / OReality / Honor Sound / vivo 音效。
+- 默认不因未证实的厂商探测自动旁通软件音色；自动让位仍只认 `Spatializer.isEnabled()`。
+- 现有 `SoundEffectRenderersFactory` 仍关闭 offload；若某些厂商音效只在直通路径生效，P1 无法保证，后续阶段再评估。
+- 厂商专属 SDK（小米/vivo/OPPO/荣耀）留到 P3，以可选 Gradle module + feature flag 隔离，主工程零强依赖。
+- 日志统一带 `[AudioCompat]` 前缀写入 `LOG` 环形缓冲，同时内存保留最近 80 条供后续诊断页使用。

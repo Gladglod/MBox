@@ -594,6 +594,24 @@
     <string name="music_effect_on">已开启</string>
     <string name="music_effect_off">已关闭</string>
 
+    <!-- 音效 · 系统音效兼容（P1） -->
+    <string name="music_compat_title">系统音效兼容</string>
+    <string name="music_compat_summary_on">已为本应用音频分配独立会话</string>
+    <string name="music_compat_summary_off">已关闭，使用系统默认会话</string>
+    <string name="music_compat_session_app">%1$d（应用分配）</string>
+    <string name="music_compat_session_default">默认（未分配）</string>
+    <string name="music_compat_session_line">音频会话：%1$s</string>
+    <string name="music_compat_spatial_on">系统空间音频：已启用（软件音色自动让位）</string>
+    <string name="music_compat_spatial_off">系统空间音频：未检测到启用</string>
+    <string name="music_compat_vendor_detected">检测到系统音效设置候选入口：%1$s</string>
+    <string name="music_compat_vendor_none">未检测到厂商音效设置候选入口（不代表系统未启用音效）</string>
+    <string name="music_compat_vendor_unknown">无法从应用内确认厂商音效开关状态，请到系统设置查看</string>
+    <string name="music_compat_note">本应用只让系统已启用的音效链正常作用于播放，不会替你开启或修改厂商音效。</string>
+    <string name="music_compat_open_settings">打开系统音效设置</string>
+    <string name="music_compat_recheck">重新检测</string>
+    <string name="music_compat_rechecked">已重新检测系统音效状态</string>
+    <string name="music_compat_open_failed">无法打开系统音效设置，请手动到系统设置中查看</string>
+
     <!-- 音效 · 第二阶段 -->
     <string name="music_effect_section_enhance">增强</string>
     <string name="music_effect_section_space">空间</string>
