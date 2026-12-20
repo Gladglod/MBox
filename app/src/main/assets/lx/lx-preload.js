@@ -55,7 +55,9 @@
       }));
     };
   }
-  var handlers = {};
+  // 按脚本隔离 request handler：原实现是 handlers['request'] 单槽位，
+  // 多条 LX 脚本都调用 on('request') 时后者覆盖前者，导致切到后面的源全失败。
+  var handlers = {}; // scriptId -> { eventName: handler }
   var requestCallbacks = {};
   var requestSeq = 0;
   // 当前正在执行的脚本，send 的时候一起带给原生，方便把平台归到具体脚本上
@@ -222,7 +224,9 @@
       rawScript: ''
     },
     on: function (name, handler) {
-      handlers[String(name)] = handler;
+      var sid = currentScript.id || '';
+      if (!handlers[sid]) handlers[sid] = {};
+      handlers[sid][String(name)] = handler;
     },
     send: function (name, data) {
       nativeCall('send', stringify({
@@ -293,8 +297,18 @@
    * 返回值有意义：同步结果当场回传，promise 结果把 then 链返回出去，
    * 让原生侧 evaluate 的微任务泵有机会把它跑完（QuickJS 不会自动执行 job）。
    */
-  globalThis.__lx_dispatch__ = function (action, infoJson, requestKey) {
-    var handler = handlers['request'];
+  globalThis.__lx_dispatch__ = function (action, infoJson, requestKey, scriptId) {
+    var bucket = (scriptId && handlers[scriptId]) || handlers[''] || {};
+    var handler = bucket['request'];
+    if (typeof handler !== 'function') {
+      // 兼容老脚本：没走 __lx_set_script_info__ 时扫一遍所有 handler
+      for (var k in handlers) {
+        if (handlers[k] && typeof handlers[k]['request'] === 'function') {
+          handler = handlers[k]['request'];
+          break;
+        }
+      }
+    }
     if (typeof handler !== 'function') {
       nativeCall('result', stringify({ requestKey: requestKey, error: 'Request event is not defined' }));
       return null;

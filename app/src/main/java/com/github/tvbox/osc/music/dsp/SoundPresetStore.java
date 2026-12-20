@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 预设库与「按输出设备记忆」的存取。
  *
- * <p>场景预设是内置的 7 条；设备基线是按输出路径给的一份保守修正，
+ * <p>场景预设是内置的 7 条；特色功能（苍穹音效宫格）单独一份，设备基线是按输出路径给的一份保守修正，
  * 用户看不到它，但会在选中场景后叠加。每个输出路径各自保存一份
  * 「场景 + 修正后的参数」，插拔设备时直接恢复。
  *
@@ -30,6 +30,7 @@ public final class SoundPresetStore {
     private static final String KEY_CUSTOM_LIST = "list";
     /** 内置预设不可变，缓存住；拖 EQ 时每次都要查一遍，不能每次都 new 十几个对象 */
     private static List<SoundPreset> styleCache;
+    private static List<SoundPreset> featureCache;
     private static List<SoundPreset> sceneCache;
     /** 自定义预设同理：拖动过程中每秒几十次查表，不能每次都解析 JSON */
     private static List<SoundPreset> customCache;
@@ -68,12 +69,6 @@ public final class SoundPresetStore {
         // 电子：深低频 + 虚拟低音，展宽给包围感
         list.add(style("electronic", R.string.music_effect_preset_electronic, R.string.music_effect_desc_electronic,
                 new float[]{3f, 2.5f, 1f, 0f, 0f, 0f, 0.5f, 1.5f, 2f, 2f}, 45f, -1.5f, 0.28f, 0.14f, 0.6f, 0f, 0.03f, 0.5f));
-        // 人声：切掉低频浑音，1k–2k 推人声，高频收一点去齿音
-        list.add(style("vocal", R.string.music_effect_preset_vocal, R.string.music_effect_desc_vocal,
-                new float[]{-1f, -1f, 0f, 0.5f, 1.5f, 2f, 1.5f, 0f, -0.5f, -1f}, 70f, -1f, 0f, 0.03f, 0.71f, 0f, 0f, 0.5f));
-        // 重低音：低频大推 + 虚拟低音补下潜，中高频略收避免糊
-        list.add(style("bass", R.string.music_effect_preset_bass, R.string.music_effect_desc_bass,
-                new float[]{5f, 4.5f, 2f, 0f, 0f, -0.5f, -0.5f, 0.5f, 1f, 1f}, 0f, -2.5f, 0.45f, 0.05f, 0.71f, 0f, 0f, 0.5f));
         // 轻音乐：中频柔化，高频微收，加一点点空间
         list.add(style("light", R.string.music_effect_preset_light, R.string.music_effect_desc_light,
                 new float[]{0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 0f, 0f, -0.5f, -0.5f}, 0f, 0f, 0f, 0.05f, 0.71f, 0f, 0.05f, 0.65f));
@@ -89,7 +84,20 @@ public final class SoundPresetStore {
         // 二次元：高频明亮、人声有活力，低频给一点支撑
         list.add(style("acg", R.string.music_effect_preset_acg, R.string.music_effect_desc_acg,
                 new float[]{1f, 0.8f, 0f, 0f, 0.8f, 1.5f, 1.5f, 1.5f, 1.5f, 1f}, 50f, -1f, 0.08f, 0.1f, 0.68f, 0f, 0.03f, 0.5f));
-        // 「苍穹音效」宫格里的三条特色功能，同时也是可在「推荐」里直接选的正规预设
+        return list;
+    }
+
+    /**
+     * 「苍穹音效」六项特色功能：智能音效 / 一键HiFi / 3D环绕 / 超重低音 / 虚拟现场 / 纯净人声。
+     * 单独成表，不再放进 {@link #styles()} 或 {@link #scenes()}，避免三个标签页里重复出现同一项。
+     */
+    public static List<SoundPreset> features() {
+        if (featureCache == null) featureCache = buildFeatures();
+        return featureCache;
+    }
+
+    private static List<SoundPreset> buildFeatures() {
+        List<SoundPreset> list = new ArrayList<>();
         // 智能音效：轻量响度曲线，低频补一点、高频去毛刺，各设备上都不容易出错
         list.add(style("smart", R.string.music_effect_preset_smart, R.string.music_effect_desc_smart,
                 new float[]{1.2f, 1f, 0.4f, 0f, 0.3f, 0.8f, 0.8f, 0.8f, 0.6f, 0.4f}, 35f, -1f, 0.1f, 0.08f, 0.71f, 0f, 0.02f, 0.5f));
@@ -99,6 +107,15 @@ public final class SoundPresetStore {
         // 3D环绕：大幅展宽 + 少量混响，交叉馈送保持标准，声场更开阔
         list.add(style("spatial", R.string.music_effect_preset_spatial, R.string.music_effect_desc_spatial,
                 new float[]{0.8f, 0.8f, 0.2f, 0f, 0f, 0.4f, 0.6f, 0.6f, 0.4f, 0.4f}, 40f, -1f, 0.12f, 0.28f, 0.7f, 0f, 0.08f, 0.65f));
+        // 重低音：低频大推 + 虚拟低音补下潜，中高频略收避免糊
+        list.add(style("bass", R.string.music_effect_preset_bass, R.string.music_effect_desc_bass,
+                new float[]{5f, 4.5f, 2f, 0f, 0f, -0.5f, -0.5f, 0.5f, 1f, 1f}, 0f, -2.5f, 0.45f, 0.05f, 0.71f, 0f, 0f, 0.5f));
+        // 虚拟现场：展宽 + 长一点的混响，像站在舞台前
+        list.add(style("live", R.string.music_effect_preset_live, R.string.music_effect_desc_live,
+                new float[]{1f, 1f, 0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f}, 40f, -1f, 0.05f, 0.1f, 0.71f, 0f, 0.09f, 0.7f));
+        // 人声：切掉低频浑音，1k–2k 推人声，高频收一点去齿音
+        list.add(style("vocal", R.string.music_effect_preset_vocal, R.string.music_effect_desc_vocal,
+                new float[]{-1f, -1f, 0f, 0.5f, 1.5f, 2f, 1.5f, 0f, -0.5f, -1f}, 70f, -1f, 0f, 0.03f, 0.71f, 0f, 0f, 0.5f));
         return list;
     }
 
@@ -141,9 +158,9 @@ public final class SoundPresetStore {
         // 专注/工作：人声频段清晰，高频收敛，不加多余空间感
         list.add(scene("focus", R.string.music_effect_preset_focus, R.string.music_effect_desc_focus,
                 new float[]{0f, 0f, 0f, 0f, 1f, 0f, 0f, -1f, -1f, -1f}, 0f, 0f, 0f, 0.03f, 0.6f, 0f, 0f, 0.5f));
-        // Live氛围：展宽 + 长一点的混响，像站在舞台前
-        list.add(scene("live", R.string.music_effect_preset_live, R.string.music_effect_desc_live,
-                new float[]{1f, 1f, 0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f}, 40f, -1f, 0.05f, 0.1f, 0.71f, 0f, 0.09f, 0.7f));
+        // 派对现场：低频有弹性、人声热闹，混响比 Live 略短更贴耳
+        list.add(scene("party", R.string.music_effect_preset_party, R.string.music_effect_desc_party,
+                new float[]{2f, 1.8f, 0.8f, 0f, 0.5f, 0.8f, 0.8f, 1.2f, 1.2f, 1f}, 45f, -1.2f, 0.18f, 0.12f, 0.68f, 0f, 0.06f, 0.55f));
         // 影院观影：低频氛围 + 人声对白清楚 + 开阔声场
         list.add(scene("cinema", R.string.music_effect_preset_cinema, R.string.music_effect_desc_cinema,
                 new float[]{2f, 1.5f, 0.5f, 0f, 0.5f, 1f, 1f, 0.5f, 0.5f, 0.5f}, 35f, -1.2f, 0.22f, 0.18f, 0.65f, 0f, 0.06f, 0.6f));
@@ -170,6 +187,9 @@ public final class SoundPresetStore {
     public static SoundPreset findScene(String id) {
         if (id == null) return null;
         for (SoundPreset p : styles()) {
+            if (id.equals(p.id)) return p;
+        }
+        for (SoundPreset p : features()) {
             if (id.equals(p.id)) return p;
         }
         for (SoundPreset p : scenes()) {

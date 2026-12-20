@@ -38,6 +38,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -94,7 +95,9 @@ import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
 import com.github.tvbox.osc.ui.dialog.ManualResolveDialog;
 import com.github.tvbox.osc.ui.dialog.SourceUrlDialog;
+import com.github.tvbox.osc.ui.dialog.StartupSectionDialog;
 import com.github.tvbox.osc.ui.adapter.MusicPlaylistAdapter;
+import com.github.tvbox.osc.ui.widget.ColorPickerView;
 import com.github.tvbox.osc.ui.widget.EffectEqView;
 import com.github.tvbox.osc.ui.widget.MusicCoverView;
 import com.github.tvbox.osc.ui.widget.MusicMiniPlayerView;
@@ -395,10 +398,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvDlAlpha;
     private SeekBar sbDlMaxLines;
     private TextView tvDlMaxLines;
-    private LinearLayout dlColorRow;
     private LinearLayout dlHAlignRow;
     private LinearLayout dlVAlignRow;
+    private View rowDlColor;
+    private View viewDlColorSwatch;
     private boolean refreshingDesktopLyrics;
+    /** 音乐模块是否在前台：桌面歌词只在前台之外（或桌面歌词设置页）显示 */
+    private boolean appInForeground = true;
     private SwitchCompat swDlLock;
     private View rowDlReset;
     private SwitchCompat swDlBackground;
@@ -636,8 +642,8 @@ public class AudioPlayerActivity extends BaseActivity {
     private int effectTab;
     /** 顶部轮播当前显示第几个 */
     private int heroIndex;
-    /** 顶部轮播的预设 id */
-    private static final String[] EFFECT_HERO_PRESETS = {"vocal", "spatial", "live", "bass", "smart"};
+    /** 顶部轮播的预设 id（取自乾坤音效自己的风格预设，避免和苍穹音效重复） */
+    private static final String[] EFFECT_HERO_PRESETS = {"pop", "electronic", "acoustic", "hiphop", "acg"};
     /** 抽屉里的那一份预设列表，抽屉关掉就置空，免得角标刷到已销毁的视图上 */
     private LinearLayout effectSheetPresetList;
     private LinearLayout effectModeList;
@@ -803,6 +809,15 @@ public class AudioPlayerActivity extends BaseActivity {
     private Runnable lyricTimeoutRunnable;
     /** 确认没有歌词的歌，短时间内不再跨平台翻一遍 */
     private final Map<String, Long> lyricFailureCache = new HashMap<>();
+    /** 当前显示歌词的最后时间与来源平台，用于和歌曲时长比对 */
+    private long lyricEndMs;
+    private String lyricPlatform = "";
+    /** 用户手动指定了歌词来源：不自动替换成别的平台 */
+    private boolean lyricManualPick;
+    /** 本次加载是否已经做过「歌词结束时间 vs 歌曲时长」的跨平台比对 */
+    private boolean lyricDurationChecked;
+    /** 当前曲目在播放器里确认过的时长：bindTrack 清零，READY 后写入 */
+    private long currentDurationMs;
 
     @Override
     protected int getLayoutResID() {
@@ -969,7 +984,8 @@ public class AudioPlayerActivity extends BaseActivity {
         tvDlAlpha = findViewById(R.id.tvDlAlpha);
         sbDlMaxLines = findViewById(R.id.sbDlMaxLines);
         tvDlMaxLines = findViewById(R.id.tvDlMaxLines);
-        dlColorRow = findViewById(R.id.dlColorRow);
+        rowDlColor = findViewById(R.id.rowDlColor);
+        viewDlColorSwatch = findViewById(R.id.viewDlColorSwatch);
         dlHAlignRow = findViewById(R.id.dlHAlignRow);
         dlVAlignRow = findViewById(R.id.dlVAlignRow);
         swDlLock = findViewById(R.id.swDlLock);
@@ -1131,6 +1147,11 @@ public class AudioPlayerActivity extends BaseActivity {
                     player.seekTo(pendingSeekMs);
                     pendingSeekMs = 0;
                 }
+                if (playbackState == Player.STATE_READY && player != null) {
+                    // 时长确认后再比对一次歌词完整性（刚切歌时歌词可能先于时长到达）
+                    currentDurationMs = safeDuration();
+                    checkLyricDurationMatch();
+                }
                 if (playbackState == Player.STATE_ENDED) onTrackEnded();
             }
 
@@ -1231,6 +1252,12 @@ public class AudioPlayerActivity extends BaseActivity {
             public void onClick(View v) {
                 showPage(PAGE_HOME, true);
             }
+        });
+        // 长按音乐首页按钮 = 退出整个音乐模块（从 Music 标签移过来的后门）
+        btnMusicHome.setOnLongClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            finish();
+            return true;
         });
         btnMusicSettings.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1672,13 +1699,11 @@ public class AudioPlayerActivity extends BaseActivity {
                 showTab(false);
             }
         });
-        // 长按 Music 退出整个音乐模块（顶栏没有返回箭头，这是留的一个后门）
-        tvTabMusic.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                finish();
-                return true;
-            }
+        // 长按 Music 选择软件启动后进入的板块（原退出逻辑已移到音乐首页按钮）
+        tvTabMusic.setOnLongClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            StartupSectionDialog.show(this);
+            return true;
         });
         tvTabLibrary.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2334,6 +2359,15 @@ public class AudioPlayerActivity extends BaseActivity {
                 }
             });
         }
+        // 点音质标签：打开音质切换抽屉
+        if (tvQualityChip != null) {
+            tvQualityChip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showQuickQualitySheet();
+                }
+            });
+        }
         // 点小行歌词直接进完整歌词页（有返回按钮/返回键可退出）
         tvLyric.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2627,6 +2661,9 @@ public class AudioPlayerActivity extends BaseActivity {
         lyricCacheKey = key;
         lyricOffsetMs = loadLyricOffset(key);
         lyricError = "";
+        lyricEndMs = 0L;
+        lyricPlatform = "";
+        lyricDurationChecked = false;
         lyricData.clear();
         lyricHasRealWords = false;
         final int token = ++lyricToken;
@@ -2656,6 +2693,7 @@ public class AudioPlayerActivity extends BaseActivity {
         };
         lyricTimeoutHandler.postDelayed(lyricTimeoutRunnable, LYRIC_TIMEOUT_MS);
         String preferred = loadLyricSourcePref(key);
+        lyricManualPick = !TextUtils.isEmpty(preferred);
         if (!TextUtils.isEmpty(preferred)) {
             // 用户手动指定了歌词来源：先走这个平台，失败再回落到自动匹配
             loadLyricFromPlatform(preferred, track, token, key, ranked, true);
@@ -2678,6 +2716,7 @@ public class AudioPlayerActivity extends BaseActivity {
                         cancelLyricTimeout();
                         sourceBalancer.recordSuccess(source, MusicSourceBalancer.LANE_LYRIC);
                         lyricFailureCache.remove(key);
+                        lyricPlatform = source;
                         applyLyric(result);
                     }
 
@@ -2723,6 +2762,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 cancelLyricTimeout();
                 sourceBalancer.recordSuccess(platform, MusicSourceBalancer.LANE_LYRIC);
                 lyricFailureCache.remove(key);
+                lyricPlatform = platform;
                 applyLyric(result);
             }
 
@@ -2730,8 +2770,12 @@ public class AudioPlayerActivity extends BaseActivity {
             public void onError(String message) {
                 if (isFinishing() || token != lyricToken) return;
                 sourceBalancer.recordFailure(platform, MusicSourceBalancer.LANE_LYRIC, message);
-                if (fallbackToAuto) loadLyricAuto(track, token, key, ranked);
-                else lyricFailed(token, key, message);
+                if (fallbackToAuto) {
+                    // 指定的来源不可用，回落到自动匹配时也参与时长比对
+                    lyricManualPick = false;
+                    lyricDurationChecked = false;
+                    loadLyricAuto(track, token, key, ranked);
+                } else lyricFailed(token, key, message);
             }
         });
     }
@@ -2813,9 +2857,17 @@ public class AudioPlayerActivity extends BaseActivity {
                     if (row == null) return;
                     TextView desc = row.findViewById(R.id.tvQualityDesc);
                     if (desc != null) {
-                        desc.setText(result.hasWords()
-                                ? R.string.music_lyric_source_words
-                                : R.string.music_lyric_source_line);
+                        long duration = currentDurationMs > 0L ? currentDurationMs : safeDuration();
+                        long end = Lyric.lastTimeMs(parseLyricLines(result));
+                        if (lyricDurationMismatch(end, duration)) {
+                            // 只有半截的歌词标出来，方便手动挑完整的那一份
+                            desc.setText(getString(R.string.music_lyric_source_incomplete,
+                                    formatTime(end)));
+                        } else {
+                            desc.setText(result.hasWords()
+                                    ? R.string.music_lyric_source_words
+                                    : R.string.music_lyric_source_line);
+                        }
                     }
                     boolean selected = platform.equals(pref);
                     ImageView check = row.findViewById(R.id.ivQualityCheck);
@@ -2887,6 +2939,8 @@ public class AudioPlayerActivity extends BaseActivity {
         if (track == null || track.isLocal()) return;
         final String key = track.source + ":" + track.id;
         saveLyricSourcePref(key, platform);
+        lyricManualPick = !TextUtils.isEmpty(platform);
+        lyricDurationChecked = false;
         if (cached != null) {
             lyricToken++;
             cancelLyricTimeout();
@@ -2894,6 +2948,7 @@ public class AudioPlayerActivity extends BaseActivity {
             lyricOffsetMs = loadLyricOffset(key);
             lyricFailureCache.remove(key);
             lyricError = "";
+            lyricPlatform = platform;
             applyLyric(cached);
         } else {
             lyricCacheKey = "";
@@ -2938,9 +2993,8 @@ public class AudioPlayerActivity extends BaseActivity {
     private void applyLyric(PlatformApi.LyricResult result) {
         lyricData.clear();
         // 有逐字就用 yrc 的逐字补到 LRC 的行上，没有就只用行级 LRC
-        lyricData.addAll(result.hasWords()
-                ? Lyric.merge(result.lrc, result.yrc)
-                : Lyric.parse(result.lrc));
+        lyricData.addAll(parseLyricLines(result));
+        lyricEndMs = Lyric.lastTimeMs(lyricData);
         lyricHasRealWords = false;
         for (Lyric.Line line : lyricData) {
             if (line.hasWords()) {
@@ -2955,6 +3009,86 @@ public class AudioPlayerActivity extends BaseActivity {
         lyricWordCursor = -1;
         renderLyricLines();
         updateLyricHighlight(player == null ? 0 : player.getCurrentPosition());
+        // 歌词最后时间对不上歌曲时长（同源歌词只有半截）时，跨平台找最贴合的一份
+        checkLyricDurationMatch();
+    }
+
+    /** 解析歌词结果：有逐字就合并，没有就只用行级 LRC */
+    private static List<Lyric.Line> parseLyricLines(PlatformApi.LyricResult result) {
+        if (result == null) return new ArrayList<>();
+        return result.hasWords() ? Lyric.merge(result.lrc, result.yrc) : Lyric.parse(result.lrc);
+    }
+
+    /** 歌词结束时间和歌曲时长差得太多：可能只有半截，或版本对不上 */
+    private static boolean lyricDurationMismatch(long lyricEndMs, long durationMs) {
+        if (lyricEndMs <= 0L || durationMs <= 0L) return false;
+        long tolerance = Math.max(15000L, durationMs / 5);
+        return Math.abs(lyricEndMs - durationMs) > tolerance;
+    }
+
+    /**
+     * 歌词结束时间和歌曲时长明显对不上时，去其它平台各取一份歌词，
+     * 选「最后一行时间最接近歌曲时长」的那一份显示；只有比当前更贴近才替换。
+     * 用户手动指定了歌词来源时不自动替换。
+     */
+    private void checkLyricDurationMatch() {
+        if (lyricManualPick || lyricDurationChecked || lyricData.isEmpty()) return;
+        final long duration = currentDurationMs;
+        if (duration <= 0L) return;
+        final MusicTrack track = currentTrack();
+        if (track == null || track.isLocal()) return;
+        final String key = track.source + ":" + track.id;
+        if (!key.equals(lyricCacheKey)) return;
+        lyricDurationChecked = true;
+        if (!lyricDurationMismatch(lyricEndMs, duration)) return;
+        final int token = lyricToken;
+        final List<String> platforms = new ArrayList<>();
+        for (String platform : browsePlatforms()) {
+            if (!TextUtils.equals(platform, track.source)) platforms.add(platform);
+        }
+        if (platforms.isEmpty()) return;
+        final long[] bestScore = {Math.abs(lyricEndMs - duration)};
+        final PlatformApi.LyricResult[] bestResult = {null};
+        final String[] bestPlatform = {""};
+        final int[] pending = {platforms.size()};
+        for (final String platform : platforms) {
+            fetchLyricFromPlatform(platform, track, new PlatformApi.LyricRichCallback() {
+                @Override
+                public void onResult(PlatformApi.LyricResult result) {
+                    pending[0]--;
+                    List<Lyric.Line> lines = parseLyricLines(result);
+                    if (!lines.isEmpty()) {
+                        long end = Lyric.lastTimeMs(lines);
+                        long score = Math.abs(end - duration);
+                        // 至少要比当前明显更贴近（>1s）才值得替换
+                        if (score < bestScore[0] - 1000L) {
+                            bestScore[0] = score;
+                            bestResult[0] = result;
+                            bestPlatform[0] = platform;
+                        }
+                    }
+                    finishLyricProbe(token, key, pending, bestResult, bestPlatform);
+                }
+
+                @Override
+                public void onError(String message) {
+                    pending[0]--;
+                    finishLyricProbe(token, key, pending, bestResult, bestPlatform);
+                }
+            });
+        }
+    }
+
+    private void finishLyricProbe(int token, String key, int[] pending,
+                                  PlatformApi.LyricResult[] bestResult, String[] bestPlatform) {
+        if (pending[0] > 0) return;
+        if (bestResult[0] == null) return;
+        if (isFinishing() || token != lyricToken) return;
+        if (!key.equals(lyricCacheKey)) return;
+        lyricPlatform = bestPlatform[0];
+        // 已经选出最匹配的一份，替换时不再触发第二轮比对
+        lyricDurationChecked = true;
+        applyLyric(bestResult[0]);
     }
 
     private void showLyricError(String message) {
@@ -5869,6 +6003,7 @@ public class AudioPlayerActivity extends BaseActivity {
                         DesktopLyricWindow.ALPHA_MIN + progress).apply()));
         sbDlMaxLines.setOnSeekBarChangeListener(simpleDlSeekListener(progress ->
                 lyricPref().edit().putInt(DesktopLyricWindow.KEY_MAX_LINES, progress + 1).apply()));
+        if (rowDlColor != null) rowDlColor.setOnClickListener(v -> showDesktopLyricColorSheet());
         buildDesktopLyricChoices();
 
         swDlLock.setChecked(desktopLyric != null && desktopLyric.isLocked());
@@ -5987,18 +6122,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void buildDesktopLyricChoices() {
         SharedPreferences pref = lyricPref();
-        if (dlColorRow != null) {
-            dlColorRow.removeAllViews();
-            String[] names = {"白", "青", "红", "金", "绿", "紫", "粉"};
-            int selectedColor = pref.getInt(DesktopLyricWindow.KEY_COLOR, 0xFFFFFFFF);
-            for (int i = 0; i < DesktopLyricWindow.COLORS.length; i++) {
-                final int color = DesktopLyricWindow.COLORS[i];
-                addDlChip(dlColorRow, names[i], color == selectedColor, color, v -> {
-                    lyricPref().edit().putInt(DesktopLyricWindow.KEY_COLOR, color).apply();
-                    commitDesktopLyricStyle();
-                });
-            }
-        }
+        updateDlColorSwatch();
         if (dlHAlignRow != null) {
             dlHAlignRow.removeAllViews();
             String[] names = {
@@ -6057,6 +6181,49 @@ public class AudioPlayerActivity extends BaseActivity {
         buildDesktopLyricChoices();
     }
 
+    private int desktopLyricColor() {
+        int color = lyricPref().getInt(DesktopLyricWindow.KEY_COLOR, 0xFFFFFFFF);
+        return color == 0 ? 0xFFFFFFFF : color;
+    }
+
+    private void updateDlColorSwatch() {
+        if (viewDlColorSwatch == null) return;
+        GradientDrawable swatch = new GradientDrawable();
+        swatch.setShape(GradientDrawable.OVAL);
+        swatch.setColor(desktopLyricColor());
+        swatch.setStroke(dp(1), ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        viewDlColorSwatch.setBackground(swatch);
+    }
+
+    /** 字体颜色：弹出调色板让用户自己选色 */
+    private void showDesktopLyricColorSheet() {
+        Dialog dialog = showBottomSheet(R.layout.music_desktop_lyric_color_sheet);
+        ColorPickerView picker = dialog.findViewById(R.id.dlColorPicker);
+        TextView preview = dialog.findViewById(R.id.tvDlColorPreview);
+        View scrim = dialog.findViewById(R.id.dlColorScrim);
+        int current = desktopLyricColor();
+        if (picker != null) {
+            picker.setColor(current);
+            picker.setOnColorChangedListener(color -> {
+                if (preview != null) preview.setTextColor(color);
+            });
+        }
+        if (preview != null) {
+            preview.setTextColor(picker != null ? picker.getColor() : current);
+        }
+        if (scrim != null) scrim.setOnClickListener(v -> dialog.dismiss());
+        View cancel = dialog.findViewById(R.id.btnDlColorCancel);
+        if (cancel != null) cancel.setOnClickListener(v -> dialog.dismiss());
+        View confirm = dialog.findViewById(R.id.btnDlColorConfirm);
+        if (confirm != null) confirm.setOnClickListener(v -> {
+            if (picker != null) {
+                lyricPref().edit().putInt(DesktopLyricWindow.KEY_COLOR, picker.getColor()).apply();
+                commitDesktopLyricStyle();
+            }
+            dialog.dismiss();
+        });
+    }
+
     /** 按配置开 / 关桌面歌词；没权限时问一次要不要去开 */
     private void applyDesktopLyricSetting(boolean notifyUser) {
         lyricDesktopOn = getSetting("desktop_lyric", false);
@@ -6066,10 +6233,17 @@ public class AudioPlayerActivity extends BaseActivity {
             if (notifyUser) toast(getString(R.string.music_dl_off));
             return;
         }
+        // 人在音乐模块里的时候不浮在界面上，只有退到后台或停在桌面歌词设置页时才显示
+        boolean showHere = !appInForeground || currentPage == PAGE_DESKTOP_LYRIC;
+        if (!showHere) {
+            desktopLyric.hide();
+            return;
+        }
         if (!DesktopLyricWindow.canDrawOverlay(this)) {
             if (notifyUser) requestOverlayPermission();
             return;
         }
+        if (desktopLyric.isShowing()) return;
         if (desktopLyric.show()) {
             setCurrentLyricLine(currentLyricLine, currentLyricIndex);
             if (notifyUser) toast(getString(R.string.music_dl_on));
@@ -6790,6 +6964,10 @@ public class AudioPlayerActivity extends BaseActivity {
      */
     private void handleResolveFailed(MusicTrack track, int index, String message) {
         if (isFinishing() || currentIndex != index) return;
+        // 解析彻底失败必须停掉播放器：切源/切歌期间为了让过渡平滑，播放器里
+        // 还留着上一首的媒体源在放。现在新地址拿不到，就必须把旧音乐停下，
+        // 否则界面写着"暂无音源"，声音却还在放上一首，看起来像切换没生效。
+        stopStalePlayback();
         // 直接在播放器界面上提示，不能只弹一个一闪而过的 toast
         final String noSource = getString(R.string.music_no_source);
         showNoSourceOnPlayer(noSource);
@@ -6806,6 +6984,21 @@ public class AudioPlayerActivity extends BaseActivity {
             resolveFailStreak = 0;
         }
         scheduleAutoSkip(index);
+    }
+
+    /**
+     * 解析失败时停掉播放器里残留的旧媒体源。prepare() 只在拿到新地址后才会
+     * stop + setMediaSource，失败路径没有这一步，旧歌会一直放到自动切歌为止。
+     */
+    private void stopStalePlayback() {
+        if (player == null) return;
+        try {
+            cancelVolumeAnimator();
+            setFade(1f);
+            player.stop();
+            updatePlayButton();
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 主播放页的状态行和小歌词行都换成提示，切歌时由 bindTrack 恢复 */
@@ -7079,6 +7272,7 @@ public class AudioPlayerActivity extends BaseActivity {
         // 换歌了：先把上一首这一段播放结算掉，再开新的一条
         pickedQuality = "";
         resumeSeekMs = 0L;
+        currentDurationMs = 0L;
         flushPlayRecord();
         beginPlayRecord(track);
         tvSongTitle.setText(track.title);
@@ -8402,6 +8596,8 @@ public class AudioPlayerActivity extends BaseActivity {
                 return R.drawable.ic_effect_acg;
             case "cinema":
                 return R.drawable.ic_effect_cinema;
+            case "party":
+                return R.drawable.ic_effect_live;
             default:
                 return R.drawable.ic_music_effect_sheet;
         }
@@ -8461,6 +8657,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private void buildPresetCards(LinearLayout container, final Runnable afterApply) {
         if (container == null || soundEffects == null) return;
         List<SoundPreset> all = new ArrayList<>(SoundPresetStore.styles());
+        all.addAll(SoundPresetStore.features());
         all.addAll(SoundPresetStore.scenes());
         all.addAll(SoundPresetStore.loadCustom(this));
         fillPresetRow(container, all, afterApply);
@@ -8839,10 +9036,18 @@ public class AudioPlayerActivity extends BaseActivity {
                 .putInt(wifi ? "quality_wifi" : "quality_mobile", index).apply();
         updateQualityLabel();
         refreshQualitySettings();
+        reloadCurrentTrackKeepingProgress();
+    }
+
+    /** 切换音质后重新解析并播放当前曲目，但保留当前播放进度和播放/暂停状态 */
+    private void reloadCurrentTrackKeepingProgress() {
         MusicTrack track = currentTrack();
-        if (track != null && !track.isLocal() && currentIndex >= 0) {
-            playAt(currentIndex, isPlaying());
-        }
+        if (track == null || track.isLocal() || currentIndex < 0) return;
+        long pos = lyricPosition();
+        boolean playing = isPlaying();
+        playAt(currentIndex, playing);
+        // playAt 里的 bindTrack 会清掉 resumeSeekMs，这里在异步解析完成前重新挂上
+        if (pos > 0L) resumeSeekMs = pos;
     }
 
     private String playModeLabel() {
@@ -8944,6 +9149,8 @@ public class AudioPlayerActivity extends BaseActivity {
         int normal = ContextCompat.getColor(this, R.color.ui_text_secondary);
         btnMusicHome.setColorFilter(page == PAGE_HOME ? accent : normal);
         btnMusicSettings.setColorFilter(page == PAGE_MINE ? accent : normal);
+        // 桌面歌词只在前台之外或桌面歌词设置页显示，切页时同步一次显隐
+        applyDesktopLyricSetting(false);
     }
 
     private void setPageVisible(View page, boolean visible) {
@@ -9051,10 +9258,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 tempQualityIndex = index;
                 updateQualityLabel();
                 dialog.dismiss();
-                MusicTrack track = currentTrack();
-                if (track != null && !track.isLocal() && currentIndex >= 0) {
-                    playAt(currentIndex, isPlaying());
-                }
+                if (index != selected) reloadCurrentTrackKeepingProgress();
             });
             list.addView(row);
         }
@@ -9803,6 +10007,9 @@ public class AudioPlayerActivity extends BaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        // 回到音乐模块：除了桌面歌词设置页，其他页面都不显示桌面歌词
+        appInForeground = true;
+        applyDesktopLyricSetting(false);
         // 通知栏 / 耳机线控的按键从这里回到本页
         MusicNotificationService.attach(remoteBridge);
         registerNoisyReceiver();
@@ -9811,6 +10018,13 @@ public class AudioPlayerActivity extends BaseActivity {
     @Override
     protected void onStop() {
         super.onStop();
+        // 离开音乐模块（回到桌面或别的应用）：桌面歌词这时候才浮出来
+        appInForeground = false;
+        if (!isChangingConfigurations() && !isFinishing()) {
+            applyDesktopLyricSetting(false);
+        } else if (desktopLyric != null) {
+            desktopLyric.hide();
+        }
         if (isChangingConfigurations() || player == null) return;
         // 「通知栏控制播放」开着：退到后台继续放，用通知栏 / 锁屏控制
         if (backgroundPlay) {

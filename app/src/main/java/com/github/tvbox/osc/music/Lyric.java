@@ -196,6 +196,20 @@ public final class Lyric {
         return lines;
     }
 
+    /** 歌词最后一行的结束时间；用来和歌曲时长比对，判断歌词是否只有半截 */
+    public static long lastTimeMs(List<Line> lines) {
+        if (lines == null || lines.isEmpty()) return 0L;
+        long max = 0L;
+        for (Line line : lines) {
+            if (line.timeMs > max) max = line.timeMs;
+            if (line.endMs > max) max = line.endMs;
+            for (Word word : line.words) {
+                if (word.endMs > max) max = word.endMs;
+            }
+        }
+        return max;
+    }
+
     /** 返回当前时间所在的歌词行；没到第一行时返回 -1 */
     public static int indexAt(List<Line> lines, long positionMs) {
         if (lines == null || lines.isEmpty()) return -1;

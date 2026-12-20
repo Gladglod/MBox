@@ -205,6 +205,8 @@
     <string name="music_effect_desc_acg">高频明亮，人声有活力</string>
     <string name="music_effect_preset_cinema">影院观影</string>
     <string name="music_effect_desc_cinema">声场开阔，对白更清晰</string>
+    <string name="music_effect_preset_party">派对现场</string>
+    <string name="music_effect_desc_party">氛围热烈，低频有弹性</string>
     <string name="audio_panel_playlist">歌单</string>
     <string name="audio_panel_settings">设置</string>
     <string name="audio_setting_source_hint">当前测试版只内置 LX 演示源；真实音源脚本的导入与源管理在后续版本接入。</string>
@@ -276,7 +278,11 @@
     <string name="music_dl_alpha_50">50%</string>
     <string name="music_dl_max_lines">最大行数</string>
     <string name="music_dl_line_count">%1$d 行</string>
-    <string name="music_dl_color">主题色</string>
+    <string name="music_dl_color">字体颜色</string>
+    <string name="music_dl_color_title">字体颜色</string>
+    <string name="music_dl_color_hint">拖动色块和色相条，选一个喜欢的颜色</string>
+    <string name="music_dl_color_preview">桌面歌词</string>
+    <string name="music_dl_color_confirm">确定</string>
     <string name="music_dl_h_align">水平对齐</string>
     <string name="music_dl_v_align">垂直对齐</string>
     <string name="music_dl_align_left">左</string>
@@ -322,6 +328,7 @@
     <string name="music_lyric_source_checking">检测中…</string>
     <string name="music_lyric_source_words">有歌词 · 逐字</string>
     <string name="music_lyric_source_line">有歌词 · 行级</string>
+    <string name="music_lyric_source_incomplete">歌词不全（到 %1$s）</string>
     <string name="music_lyric_source_none">无歌词</string>
     <string name="music_lyric_source_empty">其它平台都没找到这首歌的歌词</string>
     <string name="music_lyric_source_auto">自动匹配</string>
@@ -453,6 +460,11 @@
     <string name="music_not_support_tab">这个标签页还没有内容</string>
     <string name="music_tab_music">Music</string>
     <string name="music_tab_library">乐库</string>
+    <!-- 启动板块：长按左上角 video / music 艺术字选择 -->
+    <string name="startup_section_title">软件启动后显示</string>
+    <string name="startup_section_video">视频</string>
+    <string name="startup_section_music">音乐</string>
+    <string name="startup_section_saved">已设为启动板块：%1$s</string>
     <string name="music_search_title">搜索「%1$s」</string>
     <string name="music_search_group_local">本地</string>
     <string name="music_search_no_source">还没有可用的音源，去「设置 → 音源」里添加一个</string>

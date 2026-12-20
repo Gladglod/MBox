@@ -235,12 +235,12 @@
             android:id="@+id/btnLyricSing"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/bg_music_circle_soft"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="@string/music_lyric_sing"
-            android:textColor="@color/ui_text_secondary"
+            android:textColor="@color/ui_text_primary"
             android:textSize="@dimen/ts_14" />
 
         <TextView

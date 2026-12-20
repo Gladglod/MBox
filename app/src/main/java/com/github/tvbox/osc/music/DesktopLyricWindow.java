@@ -51,12 +51,6 @@ public class DesktopLyricWindow {
     public static final int ALPHA_DEFAULT = 100;
     public static final int MAX_LINES_DEFAULT = 2;
 
-    /** 预设主题色；白色放第一个作为默认 */
-    public static final int[] COLORS = {
-            0xFFFFFFFF, 0xFF02F8E1, 0xFFFF5C7A, 0xFFFFD166,
-            0xFF4ADE80, 0xFFA78BFA, 0xFFF472B6
-    };
-
     private static final int DRAG_SLOP_DP = 4;
 
     private final Context context;

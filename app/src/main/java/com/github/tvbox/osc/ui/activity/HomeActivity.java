@@ -42,6 +42,7 @@ import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.ui.adapter.HomePageAdapter;
 import com.github.tvbox.osc.ui.activity.SearchActivity;
 import com.github.tvbox.osc.ui.adapter.SortAdapter;
+import com.github.tvbox.osc.ui.dialog.StartupSectionDialog;
 import com.github.tvbox.osc.ui.dialog.TipDialog;
 import com.github.tvbox.osc.ui.fragment.ShortDramaFragment;
 import com.github.tvbox.osc.ui.fragment.GridFragment;
@@ -59,6 +60,7 @@ import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.HomeTabConfig;
 import com.github.tvbox.osc.util.LOG;
+import com.github.tvbox.osc.util.StartupSectionStore;
 import com.github.tvbox.osc.util.UpdateChecker;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.orhanobut.hawk.Hawk;
@@ -155,6 +157,21 @@ public class HomeActivity extends BaseActivity {
     public static int pendingTabAfterThemeSwitch = -1;
 
     @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        boolean redirectToMusic = savedInstanceState == null && StartupSectionStore.isMusic();
+        super.onCreate(savedInstanceState);
+        // 冷启动按配置直进音乐板块；HomeActivity 保留在栈里，从音乐退出后回到视频首页
+        if (redirectToMusic && isLauncherIntent(getIntent())) {
+            startActivity(new Intent(this, AudioPlayerActivity.class));
+        }
+    }
+
+    private static boolean isLauncherIntent(Intent intent) {
+        return intent != null && Intent.ACTION_MAIN.equals(intent.getAction())
+                && intent.hasCategory(Intent.CATEGORY_LAUNCHER);
+    }
+
+    @Override
     protected void init() {
         EventBus.getDefault().register(this);
         eventBusRegistered = true;
@@ -184,6 +201,12 @@ public class HomeActivity extends BaseActivity {
 
     private void initView() {
         this.homeTopBar = findViewById(R.id.homeTopBar);
+        // 长按左上角 video 艺术字：选择软件启动后进入的板块
+        findViewById(R.id.tvVideoWordmark).setOnLongClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            StartupSectionDialog.show(this);
+            return true;
+        });
         this.mTabLayout = findViewById(R.id.mTabLayout);
         this.mViewPager = findViewById(R.id.mViewPager);
         this.inlineFilterBar = findViewById(R.id.inlineFilterBar);
@@ -1361,6 +1384,11 @@ public class HomeActivity extends BaseActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // 点应用图标重新进入：按配置进音乐板块
+        if (isLauncherIntent(intent) && StartupSectionStore.isMusic()) {
+            startActivity(new Intent(this, AudioPlayerActivity.class));
+            return;
+        }
         // 点应用图标 → 直接回到播放页（对齐其他播放软件的小窗后台体验）：
         // launcher 重新进入（singleTop）时若播放页会话还活着，路由回播放任务。
         // 仅识别 launcher 意图（ACTION_MAIN + LAUNCHER），内部跳转/重启不触发，

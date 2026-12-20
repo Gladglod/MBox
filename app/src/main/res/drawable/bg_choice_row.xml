@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  通用单选列表项背景：未选中=普通玻璃行条，选中=强调色描边玻璃行条。
+  配合 drama_chip_text 文字选择器，ChoiceAdapter 里一次 setSelected 即可同时切换背景与文字色。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_glass_chip_selected" android:state_selected="true" />
+    <item android:drawable="@drawable/bg_glass_chip" />
+</selector>

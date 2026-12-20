@@ -17,8 +17,7 @@
     <LinearLayout
         android:id="@+id/playerTrackContainer"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="2"
+        android:layout_height="wrap_content"
         android:background="@drawable/bg_music_sheet"
         android:clickable="true"
         android:elevation="@dimen/vs_8"
@@ -29,7 +28,7 @@
         android:paddingTop="18dp"
         android:paddingEnd="20dp"
         android:paddingRight="20dp"
-        android:paddingBottom="18dp">
+        android:paddingBottom="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -198,9 +197,8 @@
 
         <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:layout_weight="1"
             android:scrollbars="none">
 
             <LinearLayout

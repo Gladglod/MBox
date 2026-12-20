@@ -67,7 +67,7 @@
                 android:focusable="true"
                 android:padding="10dp"
                 android:src="@drawable/ic_music_search"
-                android:tint="@color/music_search_icon" />
+                android:tint="@color/ui_text_primary" />
         </LinearLayout>
 
         <FrameLayout

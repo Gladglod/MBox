@@ -105,6 +105,8 @@ public class LxSourceEngine {
     private final Map<String, Call> activeCalls = new ConcurrentHashMap<>();
     private final Map<String, SourceInfo> sources = new ConcurrentHashMap<>();
     private final Map<String, String> scriptErrors = new ConcurrentHashMap<>();
+    /** 平台 id -> 声明了该平台的脚本 id 列表（按加载顺序）。同一平台多条源时逐条尝试 */
+    private final Map<String, List<String>> platformScripts = new ConcurrentHashMap<>();
 
     private volatile QuickJSContext ctx;
     private volatile boolean destroyed;
@@ -184,7 +186,11 @@ public class LxSourceEngine {
             info.put("description", script.description);
             info.put("homepage", script.homepage);
             evaluateOrThrow("__lx_set_script_info__(" + JSONObject.quote(info.toString()) + ")", "lx-meta.js");
-            evaluateOrThrow(code, script.displayName() + ".js");
+            // 每条脚本包进 IIFE：LX 脚本普遍在顶层 `const { EVENT_NAMES, request, on, send }
+            // = globalThis.lx`，多条脚本共用全局词法作用域时第二条会抛
+            // "Identifier 'EVENT_NAMES' has already been declared" 整条作废。
+            // 包一层函数后顶层 const 落到各自函数作用域，preload 的 lx 仍从 globalThis 取。
+            evaluateOrThrow("(function(){\n" + code + "\n})();", script.displayName() + ".js");
             pumpJobs();
         } catch (Throwable th) {
             String error = message(th);
@@ -235,14 +241,45 @@ public class LxSourceEngine {
             callback.onError("没有音源支持「" + track.source + "」");
             return;
         }
+        // 同一平台可能有多条脚本声明（两个聚合源都带 tx/wy/kg/kw/mg），逐条尝试：
+        // 一条给出地址就用，全失败才报错。这样"切到后面的源就都失败"不会发生。
+        final List<String> scriptIds = new ArrayList<>();
+        List<String> declared = platformScripts.get(track.source);
+        if (declared != null) scriptIds.addAll(declared);
+        if (scriptIds.isEmpty() && !TextUtils.isEmpty(source.scriptId)) scriptIds.add(source.scriptId);
+        resolveWithScripts(track, quality, callback, timeoutMs, scriptIds, 0, null);
+    }
+
+    /** 按顺序在声明了该平台的脚本之间尝试，直到有一条解析出地址 */
+    private void resolveWithScripts(final MusicTrack track, final String quality,
+                                    final UrlCallback callback, final long timeoutMs,
+                                    final List<String> scriptIds, final int index,
+                                    final String lastError) {
+        if (index >= scriptIds.size()) {
+            callback.onError(TextUtils.isEmpty(lastError) ? "所有音源均无法解析" : lastError);
+            return;
+        }
+        final String scriptId = scriptIds.get(index);
         final String requestKey = "q" + (++requestSeq);
-        pendingUrls.put(requestKey, callback);
+        final UrlCallback chained = new UrlCallback() {
+            @Override
+            public void onSuccess(String url) {
+                callback.onSuccess(url);
+            }
+
+            @Override
+            public void onError(String message) {
+                // 这条脚本失败，静默切到下一条，别把中间失败抛给上层触发跨平台回退
+                resolveWithScripts(track, quality, callback, timeoutMs, scriptIds, index + 1, message);
+            }
+        };
+        pendingUrls.put(requestKey, chained);
         Runnable timeout = new Runnable() {
             @Override
             public void run() {
                 pendingUrls.remove(requestKey);
                 pendingTimeouts.remove(requestKey);
-                callback.onError("解析超时");
+                chained.onError("解析超时");
             }
         };
         pendingTimeouts.put(requestKey, timeout);
@@ -273,10 +310,12 @@ public class LxSourceEngine {
                     payload.put("action", "musicUrl");
                     payload.put("info", info);
 
+                    // 第 4 个参数指定脚本 id，preload 据此挑该脚本 on('request') 注册的 handler
                     String script = "__lx_dispatch__("
                             + JSONObject.quote("musicUrl") + ","
                             + JSONObject.quote(payload.toString()) + ","
-                            + JSONObject.quote(requestKey) + ")";
+                            + JSONObject.quote(requestKey) + ","
+                            + JSONObject.quote(scriptId) + ")";
                     evaluateOrThrow(script, "lx-dispatch.js");
                     pumpJobs();
                 } catch (Throwable th) {
@@ -297,6 +336,7 @@ public class LxSourceEngine {
         pendingUrls.clear();
         pendingTimeouts.clear();
         activeCalls.clear();
+        platformScripts.clear();
         try {
             httpClient.dispatcher().cancelAll();
         } catch (Throwable ignored) {
@@ -416,6 +456,12 @@ public class LxSourceEngine {
             sources.put(id, new SourceInfo(id, sourceName, scriptId, scriptName,
                     toStringList(item.optJSONArray("actions")),
                     toStringList(item.optJSONArray("qualitys")), aggregate));
+            List<String> ids = platformScripts.get(id);
+            if (ids == null) {
+                ids = Collections.synchronizedList(new ArrayList<String>());
+                platformScripts.put(id, ids);
+            }
+            if (!ids.contains(scriptId)) ids.add(scriptId);
         }
         mainHandler.removeCallbacks(readyFallback);
         notifyReady();

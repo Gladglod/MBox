@@ -35,14 +35,20 @@
             android:src="@drawable/ic_audio_back"
             android:tint="@color/ui_text_primary" />
 
-        <LinearLayout
+        <HorizontalScrollView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_marginLeft="4dp"
             android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:clipToPadding="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/tabEffectGalaxy"
@@ -63,6 +69,8 @@
                     android:id="@+id/tvEffectTabGalaxy"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/music_effect_tab_galaxy"
                     android:textColor="@color/ui_text_primary"
                     android:textSize="@dimen/ts_20" />
@@ -80,8 +88,8 @@
                 android:id="@+id/tabEffectViper"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginLeft="14dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginLeft="10dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
@@ -97,6 +105,8 @@
                     android:id="@+id/tvEffectTabViper"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/music_effect_tab_viper"
                     android:textColor="@color/ui_text_secondary"
                     android:textSize="@dimen/ts_20" />
@@ -115,8 +125,8 @@
                 android:id="@+id/tabEffectAmbient"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginLeft="14dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginLeft="10dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
@@ -132,6 +142,8 @@
                     android:id="@+id/tvEffectTabAmbient"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/music_effect_tab_ambient"
                     android:textColor="@color/ui_text_secondary"
                     android:textSize="@dimen/ts_20" />
@@ -150,8 +162,8 @@
                 android:id="@+id/tabEffectConfig"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginLeft="14dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginLeft="10dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
@@ -167,6 +179,8 @@
                     android:id="@+id/tvEffectTabConfig"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/music_effect_tab_config"
                     android:textColor="@color/ui_text_secondary"
                     android:textSize="@dimen/ts_20" />
@@ -180,7 +194,8 @@
                     android:background="@drawable/bg_effect_tab_indicator"
                     android:visibility="invisible" />
             </LinearLayout>
-        </LinearLayout>
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
 
     <ScrollView
