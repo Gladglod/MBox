@@ -1,113 +1,141 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  投屏设备选择弹窗（移动端玻璃卡）：
+  半透明蒙层 + 居中玻璃卡（bg_glass_alert，日 / 夜间自动翻色）。
+  卡片宽度与设备列表高度由代码按屏幕计算，避免旧版固定 160dp 宽又窄又长。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="@dimen/vs_400"
-    android:layout_height="wrap_content"
-    android:background="@drawable/bg_glass_card_panel"
-    android:orientation="vertical"
-    android:paddingLeft="@dimen/vs_30"
-    android:paddingTop="@dimen/vs_24"
-    android:paddingRight="@dimen/vs_30"
-    android:paddingBottom="@dimen/vs_24">
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/title"
+    <View
+        android:id="@+id/scrim"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="投屏到设备"
-        android:textColor="@color/dialog_text_primary"
-        android:textSize="@dimen/ts_26"
-        android:textStyle="bold" />
-
-     <TextView
-        android:id="@+id/tvCastTip"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/vs_15"
-        android:gravity="center"
-        android:lineSpacingExtra="@dimen/vs_4"
-        android:text="确认电视/盒子已安装TVBox或已打开DLNA投屏\n电视/盒子与手机连接在同一Wi-Fi下"
-        android:textColor="@color/dialog_text_hint"
-        android:textSize="@dimen/ts_18" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/vs_200"
-        android:layout_marginTop="@dimen/vs_20">
-
-        <com.owen.tvrecyclerview.widget.TvRecyclerView
-            android:id="@+id/list"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:scrollbars="vertical"
-            app:tv_layoutManager="V7LinearLayoutManager"
-            app:tv_selectedItemIsCentered="true"
-            app:tv_verticalSpacingWithMargins="@dimen/vs_10" />
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            android:layout_width="@dimen/vs_40"
-            android:layout_height="@dimen/vs_40"
-            android:layout_gravity="center"
-            android:indeterminateDrawable="@drawable/anim_loading" />
-
-        <TextView
-            android:id="@+id/tvScanning"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginTop="@dimen/vs_60"
-            android:text="正在搜索设备..."
-            android:textColor="@color/dialog_text_hint"
-            android:textSize="@dimen/ts_20" />
-
-        <TextView
-            android:id="@+id/tvEmpty"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="未找到可用设备"
-            android:textColor="@color/dialog_text_hint"
-            android:textSize="@dimen/ts_20"
-            android:visibility="gone" />
-    </FrameLayout>
+        android:layout_height="match_parent"
+        android:background="#40000000" />
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/castCard"
+        android:layout_width="320dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/vs_20"
-        android:gravity="center"
-        android:orientation="horizontal">
+        android:layout_gravity="center"
+        android:background="@drawable/bg_glass_alert"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingLeft="20dp"
+        android:paddingTop="20dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="18dp">
 
         <TextView
-            android:id="@+id/btnRefresh"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/vs_80"
-            android:layout_marginRight="@dimen/vs_10"
-            android:layout_weight="1"
-            android:background="@drawable/bg_glass_card_pill"
-            android:focusable="true"
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="刷新"
+            android:text="投屏到设备"
             android:textColor="@color/dialog_text_primary"
-            android:textSize="@dimen/ts_16"
+            android:textSize="@dimen/ts_30"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/btnCancel"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/vs_80"
-            android:layout_marginLeft="@dimen/vs_10"
-            android:layout_weight="1"
-            android:background="@drawable/bg_glass_card_pill"
-            android:focusable="true"
+            android:id="@+id/tvCastTip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="取消"
-            android:textColor="@color/dialog_text_primary"
-            android:textSize="@dimen/ts_16"
-            android:textStyle="bold" />
+            android:lineSpacingExtra="2dp"
+            android:text="确认电视/盒子已安装TVBox或已打开DLNA投屏\n电视/盒子与手机连接在同一Wi-Fi下"
+            android:textColor="@color/dialog_text_hint"
+            android:textSize="@dimen/ts_16" />
+
+        <FrameLayout
+            android:id="@+id/castListContainer"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="14dp">
+
+            <com.owen.tvrecyclerview.widget.TvRecyclerView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:scrollbars="none"
+                app:tv_layoutManager="V7LinearLayoutManager"
+                app:tv_selectedItemIsCentered="true"
+                app:tv_verticalSpacingWithMargins="@dimen/vs_10" />
+
+            <LinearLayout
+                android:id="@+id/loadingBox"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <ProgressBar
+                    android:id="@+id/progressBar"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:indeterminateDrawable="@drawable/anim_loading" />
+
+                <TextView
+                    android:id="@+id/tvScanning"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="正在搜索设备..."
+                    android:textColor="@color/dialog_text_hint"
+                    android:textSize="@dimen/ts_18" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="未找到可用设备"
+                android:textColor="@color/dialog_text_hint"
+                android:textSize="@dimen/ts_18"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnRefresh"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="刷新"
+                android:textColor="@color/dialog_text_primary"
+                android:textSize="@dimen/ts_20"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnCancel"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="取消"
+                android:textColor="@color/dialog_text_primary"
+                android:textSize="@dimen/ts_20"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

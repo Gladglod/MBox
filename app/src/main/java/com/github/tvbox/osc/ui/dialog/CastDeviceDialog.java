@@ -4,9 +4,12 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -49,6 +52,49 @@ public class CastDeviceDialog extends BaseDialog {
         super(context);
         this.video = video;
         setContentView(R.layout.dialog_cast);
+        setCanceledOnTouchOutside(true);
+        // 窗口铺满全屏：蒙层才能盖住整个页面（floating 窗口默认按内容收缩，会左右露空隙）
+        Window window = getWindow();
+        if (window != null) {
+            WindowManager.LayoutParams lp = window.getAttributes();
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.height = WindowManager.LayoutParams.MATCH_PARENT;
+            window.setAttributes(lp);
+        }
+        applyResponsiveSize();
+    }
+
+    /** 按屏幕宽度 / 高度调整卡片与设备列表尺寸，横竖屏都不至于又窄又长 */
+    private void applyResponsiveSize() {
+        try {
+            DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
+            View card = findViewById(R.id.castCard);
+            if (card != null) {
+                int width = Math.min(dm.widthPixels - dp(32), dp(340));
+                if (width < dp(220)) width = Math.max(dp(200), dm.widthPixels - dp(16));
+                ViewGroup.LayoutParams lp = card.getLayoutParams();
+                if (lp != null) {
+                    lp.width = width;
+                    card.setLayoutParams(lp);
+                }
+            }
+            View listBox = findViewById(R.id.castListContainer);
+            if (listBox != null) {
+                // 列表高度随屏幕高度收缩，给标题 / 提示 / 按钮留出空间
+                int height = Math.min(dp(220), Math.max(dp(120), dm.heightPixels - dp(260)));
+                ViewGroup.LayoutParams lp = listBox.getLayoutParams();
+                if (lp != null) {
+                    lp.height = height;
+                    listBox.setLayoutParams(lp);
+                }
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getContext().getResources().getDisplayMetrics().density);
     }
 
     @Override
@@ -63,6 +109,16 @@ public class CastDeviceDialog extends BaseDialog {
         TvRecyclerView list = findViewById(R.id.list);
         list.setAdapter(adapter);
         title.setText("投屏到设备");
+        // 蒙层点击 = 关闭
+        View scrim = findViewById(R.id.scrim);
+        if (scrim != null) {
+            scrim.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dismiss();
+                }
+            });
+        }
         btnRefresh.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

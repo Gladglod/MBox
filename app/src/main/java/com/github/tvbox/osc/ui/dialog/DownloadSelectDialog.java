@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.ui.dialog;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -21,6 +23,7 @@ import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.bean.VodInfo;
 import com.github.tvbox.osc.cache.DownloadRecord;
 import com.github.tvbox.osc.download.DownloadManager;
+import com.github.tvbox.osc.util.EpisodeNameUtil;
 import com.github.tvbox.osc.util.GlassTip;
 
 import org.jetbrains.annotations.NotNull;
@@ -63,6 +66,8 @@ public class DownloadSelectDialog extends BaseDialog {
     private int cellSize;
     /** 防重复 dismiss：出场动画只播一次 */
     private boolean dismissing = false;
+    /** 选集带剧名时改为每行一列（纯编号仍保持一行 5 个） */
+    private boolean singleColumn;
     private EpisodeAdapter adapter;
 
     public DownloadSelectDialog(@NonNull @NotNull Context context, String sourceKey, VodInfo vodInfo) {
@@ -179,13 +184,15 @@ public class DownloadSelectDialog extends BaseDialog {
         tvSubtitle.setText((vodInfo.name == null ? "" : vodInfo.name)
                 + " · 共 " + episodes.size() + " 集");
 
-        list.setLayoutManager(new GridLayoutManager(getContext(), GRID_SPAN, GridLayoutManager.VERTICAL, false));
+        singleColumn = EpisodeNameUtil.hasRichEpisodeNames(episodes);
+        list.setLayoutManager(new GridLayoutManager(getContext(), singleColumn ? 1 : GRID_SPAN, GridLayoutManager.VERTICAL, false));
         adapter = new EpisodeAdapter();
         list.setAdapter(adapter);
-        // 列表有宽度后换算小方块边长，让所有方块首帧即为正方形
+        // 列表有宽度后换算小方块边长，让所有方块首帧即为正方形（仅纯编号网格需要）
         list.post(new Runnable() {
             @Override
             public void run() {
+                if (singleColumn) return;
                 int width = list.getWidth();
                 if (width <= 0) return;
                 float density = getContext().getResources().getDisplayMetrics().density;
@@ -271,8 +278,15 @@ public class DownloadSelectDialog extends BaseDialog {
             TextView tvIndex = helper.getView(R.id.tvIndex);
             TextView tvCachedTag = helper.getView(R.id.tvCachedTag);
             final View cell = helper.itemView;
+            float density = cell.getResources().getDisplayMetrics().density;
+            int padH = Math.round(12 * density);
 
-            tvIndex.setText(String.valueOf(position + 1));
+            if (singleColumn) {
+                String name = item == null ? "" : item.name;
+                tvIndex.setText(TextUtils.isEmpty(name) ? String.valueOf(position + 1) : name);
+            } else {
+                tvIndex.setText(String.valueOf(position + 1));
+            }
             if (cached[position]) {
                 // 已缓存：置灰 + 角标勾，不可再选
                 tvIndex.setBackgroundResource(R.drawable.bg_glass_chip);
@@ -288,34 +302,83 @@ public class DownloadSelectDialog extends BaseDialog {
                 tvCachedTag.setVisibility(View.GONE);
             }
 
-            // 小方块：优先用换算好的边长同步成正方形，post 仅作兜底微调
-            if (cellSize > 0) {
-                ViewGroup.LayoutParams lp = cell.getLayoutParams();
-                if (lp == null) {
-                    lp = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellSize);
-                    cell.setLayoutParams(lp);
-                } else if (lp.height != cellSize) {
-                    lp.height = cellSize;
-                    cell.setLayoutParams(lp);
+            ViewGroup.LayoutParams cellLp = cell.getLayoutParams();
+            ViewGroup.LayoutParams indexLp = tvIndex.getLayoutParams();
+            FrameLayout.LayoutParams tagLp = tvCachedTag.getLayoutParams() instanceof FrameLayout.LayoutParams
+                    ? (FrameLayout.LayoutParams) tvCachedTag.getLayoutParams() : null;
+
+            if (singleColumn) {
+                // 每行一列：整行展示集名（最多两行），已缓存标签靠右
+                tvIndex.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                tvIndex.setMaxLines(2);
+                tvIndex.setEllipsize(TextUtils.TruncateAt.END);
+                tvIndex.setMinHeight(Math.round(44 * density));
+                int rightPad = cached[position] ? Math.round(64 * density) : padH;
+                tvIndex.setPadding(padH, Math.round(6 * density), rightPad, Math.round(6 * density));
+                if (indexLp != null) {
+                    indexLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    tvIndex.setLayoutParams(indexLp);
                 }
-            }
-            cell.post(new Runnable() {
-                @Override
-                public void run() {
-                    int width = cell.getWidth();
-                    if (width > 0) {
-                        ViewGroup.LayoutParams lp = cell.getLayoutParams();
-                        if (lp == null || lp.height != width) {
-                            if (lp == null) {
-                                lp = new ViewGroup.LayoutParams(width, width);
-                            } else {
-                                lp.height = width;
-                            }
-                            cell.setLayoutParams(lp);
-                        }
+                if (cellLp != null) {
+                    cellLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    cell.setLayoutParams(cellLp);
+                }
+                if (cached[position]) {
+                    tvCachedTag.setText("已缓存");
+                    if (tagLp != null) {
+                        tagLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
+                        tagLp.topMargin = 0;
+                        tagLp.rightMargin = padH;
+                        tvCachedTag.setLayoutParams(tagLp);
                     }
                 }
-            });
+            } else {
+                // 网格方块：恢复单行居中与正方形尺寸
+                tvIndex.setGravity(Gravity.CENTER);
+                tvIndex.setMaxLines(1);
+                tvIndex.setEllipsize(TextUtils.TruncateAt.END);
+                tvIndex.setMinHeight(0);
+                tvIndex.setPadding(0, 0, 0, 0);
+                if (indexLp != null) {
+                    indexLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                    tvIndex.setLayoutParams(indexLp);
+                }
+                tvCachedTag.setText("✓");
+                if (tagLp != null) {
+                    tagLp.gravity = Gravity.TOP | Gravity.END;
+                    tagLp.topMargin = Math.round(3 * density);
+                    tagLp.rightMargin = Math.round(4 * density);
+                    tvCachedTag.setLayoutParams(tagLp);
+                }
+                // 小方块：优先用换算好的边长同步成正方形，post 仅作兜底微调
+                if (cellSize > 0) {
+                    if (cellLp == null) {
+                        cellLp = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellSize);
+                        cell.setLayoutParams(cellLp);
+                    } else if (cellLp.height != cellSize) {
+                        cellLp.height = cellSize;
+                        cell.setLayoutParams(cellLp);
+                    }
+                }
+                cell.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (singleColumn) return;
+                        int width = cell.getWidth();
+                        if (width > 0) {
+                            ViewGroup.LayoutParams lp = cell.getLayoutParams();
+                            if (lp == null || lp.height != width) {
+                                if (lp == null) {
+                                    lp = new ViewGroup.LayoutParams(width, width);
+                                } else {
+                                    lp.height = width;
+                                }
+                                cell.setLayoutParams(lp);
+                            }
+                        }
+                    }
+                });
+            }
 
             cell.setOnClickListener(new View.OnClickListener() {
                 @Override

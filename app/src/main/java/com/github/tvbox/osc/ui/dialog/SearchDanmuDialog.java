@@ -111,6 +111,8 @@ public class SearchDanmuDialog extends BaseDialog {
     private int currentEpisode = 0;
     private final List<DanmuSource> sources = new ArrayList<>();
     private NestedScrollView contentScroll;
+    /** 未全屏（详情页内嵌预览）时为 true：卡片高度缩到原来的 2/3 并贴底，避免遮挡视频预览区 */
+    private boolean compactMode = false;
 
     public SearchDanmuDialog(@NonNull @NotNull Context context) {
         super(context);
@@ -620,13 +622,27 @@ public class SearchDanmuDialog extends BaseDialog {
                     ? Math.min((int) (dm.heightPixels * 0.86f), dp(620))
                     : Math.min((int) (dm.heightPixels * 0.90f), dp(620));
             height = Math.min(height, dm.heightPixels - dp(24));
+            int gravity = portrait ? Gravity.CENTER : Gravity.END | Gravity.CENTER_VERTICAL;
+            int bottomMargin = 0;
+            if (compactMode) {
+                // 未全屏：高度为原来的 2/3，贴底显示在视频预览区下方
+                height = height * 2 / 3;
+                int videoBottom = (int) (dm.widthPixels * 9f / 16f);
+                int maxBelowVideo = dm.heightPixels - videoBottom - dp(24);
+                if (maxBelowVideo > 0) {
+                    height = Math.min(height, maxBelowVideo);
+                }
+                gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+                bottomMargin = dp(12);
+            }
             ViewGroup.LayoutParams lp = card.getLayoutParams();
             lp.width = width;
             lp.height = height;
             if (lp instanceof LinearLayout.LayoutParams) {
-                ((LinearLayout.LayoutParams) lp).gravity = portrait
-                        ? Gravity.CENTER
-                        : Gravity.END | Gravity.CENTER_VERTICAL;
+                LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
+                llp.gravity = gravity;
+                llp.bottomMargin = bottomMargin;
+                llp.topMargin = 0;
             }
             card.setLayoutParams(lp);
         } catch (Throwable th) {
@@ -636,6 +652,12 @@ public class SearchDanmuDialog extends BaseDialog {
 
     private int dp(float value) {
         return Math.round(value * getContext().getResources().getDisplayMetrics().density);
+    }
+
+    /** 未全屏（详情页内嵌预览）时使用紧凑高度并贴底，不遮挡视频预览区域 */
+    public void setCompactMode(boolean compact) {
+        this.compactMode = compact;
+        applyResponsiveSize();
     }
 
     @Override

@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  选集表格单元格（一行 5 个）：集名铺满格子，当前集用品牌色填充。
-  配色随主题翻色（日间浅玻璃深字 / 夜间深玻璃白字）。
+  选集表格单元格：
+  纯编号时一行 5 个（居中单行）；带剧名时由代码切为每行一列（左对齐、最多两行）。
+  当前集用品牌色填充，配色随主题翻色（日间浅玻璃深字 / 夜间深玻璃白字）。
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="40dp"
+    android:layout_height="wrap_content"
     android:layout_margin="3dp"
     android:background="@drawable/bg_series_pick_chip"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:minHeight="40dp">
 
     <TextView
         android:id="@+id/tvSeriesName"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
         android:duplicateParentState="true"
         android:ellipsize="end"
         android:gravity="center"

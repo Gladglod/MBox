@@ -1,6 +1,6 @@
 # 版本更新（GitHub Releases）· 实现说明
 
-> 用户使用方法见根目录 `README.md` 的「检查更新」一节，本文记录实现细节、代码位置与发版约定。
+> 用户使用方法见根目录 `USER_GUIDE.md` 的「检查更新」一节，本文记录实现细节、代码位置与发版约定。
 
 仓库地址硬编码在 `UpdateChecker.REPO`（`https://github.com/Gladglod/MBox`）。
 

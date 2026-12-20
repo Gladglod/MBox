@@ -38,7 +38,6 @@ import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.DanmuSearchResult;
 import com.github.tvbox.osc.bean.GithubRelease;
 import com.github.tvbox.osc.bean.IJKCode;
-import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.ui.dialog.ConfirmClearDialog;
 import com.github.tvbox.osc.ui.dialog.NumberInputDialog;
@@ -55,6 +54,7 @@ import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.HistoryHelper;
 import com.github.tvbox.osc.util.MotionCompat;
 import com.github.tvbox.osc.util.PlayerHelper;
+import com.github.tvbox.osc.util.StartupSectionStore;
 import com.github.tvbox.osc.util.ThemeUtil;
 import com.github.tvbox.osc.util.UpdateChecker;
 import com.orhanobut.hawk.Hawk;
@@ -263,35 +263,20 @@ public class MineSettingActivity extends BaseActivity {
                     }
                 });
 
-        header("首页与列表");
+        header("启动");
         card();
-        addSwitchRow("首页多行", "热门推荐使用多行网格展示", HawkConfig.HOME_REC_STYLE, false, null);
-        addSelectRow("搜索展示", "搜索结果列表样式", "请选择搜索视图",
-                new String[]{"列表", "缩略图"},
+        addSelectRow("下次进入", "启动应用后默认进入的板块", "请选择启动板块",
+                new String[]{"视频", "音乐"},
                 new IntProvider() {
                     @Override
                     public int get() {
-                        return Hawk.get(HawkConfig.SEARCH_VIEW, 0);
+                        return StartupSectionStore.isMusic() ? 1 : 0;
                     }
                 },
                 new IntAction() {
                     @Override
                     public void run(int value) {
-                        Hawk.put(HawkConfig.SEARCH_VIEW, value);
-                    }
-                });
-        addSelectRow("下次进入", "启动应用后默认打开的页面", "请选择启动页面",
-                new String[]{"点播", "直播"},
-                new IntProvider() {
-                    @Override
-                    public int get() {
-                        return Hawk.get(HawkConfig.DEFAULT_LOAD_LIVE, false) ? 1 : 0;
-                    }
-                },
-                new IntAction() {
-                    @Override
-                    public void run(int value) {
-                        Hawk.put(HawkConfig.DEFAULT_LOAD_LIVE, value == 1);
+                        StartupSectionStore.save(value == 1 ? StartupSectionStore.MUSIC : StartupSectionStore.VIDEO);
                     }
                 });
     }
@@ -1825,37 +1810,6 @@ public class MineSettingActivity extends BaseActivity {
         addSwitchRow("启动时自动检查", "每天最多一次，只有发现新版本才会提示",
                 HawkConfig.UPDATE_AUTO_CHECK, true, null);
 
-        header("数据来源");
-        card();
-        addInfoRow("首页数据源", new TextProvider() {
-            @Override
-            public String get() {
-                SourceBean bean = ApiConfig.get().getHomeSourceBean();
-                return bean == null ? "未加载" : bean.getName();
-            }
-        });
-        addInfoRow("配置地址", new TextProvider() {
-            @Override
-            public String get() {
-                String api = Hawk.get(HawkConfig.API_URL, "");
-                return TextUtils.isEmpty(api) ? "未配置" : api;
-            }
-        });
-        addInfoRow("直播配置", new TextProvider() {
-            @Override
-            public String get() {
-                String api = Hawk.get(HawkConfig.LIVE_API_URL, "");
-                return TextUtils.isEmpty(api) ? "未配置" : api;
-            }
-        });
-        addInfoRow("弹幕接口", new TextProvider() {
-            @Override
-            public String get() {
-                String api = DanmakuApi.getDisplayApiUrl();
-                return TextUtils.isEmpty(api) ? "内置默认" : api;
-            }
-        });
-
         header("运行环境");
         card();
         addInfoRow("设备", new TextProvider() {
@@ -1874,7 +1828,6 @@ public class MineSettingActivity extends BaseActivity {
             @Override
             public String get() {
                 return "基于 TVBoxOS 二次开发，针对手机竖屏重做详情页与播放器交互\n" +
-                        "https://github.com/q215613905/TVBoxOS\n" +
                         "https://github.com/Gladglod/MBox";
             }
         });

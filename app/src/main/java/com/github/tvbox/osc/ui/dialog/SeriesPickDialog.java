@@ -20,6 +20,7 @@ import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.bean.VodInfo;
+import com.github.tvbox.osc.util.EpisodeNameUtil;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 
 import org.jetbrains.annotations.NotNull;
@@ -56,6 +57,8 @@ public class SeriesPickDialog extends BaseDialog {
     private RecyclerView list;
     private GridLayoutManager layoutManager;
     private EpisodeAdapter adapter;
+    /** 选集带剧名时改为每行一列（纯编号仍保持一行 5 个） */
+    private boolean singleColumn;
     /** 防重复 dismiss：出场动画只播一次 */
     private boolean dismissing = false;
 
@@ -215,9 +218,10 @@ public class SeriesPickDialog extends BaseDialog {
 
         list = findViewById(R.id.mList);
         list.setHasFixedSize(true);
-        layoutManager = new GridLayoutManager(getContext(), GRID_SPAN, GridLayoutManager.VERTICAL, false);
+        singleColumn = EpisodeNameUtil.hasRichEpisodeNames(episodes);
+        layoutManager = new GridLayoutManager(getContext(), singleColumn ? 1 : GRID_SPAN, GridLayoutManager.VERTICAL, false);
         list.setLayoutManager(layoutManager);
-        adapter = new EpisodeAdapter();
+        adapter = new EpisodeAdapter(singleColumn);
         list.setAdapter(adapter);
         adapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
@@ -244,9 +248,11 @@ public class SeriesPickDialog extends BaseDialog {
     }
 
     private class EpisodeAdapter extends BaseQuickAdapter<VodInfo.VodSeries, BaseViewHolder> {
+        private final boolean singleColumn;
 
-        EpisodeAdapter() {
+        EpisodeAdapter(boolean singleColumn) {
             super(R.layout.item_series_pick, episodes);
+            this.singleColumn = singleColumn;
         }
 
         @Override
@@ -258,6 +264,22 @@ public class SeriesPickDialog extends BaseDialog {
             // 背景由 item 布局的 selector 按 selected/focused 切换，这里只同步选中态与文字色
             helper.itemView.setSelected(selected);
             tvSeries.setTextColor(res.getColor(selected ? R.color.ui_accent : R.color.dialog_text_primary));
+            if (singleColumn) {
+                // 带剧名：每行一列，左对齐、最多两行，完整展示集名
+                int padH = Math.round(12 * res.getDisplayMetrics().density);
+                int padV = Math.round(4 * res.getDisplayMetrics().density);
+                tvSeries.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+                tvSeries.setMaxLines(2);
+                tvSeries.setEllipsize(TextUtils.TruncateAt.END);
+                tvSeries.setPadding(padH, padV, padH, padV);
+            } else {
+                // 纯编号：保持一行 5 个的居中网格
+                int padH = Math.round(4 * res.getDisplayMetrics().density);
+                tvSeries.setGravity(android.view.Gravity.CENTER);
+                tvSeries.setMaxLines(1);
+                tvSeries.setEllipsize(TextUtils.TruncateAt.END);
+                tvSeries.setPadding(padH, 0, padH, 0);
+            }
         }
     }
 }

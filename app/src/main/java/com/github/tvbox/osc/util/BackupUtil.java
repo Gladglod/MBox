@@ -90,7 +90,7 @@ public final class BackupUtil {
             HawkConfig.REMOTE_TVBOX,
             // 外观主题
             HawkConfig.UI_MODE, HawkConfig.HOME_TABS,
-            HawkConfig.HOME_REC, HawkConfig.HOME_REC_STYLE, HawkConfig.SEARCH_VIEW,
+            HawkConfig.HOME_REC,
             HawkConfig.DEFAULT_LOAD_LIVE,
             // 历史与搜索
             HawkConfig.HISTORY_NUM, HawkConfig.HISTORY_MERGE, HawkConfig.FAST_SEARCH_MODE,

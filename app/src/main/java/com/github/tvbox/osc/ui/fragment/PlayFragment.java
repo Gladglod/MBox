@@ -269,6 +269,8 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
     private void openDanmuSearch() {
         if (!isAdded()) return;
         SearchDanmuDialog searchDanmuDialog = new SearchDanmuDialog(requireContext());
+        // 未全屏（详情页内嵌预览）时弹幕对话框缩到 2/3 高并贴底，不遮挡视频预览区
+        searchDanmuDialog.setCompactMode(previewMode);
         // 输入框上方的「当前弹幕」状态条：显示实际挂载的弹幕，并可一键卸载
         searchDanmuDialog.setDanmuProvider(new SearchDanmuDialog.DanmuProvider() {
             @Override
