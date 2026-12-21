@@ -432,6 +432,8 @@
     <string name="music_play_next">下一首播放</string>
     <string name="music_track_remove">移除</string>
     <string name="music_add_to_playlist">添加到歌单</string>
+    <string name="music_add_to_queue">加入播放列表</string>
+    <string name="music_search_group_tab">%1$s · %2$d</string>
     <string name="music_add_to_short">添加到</string>
     <string name="music_sound_effect">音效</string>
     <string name="music_artist_prefix">歌手：</string>

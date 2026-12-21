@@ -74,6 +74,28 @@
             android:textSize="@dimen/ts_24" />
     </LinearLayout>
 
+    <!-- 全局搜索按来源分组的横排 tab；范围搜索与历史态隐藏 -->
+    <HorizontalScrollView
+        android:id="@+id/searchResultTabScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingLeft="16dp"
+        android:paddingEnd="16dp"
+        android:paddingRight="16dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/searchResultTabs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="4dp"
+            android:paddingBottom="12dp" />
+    </HorizontalScrollView>
+
     <ScrollView
         android:id="@+id/searchScroll"
         android:layout_width="match_parent"

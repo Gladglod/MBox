@@ -104,6 +104,11 @@
 - **上下滑切歌**：`SwipeCardLayout` 在纵向位移超过 `touchSlop` 且大于横向 1.2 倍时接管手势，
   内容跟手平移 + 透明度渐变；超过 `max(72dp, 屏高 15%)` 或速度 900px/s 滑出后切歌，
   新卡片从反方向滑回；落点在进度条上时不接管，歌词展开时关闭滑切。
+  环境背景分两层：`playerCard`（`music_now_playing_page.xml` 的内容 LinearLayout）铺当前曲目环境色，
+  容器 `playerRoot` 平时也是当前色；方向一确定，`OnSwipeStartListener` 就把容器换成相邻曲目的主色
+  （上滑下一首、下滑上一首，用 `MusicCoverView.placeholderColorFor(title)` + `MusicAmbientDrawable.fromColor`），
+  卡片滑开时就能看到下一首/上一首的背景。切歌完成 `applyAmbientBackground()` 把两层都复位成新曲当前色，
+  新卡滑入时不会串色；首数只有 1 首时方向仍可预览但不会切歌。
 - **切歌进度闪回**：`bindTrack()` 置 `progressPendingReset`，`prepare()` 清位（12s 超时兜底），
   期间进度条 / 时间 / 胶囊外圈 / 通知栏进度一律按 0 显示，避免旧进度被 500ms 轮询写回。
 - **歌曲详情抽屉**（`music_player_track_sheet.xml`）：顶部歌曲信息 + 播放模式胶囊，
@@ -128,7 +133,12 @@
 - 四个作用域：`GLOBAL`（多平台 + 本地）、`FAVORITE`、`PLAYLIST(id)`、`COLLECTION`。
   首页、播放页、喜欢页、歌单页、歌手搜索五个入口都跳这一页。
 - 350ms 防抖 + token 丢弃旧结果；全局搜索每平台每页 100 条、最多 5 页，`searchAll()` 内去重。
-- 结果按来源分组，分组标题可折叠（复用 `ic_music_collapse` 旋转 180°）。
+- 全局结果每个来源一组（本地 + 各平台），在搜索框下方生成横排 tab（`bg_filter_chip` 选中态），
+  一次只渲染选中组的歌曲；tab 跟随搜索结果显隐，新搜索/切作用域时清空。范围搜索（喜欢/歌单/集合）
+  只有一个来源，仍按单列表展示。首页旧列表面板继续用可折叠分组（复用 `ic_music_collapse` 旋转 180°），
+  两条路径共用 `renderSearchInto()`，`tabHost` 为空时走后者。
+- 歌曲行 `item_music_song_row.xml` 收藏心右侧新增「加入播放列表」图标（`btnTrackAddQueue`）：
+  把该曲追加到当前播放队列末尾并提示，不打断正在播放的曲目。
 
 ### 2.7 喜欢 / 最近 / 本地
 
@@ -371,6 +381,8 @@
 | 12-20 | 音效预设去重与五项体验修复：`SoundPresetStore` 新增 `features()`（smart/hifi/spatial/bass/live/vocal 六条苍穹宫格预设单独成表，`findScene` 一并查找），`styles()` 去掉与苍穹重复的 vocal/bass/smart/hifi/spatial，`scenes()` 的 live 改为 `party` 派对现场（新增 `music_effect_preset_party/desc_party`），轮播改为 pop/electronic/acoustic/hiphop/acg，抽屉预设列表改为 styles+features+scenes；音效页标签栏包进 `HorizontalScrollView` 并给四个标签加 `singleLine`、间距收窄，不再把「高级配置」挤成竖条。歌词页「源」按钮背景改透明（`selectableItemBackgroundBorderless`）文字改 `ui_text_primary` 不透明。音质：`tvQualityChip` 可点击打开 `showQuickQualitySheet()`；新增 `reloadCurrentTrackKeepingProgress()` 在切音质重解析时通过 `resumeSeekMs` 保留进度与播放状态（`applyQualityChoice`/抽屉均走它）。歌曲详情抽屉 `playerTrackContainer` 与内部 ScrollView 改 `wrap_content` 去掉 2/3 屏高权重、底边距 12dp。播放页搜索图标 tint 改 `ui_text_primary` 加深 |
 | 12-20 | 歌词时长匹配：`Lyric.lastTimeMs()` 计算歌词最后结束时间；`AudioPlayerActivity` 记录 `currentDurationMs`（bindTrack 清零，播放器 STATE_READY 写入）、`lyricEndMs`、`lyricManualPick`、`lyricDurationChecked`。`applyLyric()` 与 READY 时调 `checkLyricDurationMatch()`：歌词结束时间与歌曲时长差超过 `max(15s, 时长/5)` 时，并行向其它平台取歌词（`fetchLyricFromPlatform`），按 `|歌词结束时间-歌曲时长|` 选最贴近的一份（比当前至少近 1s 才替换），替换后静默刷新显示；用户手动指定歌词来源时不自动替换（来源失效回落自动时重新参与）。歌词来源抽屉中只有半截的歌词标注「歌词不全（到 mm:ss）」（新增 `music_lyric_source_incomplete`） |
 | 12-20 | 桌面歌词两项调整：① 字体颜色取消 7 个预置色块（删除 `DesktopLyricWindow.COLORS` 与 `dlColorRow` 色块行），设置页改为可点的「字体颜色」行（`rowDlColor` + 圆形色样 `viewDlColorSwatch`），点击弹出调色板抽屉 `music_desktop_lyric_color_sheet.xml`（自绘 `ColorPickerView`：饱和度/明度色块 + 色相条 + 实时预览文字 + 确定/取消），确定后写入 `KEY_COLOR` 并刷新窗口样式；② 桌面歌词显隐改为跟随前后台：`appInForeground` 在 `onStart`/`onStop` 维护，`applyDesktopLyricSetting` 仅在「非前台」或「当前页为 `PAGE_DESKTOP_LYRIC`」时显示，`showPage` 切页时同步显隐——在音乐模块其它页面一律隐藏，退到桌面/其他应用才浮出，进入桌面歌词设置页作为预览显示 |
+| 12-21 | 播放页上下滑切歌动画：环境背景拆成卡片/底层两层，卡片滑开时露出相邻曲目背景色。`music_now_playing_page.xml` 内容 LinearLayout 加 `playerCard` id；`SwipeCardLayout` 新增 `OnSwipeStartListener`（方向确定时回调上滑=-1/下滑=1）；`AudioPlayerActivity` 绑定 `playerCard`，`applyAmbientBackground()` 给卡片与容器各放一份当前环境色，`applyNeighborAmbient(direction)` 按队列相邻项标题算占位色刷到容器底层；`MusicCoverView` 新增静态 `placeholderColorFor(String)`。切歌完成两层复位成新曲当前色，避免新卡滑入串色 |
+| 12-21 | 搜索结果按来源分组改横排 tab：`music_search_page.xml` 在顶栏与结果区之间加固定 `searchResultTabScroll`/`searchResultTabs`（默认 gone）；`renderSearchInto()` 加 `tabHost` 重载，全局搜索把「本地 + 各平台」拆成 `SearchGroup`，tab 文案「来源 · 首数」（新增 `music_search_group_tab`），点 tab 只渲染该组并 `smoothScrollTo` 居中；新搜索/切作用域时 `clearSearchGroups()` 清旧标签，范围搜索仍单列表，首页旧列表面板仍用可折叠分组。`item_music_song_row.xml` 在收藏心右侧加 `btnTrackAddQueue`（`ic_audio_playlist`），点击把曲目追加到当前 `queue` 并提示（`music_panel_added`），不打断正在播放的曲目（新增 `music_add_to_queue` 文案） |
 
 ## 十一、构建验证
 

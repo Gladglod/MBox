@@ -40,6 +40,12 @@ public class SwipeCardLayout extends FrameLayout {
         boolean onCardSwiped(int direction);
     }
 
+    /** 拖动方向刚确定时回调：上层可提前把底层背景换成相邻那首 */
+    public interface OnSwipeStartListener {
+        /** direction 小于 0 是上滑（露出下一首），大于 0 是下滑（露出上一首） */
+        void onSwipeStart(int direction);
+    }
+
     private static final long COMMIT_DURATION_MS = 200;
     private static final long SETTLE_DURATION_MS = 220;
     /** 拖动时内容跟手的比例，小于 1 才有「拽着走」的手感 */
@@ -51,6 +57,7 @@ public class SwipeCardLayout extends FrameLayout {
     private final int minCommitDistance;
 
     private OnCardSwipeListener listener;
+    private OnSwipeStartListener swipeStartListener;
     private boolean swipeEnabled = true;
     /** 本次手势落在进度条上，整段都不参与切歌 */
     private boolean skipGesture;
@@ -78,6 +85,10 @@ public class SwipeCardLayout extends FrameLayout {
 
     public void setOnCardSwipeListener(OnCardSwipeListener listener) {
         this.listener = listener;
+    }
+
+    public void setOnSwipeStartListener(OnSwipeStartListener listener) {
+        this.swipeStartListener = listener;
     }
 
     public void setSwipeEnabled(boolean enabled) {
@@ -127,6 +138,9 @@ public class SwipeCardLayout extends FrameLayout {
                     return false;
                 }
                 dragging = true;
+                if (swipeStartListener != null) {
+                    swipeStartListener.onSwipeStart(dy < 0 ? -1 : 1);
+                }
                 return true;
             default:
                 return false;

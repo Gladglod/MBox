@@ -60,4 +60,17 @@
         android:padding="9dp"
         android:src="@drawable/ic_music_heart"
         android:tint="@color/ui_text_tertiary" />
+
+    <ImageView
+        android:id="@+id/btnTrackAddQueue"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="2dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/music_add_to_queue"
+        android:focusable="true"
+        android:padding="9dp"
+        android:src="@drawable/ic_audio_playlist"
+        android:tint="@color/ui_text_tertiary" />
 </LinearLayout>

@@ -317,6 +317,8 @@ public class AudioPlayerActivity extends BaseActivity {
     // 正在播放
     private View nowPlayingPage;
     private View playerRoot;
+    /** 当前曲目这张卡：背景是不透明的环境色，滑走后露出底层相邻曲目背景 */
+    private View playerCard;
     private TextView tvPlaySource;
     private View btnPlayerSearch;
     private TextView tvQualityChip;
@@ -537,7 +539,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private View historyDoneButton;
     private View historyExpandButton;
     private View searchResultBlock;
+    private HorizontalScrollView searchResultTabScroll;
+    private LinearLayout searchResultTabs;
     private LinearLayout searchResultList;
+    /** 全局搜索按来源分组，横排 tab 一次只显示一组 */
+    private final List<SearchGroup> searchGroups = new ArrayList<>();
+    private int searchGroupIndex;
+    private String pageSearchKeyword = "";
     private final List<String> searchHistory = new ArrayList<>();
     private boolean historyExpanded;
     private boolean historyEditMode;
@@ -904,6 +912,7 @@ public class AudioPlayerActivity extends BaseActivity {
         // 这时候直接拿 include 的根视图顶上（两者本来就是同一个 View）
         playerRoot = findViewById(R.id.playerRoot);
         if (playerRoot == null) playerRoot = nowPlayingPage;
+        playerCard = findViewById(R.id.playerCard);
         tvPlaySource = findViewById(R.id.tvPlaySource);
         btnPlayerSearch = findViewById(R.id.btnPlayerSearch);
         tvQualityChip = findViewById(R.id.tvQualityChip);
@@ -1076,6 +1085,8 @@ public class AudioPlayerActivity extends BaseActivity {
         historyDoneButton = findViewById(R.id.btnHistoryDone);
         historyExpandButton = findViewById(R.id.btnHistoryExpand);
         searchResultBlock = findViewById(R.id.searchResultBlock);
+        searchResultTabScroll = findViewById(R.id.searchResultTabScroll);
+        searchResultTabs = findViewById(R.id.searchResultTabs);
         searchResultList = findViewById(R.id.searchResultList);
 
         playlistDetailPage = findViewById(R.id.musicPlaylistDetailPage);
@@ -1851,10 +1862,20 @@ public class AudioPlayerActivity extends BaseActivity {
         renderSearchInto(listContainer, keyword, results);
     }
 
-    /** 搜索结果渲染抽成公共方法：首页旧列表面板和独立搜索页共用 */
+    /** 首页旧列表面板：沿用可折叠分组 */
     private void renderSearchInto(LinearLayout container, String keyword,
                                   List<PlatformApi.PlatformResult> results) {
+        renderSearchInto(container, null, keyword, results);
+    }
+
+    /**
+     * 搜索结果渲染。tabHost 非空（独立搜索页）时每个来源一组、横排 tab 一次只显示一组；
+     * tabHost 为空（首页旧列表面板）时保持原来的可折叠分组。
+     */
+    private void renderSearchInto(LinearLayout container, LinearLayout tabHost, String keyword,
+                                  List<PlatformApi.PlatformResult> results) {
         container.removeAllViews();
+        if (tabHost != null) tabHost.removeAllViews();
 
         // 本地曲目顺手也搜一遍，没网的时候不至于整页空
         List<MusicTrack> localHits = filterTracks(allTracks, keyword);
@@ -1876,18 +1897,84 @@ public class AudioPlayerActivity extends BaseActivity {
             return;
         }
 
-        addResultCount(container, total);
-
+        List<SearchGroup> groups = new ArrayList<>();
         if (!localHits.isEmpty()) {
-            LinearLayout localSection = addSearchSection(container,
-                    getString(R.string.music_search_group_local));
-            addTrackSection(localSection, localHits, keyword);
+            groups.add(new SearchGroup(getString(R.string.music_search_group_local), localHits));
         }
         for (PlatformApi.PlatformResult result : results) {
             if (result.songs.isEmpty()) continue;
-            LinearLayout section = addSearchSection(container,
-                    PlatformApi.displayName(result.platform) + " · " + result.songs.size());
-            addTrackSection(section, result.songs, keyword);
+            groups.add(new SearchGroup(PlatformApi.displayName(result.platform), result.songs));
+        }
+
+        if (tabHost == null) {
+            addResultCount(container, total);
+            for (SearchGroup group : groups) {
+                LinearLayout section = addSearchSection(container,
+                        group.title + " · " + group.songs.size());
+                addTrackSection(section, group.songs, keyword);
+            }
+            return;
+        }
+
+        searchGroups.clear();
+        searchGroups.addAll(groups);
+        pageSearchKeyword = keyword;
+        for (int i = 0; i < searchGroups.size(); i++) {
+            tabHost.addView(buildSearchGroupTab(i, searchGroups.get(i)));
+        }
+        selectSearchGroup(0);
+    }
+
+    private static class SearchGroup {
+        final String title;
+        final List<MusicTrack> songs;
+
+        SearchGroup(String title, List<MusicTrack> songs) {
+            this.title = title;
+            this.songs = songs;
+        }
+    }
+
+    private View buildSearchGroupTab(final int index, SearchGroup group) {
+        TextView tab = new TextView(this);
+        tab.setText(getString(R.string.music_search_group_tab, group.title, group.songs.size()));
+        tab.setBackgroundResource(R.drawable.bg_filter_chip);
+        tab.setSingleLine(true);
+        tab.setEllipsize(TextUtils.TruncateAt.END);
+        tab.setGravity(Gravity.CENTER);
+        tab.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_18));
+        tab.setPadding(dp(14), dp(7), dp(14), dp(7));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (index > 0) lp.leftMargin = dp(10);
+        tab.setLayoutParams(lp);
+        tab.setClickable(true);
+        tab.setOnClickListener(v -> selectSearchGroup(index));
+        return tab;
+    }
+
+    /** 切换来源 tab：选中态同步更新，列表只渲染当前分组 */
+    private void selectSearchGroup(int index) {
+        if (searchGroups.isEmpty() || searchResultTabs == null) return;
+        searchGroupIndex = Math.max(0, Math.min(index, searchGroups.size() - 1));
+        for (int i = 0; i < searchResultTabs.getChildCount(); i++) {
+            View child = searchResultTabs.getChildAt(i);
+            boolean selected = i == searchGroupIndex;
+            child.setSelected(selected);
+            if (child instanceof TextView) {
+                ((TextView) child).setTextColor(ContextCompat.getColor(this,
+                        selected ? R.color.ui_accent : R.color.ui_text_primary));
+            }
+        }
+        if (searchResultTabScroll != null) searchResultTabScroll.setVisibility(View.VISIBLE);
+        SearchGroup group = searchGroups.get(searchGroupIndex);
+        searchResultList.removeAllViews();
+        addResultCount(searchResultList, group.songs.size());
+        addTrackSection(searchResultList, group.songs, pageSearchKeyword);
+        View tab = searchResultTabs.getChildAt(searchGroupIndex);
+        if (tab != null && searchResultTabScroll != null) {
+            int target = tab.getLeft() + tab.getWidth() / 2 - searchResultTabScroll.getWidth() / 2;
+            searchResultTabScroll.smoothScrollTo(Math.max(0, target), 0);
         }
     }
 
@@ -1970,6 +2057,15 @@ public class AudioPlayerActivity extends BaseActivity {
                 applyFavoriteIcon(fav, isFavorite(track));
             }
         });
+        // 收藏右侧：直接追加到当前播放队列，不打断正在播放的曲目
+        ImageView addQueue = row.findViewById(R.id.btnTrackAddQueue);
+        if (addQueue != null) {
+            addQueue.setOnClickListener(v -> {
+                queue.add(track);
+                if (panelAdapter != null) panelAdapter.notifyDataSetChanged();
+                toast(getString(R.string.music_panel_added));
+            });
+        }
         return row;
     }
 
@@ -2024,12 +2120,13 @@ public class AudioPlayerActivity extends BaseActivity {
                 if (TextUtils.isEmpty(keyword)) {
                     pageSearchHandler.removeCallbacksAndMessages(null);
                     pageSearchToken++;
-                    searchResultBlock.setVisibility(View.GONE);
+                    clearSearchGroups();
+                    showSearchResultBlock(false);
                     searchHistoryBlock.setVisibility(View.VISIBLE);
                     return;
                 }
                 searchHistoryBlock.setVisibility(View.GONE);
-                searchResultBlock.setVisibility(View.VISIBLE);
+                showSearchResultBlock(true);
                 schedulePageSearch(keyword);
             }
         });
@@ -2091,14 +2188,34 @@ public class AudioPlayerActivity extends BaseActivity {
     private void schedulePageSearch(String keyword) {
         pageSearchHandler.removeCallbacksAndMessages(null);
         final int token = ++pageSearchToken;
+        pageSearchKeyword = keyword;
+        clearSearchGroups();
         searchResultList.removeAllViews();
         searchResultList.addView(buildLoadingHint());
-        searchResultBlock.setVisibility(View.VISIBLE);
+        showSearchResultBlock(true);
         pageSearchHandler.postDelayed(() -> {
             if (token != pageSearchToken || currentPage != PAGE_SEARCH) return;
             if (searchScope == SEARCH_SCOPE_GLOBAL) runGlobalPageSearch(keyword, token);
             else runScopedPageSearch(keyword, token);
         }, 350);
+    }
+
+    /** 清掉上一次搜索的来源分组与 tab，避免新搜索加载期间残留旧标签 */
+    private void clearSearchGroups() {
+        searchGroups.clear();
+        searchGroupIndex = 0;
+        if (searchResultTabs != null) searchResultTabs.removeAllViews();
+        if (searchResultTabScroll != null) searchResultTabScroll.setVisibility(View.GONE);
+    }
+
+    private void showSearchResultBlock(boolean show) {
+        if (searchResultBlock != null) {
+            searchResultBlock.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+        if (searchResultTabScroll != null) {
+            searchResultTabScroll.setVisibility(
+                    show && !searchGroups.isEmpty() ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void runGlobalPageSearch(String keyword, int token) {
@@ -2112,7 +2229,7 @@ public class AudioPlayerActivity extends BaseActivity {
             @Override
             public void onResult(List<PlatformApi.PlatformResult> results) {
                 if (token != pageSearchToken || currentPage != PAGE_SEARCH) return;
-                renderSearchInto(searchResultList, keyword, results);
+                renderSearchInto(searchResultList, searchResultTabs, keyword, results);
             }
         });
     }
@@ -2129,6 +2246,7 @@ public class AudioPlayerActivity extends BaseActivity {
         }
         List<MusicTrack> hits = filterTracks(source, keyword);
         if (token != pageSearchToken || currentPage != PAGE_SEARCH) return;
+        clearSearchGroups();
         searchResultList.removeAllViews();
         if (hits.isEmpty()) {
             searchResultList.addView(buildEmptyHint(getString(R.string.music_search_none, keyword)));
@@ -2144,7 +2262,8 @@ public class AudioPlayerActivity extends BaseActivity {
     private void buildSearchPage() {
         boolean searching = !TextUtils.isEmpty(etPageSearch.getText());
         searchHistoryBlock.setVisibility(searching ? View.GONE : View.VISIBLE);
-        searchResultBlock.setVisibility(searching ? View.VISIBLE : View.GONE);
+        if (!searching) clearSearchGroups();
+        showSearchResultBlock(searching);
         if (searching) return;
 
         historyEditButton.setVisibility(historyEditMode ? View.GONE : View.VISIBLE);
@@ -2422,16 +2541,19 @@ public class AudioPlayerActivity extends BaseActivity {
         });
         // 上下曲改成整页卡片式上下滑：跟手拖动，超过阈值才切歌
         if (playerRoot instanceof com.github.tvbox.osc.ui.widget.SwipeCardLayout) {
-            ((com.github.tvbox.osc.ui.widget.SwipeCardLayout) playerRoot)
-                    .setOnCardSwipeListener(new com.github.tvbox.osc.ui.widget.SwipeCardLayout.OnCardSwipeListener() {
-                        @Override
-                        public boolean onCardSwiped(int direction) {
-                            if (queue.size() <= 1) return false;
-                            if (direction < 0) playNext(true);
-                            else playPrevious(true);
-                            return true;
-                        }
-                    });
+            com.github.tvbox.osc.ui.widget.SwipeCardLayout swipeRoot =
+                    (com.github.tvbox.osc.ui.widget.SwipeCardLayout) playerRoot;
+            // 方向一确定就把底层换成相邻那首的背景，卡片滑开时就能看到它
+            swipeRoot.setOnSwipeStartListener(direction -> applyNeighborAmbient(direction));
+            swipeRoot.setOnCardSwipeListener(new com.github.tvbox.osc.ui.widget.SwipeCardLayout.OnCardSwipeListener() {
+                @Override
+                public boolean onCardSwiped(int direction) {
+                    if (queue.size() <= 1) return false;
+                    if (direction < 0) playNext(true);
+                    else playPrevious(true);
+                    return true;
+                }
+            });
         }
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -7326,6 +7448,9 @@ public class AudioPlayerActivity extends BaseActivity {
      * 背景：从歌曲封面推一个主色，做成柔和的径向扩散。
      * 封面还没解码完时先用标题算出来的占位色顶上，解码完由
      * {@link MusicCoverView.OnCoverLoadedListener} 再刷一次。
+     *
+     * <p>卡片和底层各放一份当前环境色：平时卡片盖住底层看不出差别；上下滑时
+     * 底层按方向换成相邻曲目的主色，卡片滑开就能看到下一首/上一首的背景。</p>
      */
     private void applyAmbientBackground() {
         if (playerRoot == null || ivCoverArt == null) return;
@@ -7333,7 +7458,11 @@ public class AudioPlayerActivity extends BaseActivity {
             int base = ContextCompat.getColor(this, R.color.ui_bg);
             android.graphics.Bitmap cover = ivCoverArt.getCoverBitmap();
             int fallback = ivCoverArt.placeholderColor();
-            // 两个页面各要一个实例：Drawable 的 bounds 是共享的，不能一个对象挂两个 View
+            // 每个 View 各要一个实例：Drawable 的 bounds 是共享的，不能一个对象挂两个 View
+            if (playerCard != null) {
+                playerCard.setBackground(
+                        com.github.tvbox.osc.ui.widget.MusicAmbientDrawable.fromCover(cover, fallback, base));
+            }
             playerRoot.setBackground(
                     com.github.tvbox.osc.ui.widget.MusicAmbientDrawable.fromCover(cover, fallback, base));
             if (lyricRoot != null) {
@@ -7343,6 +7472,19 @@ public class AudioPlayerActivity extends BaseActivity {
         } catch (Throwable ignored) {
             playerRoot.setBackgroundResource(R.drawable.bg_music_player_ambient);
         }
+    }
+
+    /** 滑动方向确定：底层换成相邻那首的主色，卡片滑走时露出来 */
+    private void applyNeighborAmbient(int direction) {
+        if (playerRoot == null || queue.isEmpty() || currentIndex < 0) return;
+        int index = direction < 0
+                ? (currentIndex + 1) % queue.size()
+                : (currentIndex - 1 + queue.size()) % queue.size();
+        MusicTrack neighbor = queue.get(index);
+        int base = ContextCompat.getColor(this, R.color.ui_bg);
+        int accent = MusicCoverView.placeholderColorFor(neighbor.title);
+        playerRoot.setBackground(
+                com.github.tvbox.osc.ui.widget.MusicAmbientDrawable.fromColor(accent, base));
     }
 
     /** 顶栏那行小字：从哪个列表点进来的 */

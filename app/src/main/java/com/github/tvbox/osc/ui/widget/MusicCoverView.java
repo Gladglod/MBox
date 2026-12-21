@@ -263,6 +263,12 @@ public class MusicCoverView extends View {
 
     /** 给需要的地方（例如详情弹窗）取当前占位色，省得再算一遍 */
     public int placeholderColor() {
+        return placeholderColorFor(label);
+    }
+
+    /** 只有标题、没有 View 实例时（例如切歌时相邻曲目的背景色）算同一个占位色 */
+    public static int placeholderColorFor(String text) {
+        int seed = (text == null ? "" : text).hashCode() & 0x7fffffff;
         int[] colors = PALETTE[seed % PALETTE.length];
         return Color.argb(255, Color.red(colors[0]), Color.green(colors[0]), Color.blue(colors[0]));
     }

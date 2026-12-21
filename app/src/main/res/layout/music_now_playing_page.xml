@@ -15,7 +15,9 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_music_player_ambient">
 
+    <!-- 当前曲目这张卡：背景是当前封面主色；底层容器换成相邻曲目主色，滑动时露出来 -->
     <LinearLayout
+        android:id="@+id/playerCard"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
