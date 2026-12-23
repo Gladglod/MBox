@@ -1,16 +1,14 @@
 <resources>
     <!-- Base application theme. -->
     <!--
-      用 DayNight 基类，AppCompatDelegate.setDefaultNightMode() 才能驱动 values-night 生效。
-      具体用日间还是夜间由 ThemeUtil 决定（默认日间）。
+      S1a：切到 Material 3 DayNight（MBoxTheme.M3Base 定义在 values/themes_m3.xml，
+      把 M3 语义色映射到 ui_*）。AppCompatDelegate.setDefaultNightMode() 仍驱动 values-night 生效，
+      具体日间/夜间由 ThemeUtil 决定（默认日间）。
+      注意：Theme.Material3.DayNight 本身已无 ActionBar，AppTheme.NoActionBar 保留 window 属性兼容。
     -->
-    <style name="AppTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
-        <item name="colorPrimary">@color/ui_surface</item>
+    <style name="AppTheme" parent="MBoxTheme.M3Base">
         <item name="colorPrimaryDark">@color/ui_bg</item>
-        <item name="colorAccent">@color/ui_accent</item>
-        <item name="android:windowBackground">@color/ui_bg</item>
-        <item name="android:textColorPrimary">@color/ui_text_primary</item>
-        <item name="android:textColorSecondary">@color/ui_text_secondary</item>
+        <item name="colorAccent">?attr/uiAccent</item>
     </style>
 
     <style name="AppTheme.NoActionBar" parent="AppTheme">
@@ -25,7 +23,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <!-- windowBackground 跟随 AppTheme 的 @color/ui_bg，日间 / 夜间自动切换 -->
     </style>
-    <!-- 自定义dialog样式 -->
+    <!-- 自定义dialog样式：S1b 补默认主题色属性（BaseDialog 构造时会按用户选择 applyStyle 覆盖） -->
     <style name="CustomDialogStyle" parent="@android:style/Theme.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>
@@ -35,6 +33,13 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowFullscreen">true</item>
+        <item name="uiAccent">@color/palette_mint_accent</item>
+        <item name="uiAccentPressed">@color/palette_mint_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_mint_disabled</item>
+        <item name="uiOnAccent">@color/palette_mint_on</item>
+        <item name="uiAccentSoft">@color/palette_mint_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_mint_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_mint_indicator_stroke</item>
     </style>
     <style name="CustomDialogStyleDim" parent="@android:style/Theme.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -45,6 +50,13 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowFullscreen">true</item>
+        <item name="uiAccent">@color/palette_mint_accent</item>
+        <item name="uiAccentPressed">@color/palette_mint_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_mint_disabled</item>
+        <item name="uiOnAccent">@color/palette_mint_on</item>
+        <item name="uiAccentSoft">@color/palette_mint_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_mint_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_mint_indicator_stroke</item>
     </style>
 
     <style name="TextAppearance.App.Tab" parent="TextAppearance.Design.Tab">

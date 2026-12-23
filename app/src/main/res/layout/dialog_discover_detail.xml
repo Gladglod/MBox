@@ -90,7 +90,7 @@
                         android:id="@+id/tvRating"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/ui_accent"
+                        android:textColor="?attr/uiAccent"
                         android:textSize="@dimen/ts_24"
                         android:textStyle="bold" />
 
@@ -200,7 +200,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/discover_detail_search"
-            android:textColor="@color/ui_accent"
+            android:textColor="?attr/uiAccent"
             android:textSize="@dimen/ts_16"
             android:textStyle="bold" />
     </LinearLayout>

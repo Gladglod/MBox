@@ -50,7 +50,7 @@
             android:paddingEnd="@dimen/vs_24"
             android:paddingRight="@dimen/vs_24"
             android:text="@string/home_rec_empty_action"
-            android:textColor="@color/ui_accent"
+            android:textColor="?attr/uiAccent"
             android:textSize="@dimen/ts_18" />
     </LinearLayout>
 </FrameLayout>

@@ -53,7 +53,7 @@
                 android:paddingEnd="14dp"
                 android:paddingRight="14dp"
                 android:text="完成"
-                android:textColor="@color/ui_accent"
+                android:textColor="?attr/uiAccent"
                 android:textSize="13sp" />
         </LinearLayout>
 

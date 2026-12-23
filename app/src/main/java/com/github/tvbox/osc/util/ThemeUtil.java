@@ -267,4 +267,154 @@ public final class ThemeUtil {
     public static int bgColor(Context context) {
         return context.getResources().getColor(R.color.ui_bg);
     }
+
+    /* ==================== S1b 主题强调色色板（用户可调整体主题色） ==================== */
+
+    private static final int[] ACCENT_OVERLAYS = {
+            R.style.ThemeOverlay_MBox_Accent_Mint,
+            R.style.ThemeOverlay_MBox_Accent_Violet,
+            R.style.ThemeOverlay_MBox_Accent_Sunset,
+            R.style.ThemeOverlay_MBox_Accent_Ocean,
+            R.style.ThemeOverlay_MBox_Accent_Rose,
+            R.style.ThemeOverlay_MBox_Accent_Amber
+    };
+
+    private static final String[] ACCENT_NAMES = {
+            "薄荷", "紫罗兰", "落日", "海洋", "玫瑰", "琥珀"
+    };
+
+    public static int getAccentPalette() {
+        Object value = Hawk.get(HawkConfig.THEME_ACCENT, HawkConfig.DEFAULT_THEME_ACCENT);
+        int index = value instanceof Integer ? (Integer) value : HawkConfig.DEFAULT_THEME_ACCENT;
+        if (index < 0 || index >= ACCENT_OVERLAYS.length) index = HawkConfig.DEFAULT_THEME_ACCENT;
+        return index;
+    }
+
+    public static void setAccentPalette(int index) {
+        if (index < 0 || index >= ACCENT_OVERLAYS.length) return;
+        Hawk.put(HawkConfig.THEME_ACCENT, index);
+    }
+
+    public static String[] getAccentPaletteNames() {
+        return ACCENT_NAMES.clone();
+    }
+
+    /** 按当前选择的色板把强调色属性 overlay 到 Activity / Dialog 的 Theme 上。 */
+    public static void applyAccentOverlay(android.content.res.Resources.Theme theme) {
+        if (theme == null) return;
+        theme.applyStyle(ACCENT_OVERLAYS[getAccentPalette()], true);
+    }
+
+    /** 当前强调色（主题属性解析，带降级到色板资源）。 */
+    public static int accentColor(Context context) {
+        return resolveColor(context, R.color.ui_accent);
+    }
+
+    /**
+     * 解析主题属性颜色（resolveRefs=true，会跟随到色板资源）；解析不到时返回 0。
+     */
+    public static int themeColor(Context context, int attrRes) {
+        if (context == null) return 0;
+        try {
+            android.util.TypedValue tv = new android.util.TypedValue();
+            if (context.getTheme().resolveAttribute(attrRes, tv, true)) {
+                if (tv.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT
+                        && tv.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT) {
+                    return tv.data;
+                }
+                if (tv.resourceId != 0) {
+                    return androidx.core.content.ContextCompat.getColor(context, tv.resourceId);
+                }
+                if (tv.data != 0) {
+                    return tv.data;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return 0;
+    }
+
+    /**
+     * 语义色统一解析入口。
+     * 说明：Android 的 &lt;color&gt; 资源不支持写成 {@code ?attr/xxx}（运行期会报
+     * Resource ID ... type #0x2 is not valid），所以强调色系列的实际取值放在主题属性
+     * （uiAccent* / uiAccentIndicator*，由 ThemeOverlay.MBox.Accent.* 覆盖）。
+     * 调用方仍可继续传 R.color.ui_accent 之类的 token id，这里统一映射到对应属性，
+     * 其余颜色走常规资源解析。
+     */
+    public static int resolveColor(Context context, int colorResId) {
+        if (context == null) return 0;
+        if (colorResId == R.color.ui_accent || colorResId == R.color.ui_home_tab_selected_bg) {
+            return orFallback(context, R.attr.uiAccent, colorResId);
+        }
+        if (colorResId == R.color.ui_accent_pressed) {
+            return orFallback(context, R.attr.uiAccentPressed, colorResId);
+        }
+        if (colorResId == R.color.ui_accent_disabled) {
+            return orFallback(context, R.attr.uiAccentDisabled, colorResId);
+        }
+        if (colorResId == R.color.ui_on_accent) {
+            return orFallback(context, R.attr.uiOnAccent, colorResId);
+        }
+        if (colorResId == R.color.ui_accent_soft) {
+            return orFallback(context, R.attr.uiAccentSoft, colorResId);
+        }
+        if (colorResId == R.color.glass_indicator_fill) {
+            return orFallback(context, R.attr.uiAccentIndicatorFill, colorResId);
+        }
+        if (colorResId == R.color.glass_indicator_stroke) {
+            return orFallback(context, R.attr.uiAccentIndicatorStroke, colorResId);
+        }
+        return androidx.core.content.ContextCompat.getColor(context, colorResId);
+    }
+
+    private static int orFallback(Context context, int attrRes, int fallbackRes) {
+        int c = themeColor(context, attrRes);
+        return c != 0 ? c : androidx.core.content.ContextCompat.getColor(context, fallbackRes);
+    }
+
+    /** 当前色板的 3 个氛围光斑色（BlurredAuraDrawable 使用）。 */
+    public static int[] auraColors(Context context) {
+        if (context == null) return new int[]{0, 0, 0};
+        int index = getAccentPalette();
+        int a1, a2, a3;
+        switch (index) {
+            case 1:
+                a1 = R.color.palette_violet_aura1;
+                a2 = R.color.palette_violet_aura2;
+                a3 = R.color.palette_violet_aura3;
+                break;
+            case 2:
+                a1 = R.color.palette_sunset_aura1;
+                a2 = R.color.palette_sunset_aura2;
+                a3 = R.color.palette_sunset_aura3;
+                break;
+            case 3:
+                a1 = R.color.palette_ocean_aura1;
+                a2 = R.color.palette_ocean_aura2;
+                a3 = R.color.palette_ocean_aura3;
+                break;
+            case 4:
+                a1 = R.color.palette_rose_aura1;
+                a2 = R.color.palette_rose_aura2;
+                a3 = R.color.palette_rose_aura3;
+                break;
+            case 5:
+                a1 = R.color.palette_amber_aura1;
+                a2 = R.color.palette_amber_aura2;
+                a3 = R.color.palette_amber_aura3;
+                break;
+            case 0:
+            default:
+                a1 = R.color.palette_mint_aura1;
+                a2 = R.color.palette_mint_aura2;
+                a3 = R.color.palette_mint_aura3;
+                break;
+        }
+        return new int[]{
+                context.getResources().getColor(a1),
+                context.getResources().getColor(a2),
+                context.getResources().getColor(a3)
+        };
+    }
 }

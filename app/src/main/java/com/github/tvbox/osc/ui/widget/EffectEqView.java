@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -72,8 +74,8 @@ public class EffectEqView extends View {
 
     public EffectEqView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        accent = ContextCompat.getColor(context, R.color.ui_accent);
-        textColor = ContextCompat.getColor(context, R.color.ui_text_tertiary);
+        accent = ThemeUtil.resolveColor(context, R.color.ui_accent);
+        textColor = ThemeUtil.resolveColor(context, R.color.ui_text_tertiary);
 
         gridPaint.setColor(textColor);
         gridPaint.setAlpha(38);

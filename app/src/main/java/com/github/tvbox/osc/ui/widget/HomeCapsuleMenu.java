@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.content.res.Resources;
 import android.util.TypedValue;
@@ -559,7 +561,7 @@ public class HomeCapsuleMenu {
     }
 
     private int color(int resId) {
-        return res.getColor(resId);
+        return ThemeUtil.resolveColor(context, resId);
     }
 
     private int dp(float value) {

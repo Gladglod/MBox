@@ -4,7 +4,7 @@
     android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:endColor="@color/ui_accent_pressed"
-        android:startColor="@color/ui_accent" />
+        android:endColor="?attr/uiAccentPressed"
+        android:startColor="?attr/uiAccent" />
     <corners android:radius="12dp" />
 </shape>

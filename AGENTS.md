@@ -61,16 +61,25 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14" && ./gradlew :app:assembleJavaD
 - 只改文档/记忆文件时无需编译，但要在回复中说明「未改代码、未跑编译」。
 - **未实际执行验证不得声称通过**；编译失败要如实报告错误并继续修。
 
-### 3.4 构建环境约束（禁止随意升级）
+### 3.4 构建环境与依赖约束（2026-12-23 起：AndroidX / Material 3 已解禁）
 
-- **不要升级 AGP（7.4.2）、Gradle、Kotlin**。Media3 1.11.1 通过以下方式兼容：
+> **策略变更（用户拍板）**：全面解禁 AndroidX 依赖升级、允许使用 Material 3、推进 UI 现代化。
+> 以下只保留仍有效的技术底线；依赖升级按「先小步验证编译、再推广」执行，不做无回归的大爆炸升级。
+
+- **AGP（7.4.2）/ Gradle 默认保持稳定**，当前 compileSdk 36 兼容三件套不要随意移除：
   - `gradle.properties`：`android.suppressUnsupportedCompileSdk=36`、`android.aapt2FromMavenOverride`（build-tools 36.0.0 的 aapt2）；
   - 根 `build.gradle`：`classpath 'com.android.tools:r8:8.13.25'` 覆盖 D8；
-  - `compileSdk 36` / `minSdk 23`。
+  - `compileSdk 36` / `minSdk 29` / `targetSdk 36`。
+  - 如需升级 AGP/Gradle/Kotlin 以引入 Compose 等，须作为**独立任务**单独评估并全量回归，不在常规 UI 改动中顺带升级。
+- **AndroidX 依赖可按需升级**（activity / appcompat / core / material / lifecycle / recyclerview / constraintlayout 等），
+  优先选与 compileSdk 36 兼容的稳定版；升级后必须 `:app:assembleJavaDebug` 通过，并回归 edge-to-edge 与预测返回链路
+  （尤其 `androidx.activity ≥ 1.6.0` 会由 AndroidX 接管 `OnBackInvokedDispatcher`，需同步重审 `BaseActivity` 自写平台桥接与 `edge-to-edge-plan.md` 债 4）。
+- **允许使用 Material 3**（`com.google.android.material:material` 的 `Theme.Material3.*` / Material Components / M3 token）。
+  视觉方向为「玻璃质感精修」：与现有 `ui_*` / `glass_*` 语义色共存，不照搬 M3 默认外观。
 - `app/build.gradle` 的 `packagingOptions.jniLibs.useLegacyPackaging true` 必须保留（压缩 `.so`，否则 Release 包体积暴涨）。
 - `proguard-rules.pro` **不要恢复** `-keep class/interface androidx.**{*;}`、`-keep class androidx.media3.**{*;}`（会阻止 shrink）。
 - 播放器统一使用 **AndroidX Media3 1.11.1**（`androidx.media3.*`），**禁止**再引入或引用 `com.google.android.exoplayer*`（视频缓存里 `ExoMediaSourceHelper` 等已迁移）。
-- 不新增第三方依赖；能用现有依赖或自写轻量 View 解决的就自写（参见 `FilterChipGroup`、`EffectHeroView`、`SwipeRevealHelper` 等）。
+- 仍遵循「能自写轻量 View 解决的就不引第三方库」（参见 `FilterChipGroup`、`EffectHeroView`、`SwipeRevealHelper`）。
 
 ## 4. 架构与模块约定
 
@@ -109,7 +118,7 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14" && ./gradlew :app:assembleJavaD
 
 ### 5.1 Java
 
-- Java 8 语法，不新增 Kotlin 文件；沿用现有命名与风格（4 空格缩进、成员变量 `mXxx` 与局部字段并存，跟所在文件保持一致）。
+- 存量以 Java 8 语法为主；**允许按需新增 Kotlin 文件 / Jetpack Compose**（作为独立模块或独立页面渐进引入，需先确认构建工具链就绪），沿用现有命名与风格（4 空格缩进、成员变量 `mXxx` 与局部字段并存，跟所在文件保持一致）。
 - 主线程不做网络/重 IO；回调回主线程；Activity 销毁时清理 Handler/Runnable/监听器。
 - 动态改 View 高度/宽高用 `ViewGroup.LayoutParams` 基类，**不要强转**成 `RecyclerView.LayoutParams` 等具体类型（曾导致 `ClassCastException`）。
 - 自定义 ViewGroup 用 `setMeasuredDimension()`；`invalidate`/动画注意回收（`onViewRecycled` 停动画）。
@@ -135,7 +144,7 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14" && ./gradlew :app:assembleJavaD
 
 ## 6. 禁止事项（红线）
 
-- 禁止升级 AGP/Gradle/Kotlin、随意改 `compileSdk`/`minSdk` 或移除上述构建兼容配置。
+- 禁止未经评估擅自升级 AGP/Gradle/Kotlin 或移除上述 compileSdk 36 兼容配置；AndroidX 依赖与 Material 3 已解禁，按 3.4 执行。
 - 禁止恢复被注释的 AndroidX/Media3 宽泛 keep 规则、禁止关闭 `.so` 压缩。
 - 禁止重新引入 `com.google.android.exoplayer*`。
 - 禁止把 LX 运行时改回多 QuickJSContext。

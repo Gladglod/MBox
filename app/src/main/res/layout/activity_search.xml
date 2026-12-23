@@ -150,7 +150,7 @@
             android:paddingEnd="@dimen/vs_18"
             android:paddingRight="@dimen/vs_18"
             android:text="搜索"
-            android:textColor="@color/ui_on_accent"
+            android:textColor="?attr/uiOnAccent"
             android:textSize="@dimen/ts_16"
             android:textStyle="bold" />
     </LinearLayout>
@@ -387,7 +387,7 @@
                 android:paddingEnd="@dimen/vs_24"
                 android:paddingRight="@dimen/vs_24"
                 android:text="@string/search_empty_action"
-                android:textColor="@color/ui_accent"
+                android:textColor="?attr/uiAccent"
                 android:textSize="@dimen/ts_18"
                 android:textStyle="bold" />
         </LinearLayout>

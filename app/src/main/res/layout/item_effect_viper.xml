@@ -27,7 +27,7 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_music_effect_sheet"
-            android:tint="@color/ui_accent" />
+            android:tint="?attr/uiAccent" />
     </FrameLayout>
 
     <TextView

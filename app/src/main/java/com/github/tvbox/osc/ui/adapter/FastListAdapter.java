@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.view.View;
@@ -46,7 +48,7 @@ public class FastListAdapter extends BaseQuickAdapter<String, BaseViewHolder> {
         textView.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
         // 字色走主题色：日间主题芯片是浅色玻璃，写死的白色字会直接看不见；
         // 选中保持主题强调色（日深青 / 夜荧光青），两种主题都读得清。
-        textView.setTextColor(mContext.getResources().getColor(selected
+        textView.setTextColor(ThemeUtil.resolveColor(mContext, selected
                 ? R.color.ui_accent : R.color.ui_text_primary));
     }
 }

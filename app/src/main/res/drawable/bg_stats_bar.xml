@@ -2,6 +2,6 @@
 <!-- Top10 每行背后的相对长度条 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/ui_accent_soft" />
+    <solid android:color="?attr/uiAccentSoft" />
     <corners android:radius="12dp" />
 </shape>

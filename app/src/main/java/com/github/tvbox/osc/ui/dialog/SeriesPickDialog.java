@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.dialog;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
@@ -264,7 +266,8 @@ public class SeriesPickDialog extends BaseDialog {
             boolean selected = helper.getLayoutPosition() == selectedPosition;
             // 背景由 item 布局的 selector 按 selected/focused 切换，这里只同步选中态与文字色
             helper.itemView.setSelected(selected);
-            tvSeries.setTextColor(res.getColor(selected ? R.color.ui_accent : R.color.dialog_text_primary));
+            tvSeries.setTextColor(ThemeUtil.resolveColor(
+                    tvSeries.getContext(), selected ? R.color.ui_accent : R.color.dialog_text_primary));
             if (singleColumn) {
                 // 带剧名：每行一列，左对齐、最多两行，完整展示集名
                 int padH = Math.round(12 * res.getDisplayMetrics().density);

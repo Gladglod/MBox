@@ -122,7 +122,7 @@
                     android:focusable="true"
                     android:padding="7dp"
                     android:src="@drawable/ic_music_play_fill"
-                    android:tint="@color/ui_accent" />
+                    android:tint="?attr/uiAccent" />
 
                 <TextView
                     android:layout_width="wrap_content"

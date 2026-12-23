@@ -103,6 +103,13 @@ public class HawkConfig {
     public static final int DEFAULT_UI_MODE = UI_MODE_SYSTEM;
 
     /**
+     * S1b 主题强调色色板下标（0 薄荷 / 1 紫罗兰 / 2 落日 / 3 海洋 / 4 玫瑰 / 5 琥珀）。
+     * 由 {@code ThemeUtil.getAccentPalette()/setAccentPalette()} 读写，默认 0（薄荷）。
+     */
+    public static final String THEME_ACCENT = "theme_accent";
+    public static final int DEFAULT_THEME_ACCENT = 0;
+
+    /**
      * 边到边「观感回退」开关（默认 false = 用新的边到边观感）。
      *
      * <p>注意：Android 16（API 36）起强制边到边，无法通过任何开关 opt-out；本开关**不声称关闭边到边**，

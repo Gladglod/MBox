@@ -29,7 +29,7 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_music_effect_sheet"
-            android:tint="@color/ui_accent" />
+            android:tint="?attr/uiAccent" />
     </FrameLayout>
 
     <LinearLayout
@@ -76,6 +76,6 @@
         android:paddingRight="14dp"
         android:paddingBottom="6dp"
         android:text="@string/music_effect_use"
-        android:textColor="@color/ui_accent"
+        android:textColor="?attr/uiAccent"
         android:textSize="@dimen/ts_14" />
 </LinearLayout>

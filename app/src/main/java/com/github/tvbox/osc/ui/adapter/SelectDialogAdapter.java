@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.annotation.SuppressLint;
 import android.graphics.Typeface;
 import android.view.LayoutInflater;
@@ -85,7 +87,7 @@ public class SelectDialogAdapter<T> extends ListAdapter<T, SelectDialogAdapter.S
         TextView view = holder.itemView.findViewById(R.id.tvName);
         // 之前写死「选中霓虹青 / 未选中纯白」，日间模式下白字压在浅色按钮上看不见
         if (position == select) {
-            view.setTextColor(view.getContext().getResources().getColor(R.color.ui_accent));
+            view.setTextColor(ThemeUtil.resolveColor(view.getContext(), R.color.ui_accent));
             view .setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
         }else {
             view.setTextColor(view.getContext().getResources().getColor(R.color.dialog_text_primary));

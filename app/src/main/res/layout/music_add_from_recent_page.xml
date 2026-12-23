@@ -50,7 +50,7 @@
             android:paddingEnd="8dp"
             android:paddingRight="8dp"
             android:text="@string/home_filter_done"
-            android:textColor="@color/ui_accent"
+            android:textColor="?attr/uiAccent"
             android:textSize="@dimen/ts_18" />
     </LinearLayout>
 

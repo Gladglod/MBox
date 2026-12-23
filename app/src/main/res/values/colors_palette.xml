@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      S1b 多彩氛围色板（6 套）：每套包含 accent / pressed / on / soft / indicator / aura1..3。
+      - accent 系列用于 ui_accent 等语义色的主题属性映射（见 themes_accent.xml）。
+      - aura1..3 用于 BlurredAuraDrawable 的多层径向柔光背景。
+      日/夜共用一套色值（强调色在深浅底上都保持可读），不另建 values-night 覆盖。
+    -->
+
+    <!-- 0. 薄荷（默认，原品牌色 #3EB489） -->
+    <color name="palette_mint_accent">#FF3EB489</color>
+    <color name="palette_mint_pressed">#FF2F9E75</color>
+    <color name="palette_mint_disabled">#663EB489</color>
+    <color name="palette_mint_on">#FF07110F</color>
+    <color name="palette_mint_soft">#1A3EB489</color>
+    <color name="palette_mint_indicator_fill">#1F3EB489</color>
+    <color name="palette_mint_indicator_stroke">#5C3EB489</color>
+    <color name="palette_mint_aura1">#FF3EB489</color>
+    <color name="palette_mint_aura2">#FF38BDF8</color>
+    <color name="palette_mint_aura3">#FFA78BFA</color>
+
+    <!-- 1. 紫罗兰 -->
+    <color name="palette_violet_accent">#FF8B5CF6</color>
+    <color name="palette_violet_pressed">#FF7C3AED</color>
+    <color name="palette_violet_disabled">#668B5CF6</color>
+    <color name="palette_violet_on">#FFFFFFFF</color>
+    <color name="palette_violet_soft">#1A8B5CF6</color>
+    <color name="palette_violet_indicator_fill">#1F8B5CF6</color>
+    <color name="palette_violet_indicator_stroke">#5C8B5CF6</color>
+    <color name="palette_violet_aura1">#FF8B5CF6</color>
+    <color name="palette_violet_aura2">#FFEC4899</color>
+    <color name="palette_violet_aura3">#FF38BDF8</color>
+
+    <!-- 2. 落日 -->
+    <color name="palette_sunset_accent">#FFF97316</color>
+    <color name="palette_sunset_pressed">#FFEA580C</color>
+    <color name="palette_sunset_disabled">#66F97316</color>
+    <color name="palette_sunset_on">#FF1A0F05</color>
+    <color name="palette_sunset_soft">#1AF97316</color>
+    <color name="palette_sunset_indicator_fill">#1FF97316</color>
+    <color name="palette_sunset_indicator_stroke">#5CF97316</color>
+    <color name="palette_sunset_aura1">#FFF97316</color>
+    <color name="palette_sunset_aura2">#FFF43F5E</color>
+    <color name="palette_sunset_aura3">#FFFBBF24</color>
+
+    <!-- 3. 海洋 -->
+    <color name="palette_ocean_accent">#FF0EA5E9</color>
+    <color name="palette_ocean_pressed">#FF0284C7</color>
+    <color name="palette_ocean_disabled">#660EA5E9</color>
+    <color name="palette_ocean_on">#FF04121C</color>
+    <color name="palette_ocean_soft">#1A0EA5E9</color>
+    <color name="palette_ocean_indicator_fill">#1F0EA5E9</color>
+    <color name="palette_ocean_indicator_stroke">#5C0EA5E9</color>
+    <color name="palette_ocean_aura1">#FF0EA5E9</color>
+    <color name="palette_ocean_aura2">#FF22D3EE</color>
+    <color name="palette_ocean_aura3">#FF6366F1</color>
+
+    <!-- 4. 玫瑰 -->
+    <color name="palette_rose_accent">#FFF43F5E</color>
+    <color name="palette_rose_pressed">#FFE11D48</color>
+    <color name="palette_rose_disabled">#66F43F5E</color>
+    <color name="palette_rose_on">#FFFFFFFF</color>
+    <color name="palette_rose_soft">#1AF43F5E</color>
+    <color name="palette_rose_indicator_fill">#1FF43F5E</color>
+    <color name="palette_rose_indicator_stroke">#5CF43F5E</color>
+    <color name="palette_rose_aura1">#FFF43F5E</color>
+    <color name="palette_rose_aura2">#FFFB7185</color>
+    <color name="palette_rose_aura3">#FFA78BFA</color>
+
+    <!-- 5. 琥珀 -->
+    <color name="palette_amber_accent">#FFF59E0B</color>
+    <color name="palette_amber_pressed">#FFD97706</color>
+    <color name="palette_amber_disabled">#66F59E0B</color>
+    <color name="palette_amber_on">#FF1A1205</color>
+    <color name="palette_amber_soft">#1AF59E0B</color>
+    <color name="palette_amber_indicator_fill">#1FF59E0B</color>
+    <color name="palette_amber_indicator_stroke">#5CF59E0B</color>
+    <color name="palette_amber_aura1">#FFF59E0B</color>
+    <color name="palette_amber_aura2">#FFFB923C</color>
+    <color name="palette_amber_aura3">#FFFDE68A</color>
+</resources>

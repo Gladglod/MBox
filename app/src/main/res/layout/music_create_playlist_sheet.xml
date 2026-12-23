@@ -63,7 +63,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/action_confirm"
-            android:textColor="@color/ui_accent"
+            android:textColor="?attr/uiAccent"
             android:textSize="@dimen/ts_18" />
     </LinearLayout>
 </LinearLayout>

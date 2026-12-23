@@ -32,6 +32,7 @@ import com.github.tvbox.osc.ui.activity.HomeActivity;
 import com.github.tvbox.osc.ui.activity.MineSettingActivity;
 import com.github.tvbox.osc.ui.adapter.ContinueSquareAdapter;
 import com.github.tvbox.osc.ui.widget.GlassGroupView;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LunarCalendarUtils;
@@ -149,6 +150,8 @@ public class UserFragment extends BaseLazyFragment {
     private void setupHeader() {
         ImageView toggle = findViewById(R.id.ivThemeToggle);
         if (toggle == null) return;
+        // S1b 精修：圆形按钮也换成「主题色薄雾」玻璃，跟卡片/氛围光斑同一材质，不再是一枚突兀的白圆
+        toggle.setBackground(GlassSurface.circle(mContext));
         toggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

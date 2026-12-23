@@ -29,10 +29,13 @@ import xyz.doikki.videoplayer.util.CutoutUtil;
 public class BaseDialog extends Dialog {
     public BaseDialog(@NonNull Context context) {
         super(context, R.style.CustomDialogStyle);
+        // S1b：弹窗使用独立的 CustomDialogStyle 主题，需单独 overlay 用户选择的主题色
+        ThemeUtil.applyAccentOverlay(getContext().getTheme());
     }
 
     public BaseDialog(Context context, int customDialogStyle) {
         super(context, customDialogStyle);
+        ThemeUtil.applyAccentOverlay(getContext().getTheme());
     }
 
     @Override

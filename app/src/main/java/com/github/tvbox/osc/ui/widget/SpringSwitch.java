@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -80,7 +82,7 @@ public class SpringSwitch extends View {
     }
 
     private int resolveColor(int resId) {
-        return getResources().getColor(resId);
+        return ThemeUtil.resolveColor(getContext(), resId);
     }
 
     public boolean isChecked() {

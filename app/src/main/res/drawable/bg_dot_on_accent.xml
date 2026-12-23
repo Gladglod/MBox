@@ -2,5 +2,5 @@
 <!-- 选中态胶囊上的圆点：强调色底上用深色点，避免和底色糊在一起 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="@color/ui_on_accent" />
+    <solid android:color="?attr/uiOnAccent" />
 </shape>

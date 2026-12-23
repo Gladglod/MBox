@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -75,7 +77,7 @@ public class MusicPlaylistAdapter extends RecyclerView.Adapter<MusicPlaylistAdap
         holder.bars.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
         holder.bars.setAnimating(isCurrent && playing);
         holder.itemView.setSelected(isCurrent);
-        holder.tvTitle.setTextColor(ContextCompat.getColor(holder.itemView.getContext(),
+        holder.tvTitle.setTextColor(ThemeUtil.resolveColor(holder.itemView.getContext(),
                 isCurrent ? R.color.ui_accent : R.color.ui_text_primary));
         holder.itemView.setOnClickListener(new View.OnClickListener() {
             @Override

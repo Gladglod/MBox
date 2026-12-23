@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.dialog;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.view.Gravity;
@@ -82,7 +84,7 @@ public class GridFilterDialog extends BaseDialog {
                         }
                         TextView val = view.findViewById(R.id.filterValue);
                         val.getPaint().setFakeBoldText(true);
-                        val.setTextColor(getContext().getResources().getColor(R.color.ui_accent));
+                        val.setTextColor(ThemeUtil.resolveColor(getContext(), R.color.ui_accent));
                         pre = view;
                     } else {
                         sortData.filterSelect.remove(key);

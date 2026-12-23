@@ -3,5 +3,5 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="99dp" />
-    <solid android:color="@color/ui_accent_soft" />
+    <solid android:color="?attr/uiAccentSoft" />
 </shape>

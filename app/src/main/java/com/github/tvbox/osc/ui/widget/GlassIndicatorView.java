@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
@@ -16,6 +18,7 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.util.MotionTokens;
 
 /**
  * Liquid Glass 的「选中指示器」。
@@ -41,14 +44,11 @@ public class GlassIndicatorView extends View {
     public static final int VERTICAL = 1;
 
     /**
-     * 弹簧参数。
-     *
-     * <p>dampingRatio 0.75 —— 有一点回弹、但不会来回晃，是「果冻感」和「稳」的分界点；
-     * stiffness 400 —— 单次切换大约 220ms 落定。再软就跟不上用户连续点 Tab 的节奏，
-     * 再硬就变成线性动画，失去弹性。
+     * 弹簧参数（S1b 起由 motion_indicator_* token 提供，默认 0.75 / 400：
+     * 有一点回弹、但不会来回晃，单次切换约 220ms 落定）。
      */
-    private static final float DAMPING_RATIO = 0.75f;
-    private static final float STIFFNESS = 400f;
+    private final float dampingRatio;
+    private final float stiffness;
 
     private static final FloatPropertyCompat<GlassIndicatorView> PROP_START =
             new FloatPropertyCompat<GlassIndicatorView>("glassIndicatorStart") {
@@ -112,13 +112,15 @@ public class GlassIndicatorView extends View {
     public GlassIndicatorView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         setWillNotDraw(false);
+        dampingRatio = MotionTokens.indicatorDamping(context);
+        stiffness = MotionTokens.indicatorStiffness(context);
         fillPaint.setStyle(Paint.Style.FILL);
-        fillPaint.setColor(ContextCompat.getColor(context, R.color.glass_indicator_fill));
+        fillPaint.setColor(ThemeUtil.resolveColor(context, R.color.glass_indicator_fill));
         strokePaint.setStyle(Paint.Style.STROKE);
         // 1.2dp：填充只有 8%，边缘必须画得实一点，否则整个透镜会"消失"
         strokePaint.setStrokeWidth(context.getResources().getDisplayMetrics().density * 1.2f);
-        strokePaint.setColor(ContextCompat.getColor(context, R.color.glass_indicator_stroke));
-        highlightColor = ContextCompat.getColor(context, R.color.glass_indicator_highlight);
+        strokePaint.setColor(ThemeUtil.resolveColor(context, R.color.glass_indicator_stroke));
+        highlightColor = ThemeUtil.resolveColor(context, R.color.glass_indicator_highlight);
     }
 
     /** 横向 = 底部导航，纵向 = 下拉菜单 */
@@ -187,9 +189,9 @@ public class GlassIndicatorView extends View {
     private void ensureSprings() {
         if (startAnim != null) return;
         startAnim = new SpringAnimation(this, PROP_START);
-        startAnim.setSpring(new SpringForce().setDampingRatio(DAMPING_RATIO).setStiffness(STIFFNESS));
+        startAnim.setSpring(new SpringForce().setDampingRatio(dampingRatio).setStiffness(stiffness));
         endAnim = new SpringAnimation(this, PROP_END);
-        endAnim.setSpring(new SpringForce().setDampingRatio(DAMPING_RATIO).setStiffness(STIFFNESS));
+        endAnim.setSpring(new SpringForce().setDampingRatio(dampingRatio).setStiffness(stiffness));
     }
 
     @Override

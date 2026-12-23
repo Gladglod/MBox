@@ -122,4 +122,8 @@ targetSdk 36 升级衍生的三条工作线**全部完成并关账**：
 3. 观感回退开关 `EDGE_EDGE_VISUAL_FALLBACK`（默认 false，只回退栏色 + 兜底 padding，不关闭边到边）。
 4. 预测返回系统动画被 `PRIORITY_DEFAULT` 回调抑制（需 `androidx.activity` ≥ 1.6.0 + 放行型返回重构，本轮不改 gradle）。
 
+> **2026-12-23 后续（UI 现代化 S1a）**：`androidx.activity` 已升到 1.9.3，债 4 的「自写平台桥接」前半段已解
+> （移除 `BaseActivity.registerPlatformBackCallback()`，改由 AndroidX 内建桥接接管），仅剩「拦截型返回改放行型以播放系统动画」
+> 未做。详见 `docs/design-system.md` S1a 实施记录与 `docs/edge-to-edge-plan.md` 11.2 债 4。
+
 至此，targetSdk 36 升级的存储 + edge-to-edge + 预测返回三条线全部收口，无阻断性遗留。

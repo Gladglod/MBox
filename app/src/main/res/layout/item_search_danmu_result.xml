@@ -44,7 +44,7 @@
             android:paddingBottom="2dp"
             android:singleLine="true"
             android:text="疑似此集"
-            android:textColor="@color/ui_accent"
+            android:textColor="?attr/uiAccent"
             android:textSize="10sp"
             android:visibility="gone" />
 

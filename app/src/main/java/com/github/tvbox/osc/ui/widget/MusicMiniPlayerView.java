@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
@@ -24,7 +26,7 @@ import com.github.tvbox.osc.R;
  * 比在胶囊内部再放一条直线进度条更贴近设计稿，也不会挤占歌名空间。</p>
  */
 public class MusicMiniPlayerView extends FrameLayout {
-    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private GlassSurface surface;
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -53,9 +55,9 @@ public class MusicMiniPlayerView extends FrameLayout {
     private void init() {
         setWillNotDraw(false);
         strokeWidth = getResources().getDimension(R.dimen.vs_4) * 0.62f;
-
-        fillPaint.setStyle(Paint.Style.FILL);
-        fillPaint.setColor(color(R.color.music_glass_fill));
+        // S1b：玻璃填充改由通用 GlassSurface 绘制（music_glass_* token），
+        // 描边/进度仍由本 View 的 trackPaint/progressPaint 负责。
+        surface = GlassSurface.music(getContext());
 
         trackPaint.setStyle(Paint.Style.STROKE);
         trackPaint.setStrokeWidth(strokeWidth);
@@ -71,7 +73,7 @@ public class MusicMiniPlayerView extends FrameLayout {
     }
 
     private int color(int res) {
-        return ContextCompat.getColor(getContext(), res);
+        return ThemeUtil.resolveColor(getContext(), res);
     }
 
     /** 0 ~ 1，超出范围会被夹住 */
@@ -91,9 +93,10 @@ public class MusicMiniPlayerView extends FrameLayout {
         super.onSizeChanged(w, h, oldw, oldh);
         float inset = strokeWidth / 2f;
         bounds.set(inset, inset, Math.max(inset, w - inset), Math.max(inset, h - inset));
-        // 顶部高光 → 底部半透明，模拟玻璃反射
-        fillPaint.setShader(new LinearGradient(0f, bounds.top, 0f, bounds.bottom,
-                color(R.color.music_glass_fill_top), color(R.color.music_glass_fill), Shader.TileMode.CLAMP));
+        if (surface != null) {
+            surface.setBounds(Math.round(bounds.left), Math.round(bounds.top),
+                    Math.round(bounds.right), Math.round(bounds.bottom));
+        }
         buildPillPath();
     }
 
@@ -122,8 +125,9 @@ public class MusicMiniPlayerView extends FrameLayout {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (bounds.width() <= 0 || bounds.height() <= 0) return;
-        float radius = bounds.height() / 2f;
-        canvas.drawRoundRect(bounds, radius, radius, fillPaint);
+        if (surface != null) {
+            surface.draw(canvas);
+        }
         // 未播放的部分就是玻璃边缘本身，不再单独画描边，避免两条线叠在一起
         canvas.drawPath(pillPath, trackPaint);
         if (progress <= 0f) return;

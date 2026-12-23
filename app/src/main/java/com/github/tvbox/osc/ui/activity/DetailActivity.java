@@ -561,7 +561,7 @@ public class DetailActivity extends BaseActivity {
     private void updateCollectStar(boolean fav) {
         if (tvCollect == null) return;
         tvCollect.setText(fav ? "★" : "☆");
-        tvCollect.setTextColor(getResources().getColor(
+        tvCollect.setTextColor(ThemeUtil.resolveColor(this, 
                 fav ? R.color.ui_accent : R.color.ui_muted));
         tvCollect.setContentDescription(fav ? "取消收藏" : "加入收藏");
     }
@@ -893,7 +893,7 @@ public class DetailActivity extends BaseActivity {
                     if (vodInfo.playIndex >= 0) customSeriesScrollPos(vodInfo.playIndex);
                     if(currentSeriesGroupView != null) {
                         TextView txtView = currentSeriesGroupView.findViewById(R.id.tvSeriesFlag);
-                        txtView.setTextColor(androidx.core.content.ContextCompat.getColor(mContext, R.color.ui_text_primary));
+                        txtView.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_text_primary));
                     }
                 }
             }
@@ -971,7 +971,7 @@ public class DetailActivity extends BaseActivity {
                 }
                 if(currentSeriesGroupView != null) {
                     TextView txtView = currentSeriesGroupView.findViewById(R.id.tvSeriesFlag);
-                    txtView.setTextColor(androidx.core.content.ContextCompat.getColor(mContext, R.color.ui_text_primary));
+                    txtView.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_text_primary));
                 }
                 currentSeriesGroupView = view;
                 currentSeriesGroupView.isSelected();
@@ -1528,7 +1528,7 @@ public class DetailActivity extends BaseActivity {
             content = "";
         }
         // 内容（数据值）改用主题感知色：日间近黑、夜间白色，避免在浅色背景上出现白字。
-        int contentColor = androidx.core.content.ContextCompat.getColor(this, R.color.ui_text_primary);
+        int contentColor = ThemeUtil.resolveColor(this, R.color.ui_text_primary);
         return label + "<font color=\"#" + String.format(Locale.US, "%08x", contentColor) + "\">" + content + "</font>";
     }
 

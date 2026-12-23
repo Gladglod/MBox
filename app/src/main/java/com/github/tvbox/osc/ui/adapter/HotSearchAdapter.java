@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.widget.TextView;
 
@@ -29,7 +31,7 @@ public class HotSearchAdapter extends BaseQuickAdapter<String, BaseViewHolder> {
         TextView rank = helper.getView(R.id.tvRank);
         rank.setText(String.valueOf(position + 1));
         boolean top = position < 3;
-        rank.setTextColor(context.getResources().getColor(
+        rank.setTextColor(ThemeUtil.resolveColor(context, 
                 top ? R.color.ui_accent : R.color.ui_text_tertiary));
 
         helper.setText(R.id.tvWord, item == null ? "" : item);

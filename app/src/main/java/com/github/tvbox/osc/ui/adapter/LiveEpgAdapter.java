@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.annotation.SuppressLint;
 import android.graphics.Color;
 import android.view.View;
@@ -46,8 +48,8 @@ public class LiveEpgAdapter extends BaseQuickAdapter<Epginfo, BaseViewHolder> {
         timeview.setSelected(true);
         wqddg_AudioWaveView.setVisibility(View.GONE);
         if (value.index == selectedEpgIndex && value.index != focusedEpgIndex && (value.currentEpgDate.equals(shiyiDate) || value.currentEpgDate.equals(timeFormat.format(new Date())))) {
-            textview.setTextColor(mContext.getResources().getColor(R.color.ui_accent));
-            timeview.setTextColor(mContext.getResources().getColor(R.color.ui_accent));
+            textview.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_accent));
+            timeview.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_accent));
         }else {
             // 节目单现在铺在白色面板上，写死白字等于看不见
             textview.setTextColor(mContext.getResources().getColor(R.color.ui_text_primary));

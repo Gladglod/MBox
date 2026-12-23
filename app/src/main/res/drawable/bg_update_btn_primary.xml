@@ -4,28 +4,28 @@
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <corners android:radius="12dp" />
-            <solid android:color="@color/ui_accent_pressed" />
+            <solid android:color="?attr/uiAccentPressed" />
             <stroke
                 android:width="2dp"
-                android:color="@color/ui_on_accent" />
+                android:color="?attr/uiOnAccent" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <corners android:radius="12dp" />
-            <solid android:color="@color/ui_accent_pressed" />
+            <solid android:color="?attr/uiAccentPressed" />
         </shape>
     </item>
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
             <corners android:radius="12dp" />
-            <solid android:color="@color/ui_accent_disabled" />
+            <solid android:color="?attr/uiAccentDisabled" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="12dp" />
-            <solid android:color="@color/ui_accent" />
+            <solid android:color="?attr/uiAccent" />
         </shape>
     </item>
 </selector>

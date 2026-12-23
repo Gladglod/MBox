@@ -34,7 +34,7 @@
         android:layout_marginLeft="4dp"
         android:includeFontPadding="false"
         android:text="✓"
-        android:textColor="@color/ui_accent"
+        android:textColor="?attr/uiAccent"
         android:textSize="13sp"
         android:textStyle="bold"
         android:visibility="invisible" />

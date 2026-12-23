@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      S1a/S1b：Material 3 语义映射层。
+      - 把 M3 的 color* 角色全部绑定到项目语义色 / 强调色主题属性，使 M3 组件自动跟随
+        日/夜主题与用户选择的主题色（ThemeOverlay.MBox.Accent.*），不引入 M3 默认紫色。
+      - uiAccent* 默认指向薄荷色板，BaseActivity.onCreate 会按用户选择 applyStyle 覆盖。
+      - 动态色（DynamicColors）默认关闭，以保品牌色与玻璃质感一致。
+    -->
+    <style name="MBoxTheme.M3Base" parent="Theme.Material3.DayNight">
+        <item name="uiAccent">@color/palette_mint_accent</item>
+        <item name="uiAccentPressed">@color/palette_mint_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_mint_disabled</item>
+        <item name="uiOnAccent">@color/palette_mint_on</item>
+        <item name="uiAccentSoft">@color/palette_mint_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_mint_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_mint_indicator_stroke</item>
+
+        <item name="colorPrimary">?attr/uiAccent</item>
+        <item name="colorOnPrimary">?attr/uiOnAccent</item>
+        <item name="colorPrimaryContainer">?attr/uiAccentSoft</item>
+        <item name="colorOnPrimaryContainer">@color/ui_text_primary</item>
+
+        <item name="colorSecondary">?attr/uiAccent</item>
+        <item name="colorOnSecondary">?attr/uiOnAccent</item>
+        <item name="colorSecondaryContainer">?attr/uiAccentSoft</item>
+        <item name="colorOnSecondaryContainer">@color/ui_text_primary</item>
+
+        <item name="colorTertiary">?attr/uiAccent</item>
+        <item name="colorOnTertiary">?attr/uiOnAccent</item>
+        <item name="colorTertiaryContainer">?attr/uiAccentSoft</item>
+        <item name="colorOnTertiaryContainer">@color/ui_text_primary</item>
+
+        <item name="colorSurface">@color/ui_surface</item>
+        <item name="colorSurfaceVariant">@color/ui_surface_alt</item>
+        <item name="colorOnSurface">@color/ui_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/ui_text_secondary</item>
+        <item name="colorSurfaceContainerLow">@color/ui_surface</item>
+        <item name="colorSurfaceContainer">@color/ui_surface_alt</item>
+        <item name="colorSurfaceContainerHigh">@color/ui_surface_pressed</item>
+        <item name="colorSurfaceContainerHighest">@color/ui_chip_bg</item>
+
+        <item name="colorOnBackground">@color/ui_text_primary</item>
+        <item name="colorError">@color/ui_danger</item>
+        <item name="colorOnError">?attr/uiOnAccent</item>
+        <item name="colorOutline">@color/ui_divider</item>
+        <item name="colorOutlineVariant">@color/ui_divider</item>
+
+        <item name="android:windowBackground">@color/ui_bg</item>
+        <item name="android:textColorPrimary">@color/ui_text_primary</item>
+        <item name="android:textColorSecondary">@color/ui_text_secondary</item>
+    </style>
+</resources>

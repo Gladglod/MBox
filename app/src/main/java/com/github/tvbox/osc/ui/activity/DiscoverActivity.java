@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.activity;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.KeyEvent;
@@ -334,7 +336,7 @@ public class DiscoverActivity extends BaseActivity {
 
     private void applyChipState(TextView chip, boolean selected) {
         chip.setBackgroundResource(selected ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
-        chip.setTextColor(ContextCompat.getColor(this,
+        chip.setTextColor(ThemeUtil.resolveColor(this,
                 selected ? R.color.ui_accent : R.color.ui_text_secondary));
         chip.setTypeface(null, selected ? android.graphics.Typeface.BOLD
                 : android.graphics.Typeface.NORMAL);

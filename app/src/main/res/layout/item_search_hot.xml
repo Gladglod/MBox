@@ -50,6 +50,6 @@
         android:paddingRight="@dimen/vs_8"
         android:paddingBottom="@dimen/vs_2"
         android:text="@string/search_hot_tag"
-        android:textColor="@color/ui_accent"
+        android:textColor="?attr/uiAccent"
         android:textSize="@dimen/ts_14" />
 </LinearLayout>

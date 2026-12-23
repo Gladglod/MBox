@@ -56,12 +56,12 @@
                         android:fontFamily="serif"
                         android:includeFontPadding="false"
                         android:letterSpacing="0.12"
-                        android:shadowColor="@color/ui_accent"
+                        android:shadowColor="?attr/uiAccent"
                         android:shadowDx="0"
                         android:shadowDy="0"
                         android:shadowRadius="6"
                         android:text="@string/home_wordmark"
-                        android:textColor="@color/ui_accent"
+                        android:textColor="?attr/uiAccent"
                         android:textSize="@dimen/ts_40"
                         android:textStyle="bold|italic" />
                 </LinearLayout>
@@ -73,7 +73,7 @@
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/vs_60"
                     android:background="@drawable/bg_home_tabbar"
-                    app:tabIndicatorColor="@color/ui_accent"
+                    app:tabIndicatorColor="?attr/uiAccent"
                     app:tabIndicatorFullWidth="false"
                     app:tabIndicatorHeight="0dp"
                     app:tabMode="scrollable"
@@ -218,7 +218,7 @@
                             android:layout_marginTop="2dp"
                             android:includeFontPadding="false"
                             android:text="@string/nav_home"
-                            android:textColor="@color/ui_accent"
+                            android:textColor="?attr/uiAccent"
                             android:textSize="@dimen/ts_14" />
                     </LinearLayout>
 
@@ -413,7 +413,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_player_close"
-                android:tint="@color/ui_on_accent"
+                android:tint="?attr/uiOnAccent"
                 android:visibility="gone" />
         </FrameLayout>
     </FrameLayout>

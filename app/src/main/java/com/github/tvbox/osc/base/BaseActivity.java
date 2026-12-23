@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.base;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -15,8 +17,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.window.OnBackInvokedCallback;
-import android.window.OnBackInvokedDispatcher;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
@@ -54,6 +54,8 @@ import xyz.doikki.videoplayer.util.CutoutUtil;
 public abstract class BaseActivity extends AppCompatActivity implements CustomAdapt {
     protected Context mContext;
     private LoadService mLoadService;
+    /** S1b：当前 Activity 已应用的强调色色板下标，用于 onResume 检测切换后重建 */
+    private int appliedAccentPalette = -1;
 
     private static float screenRatio = -100.0f;
     private final Runnable refreshAutoSizeRunnable = new Runnable() {
@@ -67,6 +69,7 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        appliedAccentPalette = com.github.tvbox.osc.util.ThemeUtil.getAccentPalette();
         try {
             if (screenRatio < 0) {
                 DisplayMetrics dm = new DisplayMetrics();
@@ -77,33 +80,18 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
             th.printStackTrace();
         }
         super.onCreate(savedInstanceState);
+        // S1b：AppCompat 在 super.onCreate 里才把主题套到窗口，overlay 必须放在 super 之后、
+        // setContentView 之前，否则 ?attr/uiAccent 在布局 inflate 时解析不到。
+        com.github.tvbox.osc.util.ThemeUtil.applyAccentOverlay(getTheme());
         updateBaseSizeInDp();
         setContentView(getLayoutResID());
         mContext = this;
         com.github.tvbox.osc.util.ThemeUtil.applySystemBars(this);
         CutoutUtil.adaptCutoutAboveAndroidP(mContext, true);//设置刘海
         AppManager.getInstance().addActivity(this);
-        // P6：targetSdk 36 + Manifest enableOnBackInvokedCallback=true 后，系统不再调用
-        // Activity.onBackPressed()，必须单点注册平台回调转发到 dispatcher，否则 13 处返回逻辑失效。
-        // 1.2.4 的 ComponentActivity 无此桥接（1.6.0+ 才内建），这里自己补，不改 gradle。
-        registerPlatformBackCallback();
+        // S1a：androidx.activity 1.9.3 内建 OnBackInvokedDispatcher 桥接，
+        // 自动把系统返回转发到 getOnBackPressedDispatcher()，无需自写平台回调（债 4 已解）。
         init();
-    }
-
-    private OnBackInvokedCallback mPlatformBackCallback;
-
-    private void registerPlatformBackCallback() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
-        mPlatformBackCallback = new OnBackInvokedCallback() {
-            @Override
-            public void onBackInvoked() {
-                // 唯一入口：转发到 dispatcher，命中当前 enabled 的根 callback（10 个 Activity 各一个），
-                // 无 enabled callback 时走 fallback finish。Dialog/Popup 按口径不接 Activity dispatcher。
-                getOnBackPressedDispatcher().onBackPressed();
-            }
-        };
-        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, mPlatformBackCallback);
     }
 
     /**
@@ -134,6 +122,11 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
     @Override
     protected void onResume() {
         super.onResume();
+        // S1b：设置页切换主题色后返回，检测到色板变化则重建以重新 inflate 布局
+        if (appliedAccentPalette != com.github.tvbox.osc.util.ThemeUtil.getAccentPalette()) {
+            recreate();
+            return;
+        }
         // 后台回来/系统主题变化时重挂一次图标明暗；不碰系统栏显隐（沉浸态由 applyImmersive 管）
         com.github.tvbox.osc.util.ThemeUtil.applyIconAppearance(this);
         if (shouldRefreshAutoSize()) {
@@ -261,7 +254,7 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
                 if (applyTop) top = dp(FALLBACK_TOP_DP);
                 if (applyBottom) bottom = dp(FALLBACK_BOTTOM_DP);
             } else {
-                // core 1.9.0 的 Type.systemBars()/ime() 返回 int 位掩码，getInsets 接受 int
+                // core 1.13.1 的 Type.systemBars()/ime() 仍返回 int 位掩码，getInsets 接受 int
                 int bars = WindowInsetsCompat.Type.systemBars();
                 if (applyTop) top = insets.getInsets(bars).top;
                 if (applyBottom) bottom = insets.getInsets(bars).bottom;
@@ -625,13 +618,6 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
     protected void onDestroy() {
         // 兜底清理：弹框异常/Activity 提前销毁导致 overlay 计数没配对时，避免宿主永久被抑制
         OVERLAY_FOCUS_COUNTS.remove(this);
-        // P6：注销平台返回回调，避免 Activity 泄漏
-        if (mPlatformBackCallback != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mPlatformBackCallback);
-            }
-            mPlatformBackCallback = null;
-        }
         super.onDestroy();
         AppManager.getInstance().finishActivity(this);
     }

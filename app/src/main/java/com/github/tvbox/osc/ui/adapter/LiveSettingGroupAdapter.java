@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.widget.TextView;
 
 import com.chad.library.adapter.base.BaseQuickAdapter;
@@ -30,7 +32,7 @@ public class LiveSettingGroupAdapter extends BaseQuickAdapter<LiveSettingGroup, 
         int groupIndex = group.getGroupIndex();
         holder.itemView.setSelected(groupIndex == selectedGroupIndex);
         if (groupIndex == selectedGroupIndex && groupIndex != focusedGroupIndex) {
-            tvGroupName.setTextColor(mContext.getResources().getColor(R.color.ui_accent));
+            tvGroupName.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_accent));
         } else {
             // 抽屉底改成主题色之后，写死白字在日间模式下等于看不见
             tvGroupName.setTextColor(mContext.getResources().getColor(R.color.ui_text_primary));

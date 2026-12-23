@@ -53,7 +53,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_mine_download"
-                    app:tint="@color/ui_accent" />
+                    app:tint="?attr/uiAccent" />
             </FrameLayout>
 
             <LinearLayout
@@ -100,7 +100,7 @@
                 android:paddingTop="@dimen/vs_2"
                 android:paddingRight="@dimen/vs_10"
                 android:paddingBottom="@dimen/vs_2"
-                android:textColor="@color/ui_accent"
+                android:textColor="?attr/uiAccent"
                 android:textSize="@dimen/ts_18"
                 android:textStyle="bold"
                 tools:text="v2.2.4" />
@@ -192,7 +192,7 @@
                     android:layout_marginStart="@dimen/vs_8"
                     android:maxLines="1"
                     android:text="0%"
-                    android:textColor="@color/ui_accent"
+                    android:textColor="?attr/uiAccent"
                     android:textSize="@dimen/ts_18"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -252,7 +252,7 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="软件内下载"
-                android:textColor="@color/ui_on_accent"
+                android:textColor="?attr/uiOnAccent"
                 android:textSize="@dimen/ts_20"
                 android:textStyle="bold" />
         </LinearLayout>

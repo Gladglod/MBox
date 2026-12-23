@@ -265,6 +265,31 @@ public class MineSettingActivity extends BaseActivity {
                     }
                 });
 
+        header("主题色");
+        card();
+        addSelectRow("主题色", "整体强调色与氛围光斑色板，日/夜共用", "请选择主题色",
+                com.github.tvbox.osc.util.ThemeUtil.getAccentPaletteNames(),
+                new IntProvider() {
+                    @Override
+                    public int get() {
+                        return com.github.tvbox.osc.util.ThemeUtil.getAccentPalette();
+                    }
+                },
+                new IntAction() {
+                    @Override
+                    public void run(final int value) {
+                        if (value == com.github.tvbox.osc.util.ThemeUtil.getAccentPalette()) return;
+                        // 延后一拍再切：此刻选择弹窗还没 dismiss，直接 recreate 会打断弹窗
+                        contentContainer.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                com.github.tvbox.osc.util.ThemeUtil.setAccentPalette(value);
+                                recreate();
+                            }
+                        });
+                    }
+                });
+
         header("启动");
         card();
         addSelectRow("下次进入", "启动应用后默认进入的板块", "请选择启动板块",
@@ -1267,7 +1292,7 @@ public class MineSettingActivity extends BaseActivity {
         chip.setText(label);
         chip.setGravity(Gravity.CENTER);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        chip.setTextColor(getResources().getColor(primary ? R.color.ui_accent : R.color.ui_text_primary));
+        chip.setTextColor(ThemeUtil.resolveColor(this, primary ? R.color.ui_accent : R.color.ui_text_primary));
         chip.setBackgroundResource(primary ? R.drawable.bg_chip_selected : R.drawable.bg_glass_card_pill);
         chip.setClickable(true);
         chip.setFocusable(true);
@@ -2225,7 +2250,7 @@ public class MineSettingActivity extends BaseActivity {
             text.setText(item);
             text.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     getResources().getDimensionPixelSize(R.dimen.ts_18));
-            text.setTextColor(getResources().getColor(
+            text.setTextColor(ThemeUtil.resolveColor(this, 
                     index == selected ? R.color.ui_accent : R.color.ui_text_primary));
             LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -2236,7 +2261,7 @@ public class MineSettingActivity extends BaseActivity {
                 check.setText("✓");
                 check.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                         getResources().getDimensionPixelSize(R.dimen.ts_18));
-                check.setTextColor(getResources().getColor(R.color.ui_accent));
+                check.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_accent));
                 itemRow.addView(check, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }

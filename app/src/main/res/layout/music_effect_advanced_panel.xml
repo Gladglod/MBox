@@ -707,7 +707,7 @@
                             android:paddingEnd="12dp"
                             android:paddingBottom="6dp"
                             android:text="@string/music_compat_open_settings"
-                            android:textColor="@color/ui_accent"
+                            android:textColor="?attr/uiAccent"
                             android:textSize="@dimen/ts_14" />
 
                         <TextView

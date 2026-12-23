@@ -86,8 +86,8 @@
             android:layout_marginTop="10dp"
             android:max="6"
             android:progress="0"
-            android:progressTint="@color/ui_accent"
-            android:thumbTint="@color/ui_accent" />
+            android:progressTint="?attr/uiAccent"
+            android:thumbTint="?attr/uiAccent" />
 
         <LinearLayout
             android:id="@+id/timerTicks"

@@ -176,7 +176,7 @@
                         android:focusable="true"
                         android:padding="4dp"
                         android:text="@string/music_search_history_done"
-                        android:textColor="@color/ui_accent"
+                        android:textColor="?attr/uiAccent"
                         android:textSize="@dimen/ts_20"
                         android:visibility="gone" />
                 </LinearLayout>

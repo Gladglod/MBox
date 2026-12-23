@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.activity;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.Manifest;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
@@ -19,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
+import com.github.tvbox.osc.util.MotionCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
@@ -544,17 +547,17 @@ public class HomeActivity extends BaseActivity {
         View pill = custom.findViewById(R.id.tabPill);
         pill.setBackgroundResource(selected ? R.drawable.bg_home_tab_selected : R.drawable.bg_home_tab_normal);
         View underline = custom.findViewById(R.id.tabUnderline);
-        underline.setBackgroundColor(ContextCompat.getColor(this,
+        underline.setBackgroundColor(ThemeUtil.resolveColor(this,
                 selected ? R.color.ui_accent : android.R.color.transparent));
         TextView label = custom.findViewById(R.id.tabLabel);
-        label.setTextColor(ContextCompat.getColor(this,
+        label.setTextColor(ThemeUtil.resolveColor(this,
                 selected ? R.color.ui_home_tab_selected_text : R.color.ui_text_secondary));
         label.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         MovieSort.SortData data = (MovieSort.SortData) custom.getTag();
         ImageView filter = custom.findViewById(R.id.tabFilter);
         filter.setVisibility(selected && hasFilterOptions(data) ? View.VISIBLE : View.GONE);
         if (hasFilterOptions(data)) {
-            filter.setColorFilter(ContextCompat.getColor(this,
+            filter.setColorFilter(ThemeUtil.resolveColor(this,
                     data.filterSelectCount() > 0 ? R.color.ui_accent : R.color.ui_text_secondary));
         }
     }
@@ -668,7 +671,7 @@ public class HomeActivity extends BaseActivity {
         boolean hasFilter = hasFilterOptions(data);
         filter.setVisibility(hasFilter && position == currentSelected ? View.VISIBLE : View.GONE);
         if (hasFilter) {
-            filter.setColorFilter(ContextCompat.getColor(this,
+            filter.setColorFilter(ThemeUtil.resolveColor(this,
                     data.filterSelectCount() > 0 ? R.color.ui_accent : R.color.ui_text_secondary));
         }
     }
@@ -806,6 +809,11 @@ public class HomeActivity extends BaseActivity {
                 selectBottomTab(3);
             }
         });
+        // S1b 试点②底部导航：导航项按压形变（motion_* token 驱动，移除动画时自动跳过）
+        MotionCompat.attachPressScale(findViewById(R.id.navHome));
+        MotionCompat.attachPressScale(findViewById(R.id.navDrama));
+        MotionCompat.attachPressScale(findViewById(R.id.navLive));
+        MotionCompat.attachPressScale(findViewById(R.id.navMine));
         updateBottomNav(0);
         updateChromeForTab();
     }
@@ -902,7 +910,7 @@ public class HomeActivity extends BaseActivity {
 
     private void updateBottomNav(int selected) {
         // 用语义色：日间是深青 + 半透明黑，夜间是亮青 + 半透明白，否则日间模式下图标会白到看不见
-        int on = getResources().getColor(R.color.ui_accent);
+        int on = ThemeUtil.resolveColor(this, R.color.ui_accent);
         int off = getResources().getColor(R.color.nav_label_idle);
         applyNavState(ivNavHome, tvNavHome, selected == 0, on, off);
         applyNavState(ivNavDrama, tvNavDrama, selected == 1, on, off);

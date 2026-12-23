@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
@@ -72,8 +74,8 @@ public class LiveChannelItemAdapter extends BaseQuickAdapter<LiveChannelItem, Ba
             tvProgram.setText(program);
             if (selected) nameColor = R.color.ui_accent;
         }
-        tvChannel.setTextColor(mContext.getResources().getColor(nameColor));
-        tvProgram.setTextColor(mContext.getResources().getColor(
+        tvChannel.setTextColor(ThemeUtil.resolveColor(mContext, nameColor));
+        tvProgram.setTextColor(ThemeUtil.resolveColor(mContext, 
                 selected ? R.color.ui_accent : R.color.ui_text_secondary));
     }
 

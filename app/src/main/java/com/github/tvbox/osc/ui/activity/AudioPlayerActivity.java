@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.activity;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -1432,7 +1434,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 recommendContainer, false);
         ((TextView) card.findViewById(R.id.tvCardTitle)).setText(title);
 
-        int tone = ContextCompat.getColor(this, toneRes);
+        int tone = ThemeUtil.resolveColor(this, toneRes);
         TextView sub = card.findViewById(R.id.tvCardSubtitle);
         sub.setText(subtitle);
         sub.setTextColor(tone);
@@ -1644,7 +1646,7 @@ public class AudioPlayerActivity extends BaseActivity {
         if (!hasPlayableSource()) {
             TextView hint = buildEmptyHint(getString(R.string.music_library_hint_no_source));
             hint.setGravity(Gravity.START);
-            hint.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+            hint.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_danger));
             hint.setPadding(dp(4), 0, dp(4), dp(10));
             libraryContainer.addView(hint);
         }
@@ -1654,7 +1656,7 @@ public class AudioPlayerActivity extends BaseActivity {
             ((TextView) card.findViewById(R.id.tvGroupCn)).setText(group.cn);
             TextView en = card.findViewById(R.id.tvGroupEn);
             en.setText(group.en);
-            en.setTextColor(ContextCompat.getColor(this, group.toneColorRes));
+            en.setTextColor(ThemeUtil.resolveColor(this, group.toneColorRes));
 
             // 分组右上角：列出这个平台的全部榜单
             card.findViewById(R.id.btnGroupMore).setOnClickListener(new View.OnClickListener() {
@@ -1827,8 +1829,8 @@ public class AudioPlayerActivity extends BaseActivity {
         homeScroll.setVisibility(!library && !panelShowing ? View.VISIBLE : View.GONE);
         libraryPage.setVisibility(library && !panelShowing ? View.VISIBLE : View.GONE);
 
-        int active = ContextCompat.getColor(this, R.color.ui_text_primary);
-        int idle = ContextCompat.getColor(this, R.color.ui_text_tertiary);
+        int active = ThemeUtil.resolveColor(this, R.color.ui_text_primary);
+        int idle = ThemeUtil.resolveColor(this, R.color.ui_text_tertiary);
         float big = getResources().getDimension(R.dimen.ts_34);
         float small = getResources().getDimension(R.dimen.ts_24);
 
@@ -2050,7 +2052,7 @@ public class AudioPlayerActivity extends BaseActivity {
             boolean selected = i == searchGroupIndex;
             child.setSelected(selected);
             if (child instanceof TextView) {
-                ((TextView) child).setTextColor(ContextCompat.getColor(this,
+                ((TextView) child).setTextColor(ThemeUtil.resolveColor(this,
                         selected ? R.color.ui_accent : R.color.ui_text_primary));
             }
         }
@@ -2069,7 +2071,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private void addResultCount(LinearLayout container, int total) {
         TextView count = new TextView(this);
         count.setText(getString(R.string.music_search_count, total));
-        count.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        count.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
         count.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
         count.setPadding(dp(4), dp(4), 0, dp(6));
         container.addView(count);
@@ -2164,7 +2166,7 @@ public class AudioPlayerActivity extends BaseActivity {
         if (index < 0) return text;
         SpannableStringBuilder builder = new SpannableStringBuilder(text);
         int end = Math.min(text.length(), index + keyword.length());
-        builder.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this, R.color.ui_accent)),
+        builder.setSpan(new ForegroundColorSpan(ThemeUtil.resolveColor(this, R.color.ui_accent)),
                 index, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         builder.setSpan(new StyleSpan(Typeface.BOLD), index, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return builder;
@@ -2396,7 +2398,7 @@ public class AudioPlayerActivity extends BaseActivity {
         TextView chip = new TextView(this);
         chip.setText(word);
         chip.setBackgroundResource(R.drawable.bg_chip);
-        chip.setTextColor(ContextCompat.getColor(this, R.color.ui_text_primary));
+        chip.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_primary));
         chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setSingleLine(true);
@@ -2483,7 +2485,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView buildEmptyHint(String text) {
         TextView view = new TextView(this);
         view.setText(text);
-        view.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        view.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
         view.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(8), dp(24), dp(8), dp(12));
@@ -2492,7 +2494,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private TextView buildLoadingHint() {
         TextView view = buildEmptyHint(getString(R.string.music_loading));
-        view.setTextColor(ContextCompat.getColor(this, R.color.ui_text_secondary));
+        view.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_secondary));
         return view;
     }
 
@@ -2806,7 +2808,7 @@ public class AudioPlayerActivity extends BaseActivity {
             icon.setImageResource(favorite
                     ? R.drawable.ic_music_heart_filled : R.drawable.ic_music_heart);
         }
-        icon.setColorFilter(ContextCompat.getColor(this, favorite
+        icon.setColorFilter(ThemeUtil.resolveColor(this, favorite
                 ? R.color.music_favorite_red : R.color.ui_text_tertiary));
     }
 
@@ -2836,7 +2838,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 loadLyric(current);
             });
             empty.setTextSize(TypedValue.COMPLEX_UNIT_PX, spToPx(lyricSizeSp));
-            empty.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+            empty.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
             empty.setPadding(0, dp(16), 0, dp(16));
             lyricLines.addView(empty);
             lyricViews.add(empty);
@@ -3332,8 +3334,8 @@ public class AudioPlayerActivity extends BaseActivity {
         int previous = currentLyricIndex;
         currentLyricIndex = index;
         lyricWordCursor = -1;
-        int primary = ContextCompat.getColor(this, R.color.ui_text_primary);
-        int secondary = ContextCompat.getColor(this, R.color.ui_text_secondary);
+        int primary = ThemeUtil.resolveColor(this, R.color.ui_text_primary);
+        int secondary = ThemeUtil.resolveColor(this, R.color.ui_text_secondary);
         // 上一行可能被逐字的 span 上过色，切走时要把 span 清掉，
         // 否则 span 颜色优先级高于 setTextColor，旧行会一直亮着
         if (previous >= 0 && previous < lyricViews.size() && previous != index
@@ -3419,8 +3421,8 @@ public class AudioPlayerActivity extends BaseActivity {
         lyricWordCursor = cursor;
 
         TextView view = lyricViews.get(index);
-        int sung = ContextCompat.getColor(this, R.color.ui_text_primary);
-        int pending = ContextCompat.getColor(this, R.color.ui_text_secondary);
+        int sung = ThemeUtil.resolveColor(this, R.color.ui_text_primary);
+        int pending = ThemeUtil.resolveColor(this, R.color.ui_text_secondary);
         SpannableStringBuilder builder = new SpannableStringBuilder();
         for (int i = 0; i < line.words.size(); i++) {
             Lyric.Word word = line.words.get(i);
@@ -4143,7 +4145,7 @@ public class AudioPlayerActivity extends BaseActivity {
             ImageView icon = moreRow.findViewById(R.id.ivNewPlaylistIcon);
             if (icon != null) {
                 icon.setImageResource(R.drawable.ic_music_heart);
-                icon.setColorFilter(ContextCompat.getColor(this, R.color.music_favorite_red));
+                icon.setColorFilter(ThemeUtil.resolveColor(this, R.color.music_favorite_red));
             }
             TextView label = moreRow.findViewById(R.id.tvNewPlaylistName);
             if (label != null) label.setText(R.string.music_discover_more_playlists);
@@ -4156,7 +4158,7 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private void setMinePlaylistTabStyle(TextView tab, boolean active) {
-        tab.setTextColor(ContextCompat.getColor(this,
+        tab.setTextColor(ThemeUtil.resolveColor(this,
                 active ? R.color.ui_accent : R.color.ui_text_tertiary));
         tab.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.ts_20));
@@ -4654,7 +4656,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
         TextView name = new TextView(this);
         name.setText(title);
-        name.setTextColor(ContextCompat.getColor(this, R.color.ui_text_primary));
+        name.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_primary));
         name.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.ts_20));
         header.addView(name, new LinearLayout.LayoutParams(0,
@@ -4662,14 +4664,14 @@ public class AudioPlayerActivity extends BaseActivity {
 
         TextView meta = new TextView(this);
         meta.setText(getString(R.string.music_playlist_track_count, count));
-        meta.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        meta.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
         meta.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.ts_14));
         header.addView(meta);
 
         ImageView chevron = new ImageView(this);
         chevron.setImageResource(R.drawable.ic_music_collapse);
-        chevron.setColorFilter(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        chevron.setColorFilter(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
         chevron.setContentDescription(getString(R.string.music_search_group_collapse));
         Boolean expanded = plGroupExpanded.get(key);
         chevron.setRotation(expanded == null || expanded ? 0f : 180f);
@@ -5240,7 +5242,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private void setRecentTabStyle(int id, boolean active) {
         TextView tab = findViewById(id);
         if (tab == null) return;
-        tab.setTextColor(ContextCompat.getColor(this,
+        tab.setTextColor(ThemeUtil.resolveColor(this,
                 active ? R.color.ui_accent : R.color.ui_text_tertiary));
     }
 
@@ -6016,7 +6018,7 @@ public class AudioPlayerActivity extends BaseActivity {
             hint.setText(blocked ? R.string.music_cache_limit_blocked
                     : selected ? R.string.music_cache_limit_current
                     : R.string.music_cache_limit_available);
-            if (blocked) hint.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+            if (blocked) hint.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_danger));
             row.findViewById(R.id.ivCacheLimitCheck).setVisibility(
                     selected ? View.VISIBLE : View.GONE);
             row.setAlpha(blocked ? 0.45f : 1f);
@@ -6301,12 +6303,12 @@ public class AudioPlayerActivity extends BaseActivity {
         chip.setFocusable(true);
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(dp(14));
-        background.setColor(selected ? ContextCompat.getColor(this, R.color.ui_accent_soft)
+        background.setColor(selected ? ThemeUtil.resolveColor(this, R.color.ui_accent_soft)
                 : Color.TRANSPARENT);
-        background.setStroke(dp(1), ContextCompat.getColor(this,
+        background.setStroke(dp(1), ThemeUtil.resolveColor(this,
                 selected ? R.color.ui_accent : R.color.ui_text_tertiary));
         chip.setBackground(background);
-        chip.setTextColor(ContextCompat.getColor(this,
+        chip.setTextColor(ThemeUtil.resolveColor(this,
                 selected ? R.color.ui_accent : R.color.ui_text_secondary));
         if (dotColor != null) {
             GradientDrawable dot = new GradientDrawable();
@@ -6401,7 +6403,7 @@ public class AudioPlayerActivity extends BaseActivity {
         GradientDrawable swatch = new GradientDrawable();
         swatch.setShape(GradientDrawable.OVAL);
         swatch.setColor(desktopLyricColor());
-        swatch.setStroke(dp(1), ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        swatch.setStroke(dp(1), ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
         viewDlColorSwatch.setBackground(swatch);
     }
 
@@ -6574,7 +6576,7 @@ public class AudioPlayerActivity extends BaseActivity {
         if (result == null || result.topSongs.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText(R.string.stats_top_empty);
-            empty.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+            empty.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
             empty.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     getResources().getDimension(R.dimen.ts_16));
             empty.setPadding(0, dp(12), 0, dp(4));
@@ -6631,9 +6633,9 @@ public class AudioPlayerActivity extends BaseActivity {
 
     private void updateTopSortStyle() {
         if (btnTopByCount == null || btnTopByDuration == null) return;
-        btnTopByCount.setTextColor(ContextCompat.getColor(this,
+        btnTopByCount.setTextColor(ThemeUtil.resolveColor(this,
                 topSortByCount ? R.color.ui_accent : R.color.ui_text_tertiary));
-        btnTopByDuration.setTextColor(ContextCompat.getColor(this,
+        btnTopByDuration.setTextColor(ThemeUtil.resolveColor(this,
                 topSortByCount ? R.color.ui_text_tertiary : R.color.ui_accent));
     }
 
@@ -6660,7 +6662,7 @@ public class AudioPlayerActivity extends BaseActivity {
         if (limit == 0) {
             TextView empty = new TextView(this);
             empty.setText(R.string.stats_no_data);
-            empty.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+            empty.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
             empty.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     getResources().getDimension(R.dimen.ts_16));
             genreLegendContainer.addView(empty);
@@ -6688,7 +6690,7 @@ public class AudioPlayerActivity extends BaseActivity {
         labelParams.leftMargin = dp(8);
         label.setLayoutParams(labelParams);
         label.setText(name);
-        label.setTextColor(ContextCompat.getColor(this, R.color.ui_text_secondary));
+        label.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_secondary));
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
@@ -6696,7 +6698,7 @@ public class AudioPlayerActivity extends BaseActivity {
 
         TextView value = new TextView(this);
         value.setText(percent + "%");
-        value.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
+        value.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
         value.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
         row.addView(value);
         return row;
@@ -6905,7 +6907,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 TextView tick = new TextView(this);
                 tick.setText(String.valueOf(minute));
                 tick.setGravity(Gravity.CENTER);
-                tick.setTextColor(ContextCompat.getColor(this, R.color.music_sheet_text_tertiary));
+                tick.setTextColor(ThemeUtil.resolveColor(this, R.color.music_sheet_text_tertiary));
                 tick.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                         getResources().getDimension(R.dimen.ts_14));
                 tick.setLayoutParams(new LinearLayout.LayoutParams(
@@ -7214,10 +7216,10 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 主播放页的状态行和小歌词行都换成提示，切歌时由 bindTrack 恢复 */
     private void showNoSourceOnPlayer(String noSource) {
         tvEngineStatus.setText(noSource);
-        tvEngineStatus.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+        tvEngineStatus.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_danger));
         if (tvLyric != null) {
             tvLyric.setText(noSource);
-            tvLyric.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+            tvLyric.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_danger));
         }
         if (tvFullLyric != null) tvFullLyric.setText(noSource);
         setCurrentLyricLine(noSource);
@@ -7488,8 +7490,8 @@ public class AudioPlayerActivity extends BaseActivity {
         tvSongTitle.setText(track.title);
         tvSongArtist.setText(track.artist);
         // 上一首可能留下「暂无该歌曲源」的警示色，切歌先恢复常态
-        tvEngineStatus.setTextColor(ContextCompat.getColor(this, R.color.ui_text_tertiary));
-        tvLyric.setTextColor(ContextCompat.getColor(this, R.color.ui_text_primary));
+        tvEngineStatus.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_tertiary));
+        tvLyric.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_primary));
         seekBar.setProgress(0);
         tvPosition.setText(R.string._00_00);
         tvDuration.setText(R.string._00_00);
@@ -7543,7 +7545,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private void applyAmbientBackground() {
         if (playerRoot == null || ivCoverArt == null) return;
         try {
-            int base = ContextCompat.getColor(this, R.color.ui_bg);
+            int base = ThemeUtil.resolveColor(this, R.color.ui_bg);
             android.graphics.Bitmap cover = ivCoverArt.getCoverBitmap();
             int fallback = ivCoverArt.placeholderColor();
             // 每个 View 各要一个实例：Drawable 的 bounds 是共享的，不能一个对象挂两个 View
@@ -7569,7 +7571,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 ? (currentIndex + 1) % queue.size()
                 : (currentIndex - 1 + queue.size()) % queue.size();
         MusicTrack neighbor = queue.get(index);
-        int base = ContextCompat.getColor(this, R.color.ui_bg);
+        int base = ThemeUtil.resolveColor(this, R.color.ui_bg);
         int accent = MusicCoverView.placeholderColorFor(neighbor.title);
         playerRoot.setBackground(
                 com.github.tvbox.osc.ui.widget.MusicAmbientDrawable.fromColor(accent, base));
@@ -8633,8 +8635,8 @@ public class AudioPlayerActivity extends BaseActivity {
         if (effectTabConfig != null) {
             effectTabConfig.setVisibility(effectTab == 3 ? View.VISIBLE : View.GONE);
         }
-        int active = ContextCompat.getColor(this, R.color.ui_text_primary);
-        int idle = ContextCompat.getColor(this, R.color.ui_text_secondary);
+        int active = ThemeUtil.resolveColor(this, R.color.ui_text_primary);
+        int idle = ThemeUtil.resolveColor(this, R.color.ui_text_secondary);
         if (tvEffectTabGalaxy != null) tvEffectTabGalaxy.setTextColor(effectTab == 0 ? active : idle);
         if (tvEffectTabViper != null) tvEffectTabViper.setTextColor(effectTab == 1 ? active : idle);
         if (tvEffectTabAmbient != null) tvEffectTabAmbient.setTextColor(effectTab == 2 ? active : idle);
@@ -8721,7 +8723,7 @@ public class AudioPlayerActivity extends BaseActivity {
         btnHeroUse.setText(using ? R.string.music_effect_in_use : R.string.music_effect_use);
         btnHeroUse.setBackgroundResource(using
                 ? R.drawable.bg_effect_use_pill_on : R.drawable.bg_effect_use_pill);
-        btnHeroUse.setTextColor(ContextCompat.getColor(this,
+        btnHeroUse.setTextColor(ThemeUtil.resolveColor(this,
                 using ? R.color.ui_on_accent : R.color.ui_accent));
     }
 
@@ -8843,7 +8845,7 @@ public class AudioPlayerActivity extends BaseActivity {
             row.setSelected(selected);
             TextView name = row.findViewById(R.id.tvPresetName);
             if (name != null) {
-                name.setTextColor(ContextCompat.getColor(this,
+                name.setTextColor(ThemeUtil.resolveColor(this,
                         selected ? R.color.ui_accent : R.color.ui_text_primary));
             }
             TextView use = row.findViewById(R.id.btnPresetUse);
@@ -8851,7 +8853,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 use.setText(selected ? R.string.music_effect_in_use : R.string.music_effect_use);
                 use.setBackgroundResource(selected
                         ? R.drawable.bg_effect_use_pill_on : R.drawable.bg_effect_use_pill);
-                use.setTextColor(ContextCompat.getColor(this,
+                use.setTextColor(ThemeUtil.resolveColor(this,
                         selected ? R.color.ui_on_accent : R.color.ui_accent));
             }
         }
@@ -8872,7 +8874,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 card.setSelected(selected);
                 TextView name = card.findViewById(R.id.tvPresetName);
                 if (name != null) {
-                    name.setTextColor(ContextCompat.getColor(this,
+                    name.setTextColor(ThemeUtil.resolveColor(this,
                             selected ? R.color.ui_accent : R.color.ui_text_primary));
                 }
             }
@@ -9369,8 +9371,8 @@ public class AudioPlayerActivity extends BaseActivity {
             target.setTranslationY(dp(page == PAGE_HOME ? -12 : 16));
             target.animate().alpha(1f).translationY(0f).setDuration(220).start();
         }
-        int accent = ContextCompat.getColor(this, R.color.ui_accent);
-        int normal = ContextCompat.getColor(this, R.color.ui_text_secondary);
+        int accent = ThemeUtil.resolveColor(this, R.color.ui_accent);
+        int normal = ThemeUtil.resolveColor(this, R.color.ui_text_secondary);
         btnMusicHome.setColorFilter(page == PAGE_HOME ? accent : normal);
         btnMusicSettings.setColorFilter(page == PAGE_MINE ? accent : normal);
         // 桌面歌词只在前台之外或桌面歌词设置页显示，切页时同步一次显隐
@@ -9836,7 +9838,7 @@ public class AudioPlayerActivity extends BaseActivity {
             meta.setText(info.toString());
             meta.setAlpha(script.enabled ? 1f : 0.45f);
             if (!TextUtils.isEmpty(error)) {
-                meta.setTextColor(ContextCompat.getColor(this, R.color.ui_danger));
+                meta.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_danger));
             }
 
             enabledSwitch.setOnCheckedChangeListener(null);

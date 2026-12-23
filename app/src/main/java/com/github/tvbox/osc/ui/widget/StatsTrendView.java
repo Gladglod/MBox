@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -58,7 +60,7 @@ public class StatsTrendView extends View {
     public StatsTrendView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         density = getResources().getDisplayMetrics().density;
-        accent = ContextCompat.getColor(context, R.color.ui_accent);
+        accent = ThemeUtil.resolveColor(context, R.color.ui_accent);
         gridPaint.setColor(0x14000000);
         gridPaint.setStrokeWidth(density);
         linePaint.setStyle(Paint.Style.STROKE);
@@ -67,7 +69,7 @@ public class StatsTrendView extends View {
         linePaint.setStrokeJoin(Paint.Join.ROUND);
         linePaint.setColor(accent);
         dotPaint.setStyle(Paint.Style.FILL);
-        labelPaint.setColor(ContextCompat.getColor(context, R.color.ui_text_tertiary));
+        labelPaint.setColor(ThemeUtil.resolveColor(context, R.color.ui_text_tertiary));
         labelPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10,
                 getResources().getDisplayMetrics()));
         bubblePaint.setColor(0xF21A1B21);

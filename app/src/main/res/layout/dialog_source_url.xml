@@ -73,7 +73,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/music_confirm"
-            android:textColor="@color/ui_accent"
+            android:textColor="?attr/uiAccent"
             android:textSize="@dimen/ts_16" />
     </LinearLayout>
 </LinearLayout>

@@ -2,6 +2,6 @@
 <!-- 搜索页热门词条后的「热」小标签 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/ui_accent_soft" />
+    <solid android:color="?attr/uiAccentSoft" />
     <corners android:radius="6dp" />
 </shape>

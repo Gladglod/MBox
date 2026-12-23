@@ -63,6 +63,9 @@
     <color name="glass_card_fill">#DD14141A</color>
     <color name="glass_card_stroke">#2EFFFFFF</color>
     <color name="glass_card_highlight">#26FFFFFF</color>
+    <!-- S1b 精修：氛围光斑背景上的「主题色薄雾」玻璃卡片（夜间：更透的深玻璃 + 主题色薄雾 + 主题色描边） -->
+    <color name="glass_aura_card_fill_top">#C716161D</color>
+    <color name="glass_aura_card_fill">#A614141A</color>
     <!-- 对话框内的行条/胶囊按钮：夜间为深玻璃行，靠亮描边在深面板上分层 -->
     <color name="glass_row_fill">#4D10141A</color>
     <color name="glass_row_stroke">#2EFFFFFF</color>

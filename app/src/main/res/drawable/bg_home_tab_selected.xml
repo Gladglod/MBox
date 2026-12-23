@@ -3,10 +3,10 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/ui_home_tab_selected_bg" />
+            <solid android:color="?attr/uiAccent" />
             <stroke
                 android:width="1dp"
-                android:color="@color/ui_accent" />
+                android:color="?attr/uiAccent" />
             <corners android:radius="99dp" />
         </shape>
     </item>

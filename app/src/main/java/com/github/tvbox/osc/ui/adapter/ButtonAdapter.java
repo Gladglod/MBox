@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.annotation.SuppressLint;
 import android.graphics.Typeface;
 import android.view.LayoutInflater;
@@ -67,7 +69,7 @@ public class ButtonAdapter<T> extends ListAdapter<T, ButtonAdapter.SelectViewHol
         TextView item = holder.itemView.findViewById(R.id.tvName);
         item.setText(dialogInterface.getDisplay(value));
         if (position == select) {
-            item.setTextColor(item.getContext().getResources().getColor(R.color.ui_accent));
+            item.setTextColor(ThemeUtil.resolveColor(item.getContext(), R.color.ui_accent));
             item.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
         } else {
             item.setTextColor(item.getContext().getResources().getColor(R.color.dialog_text_primary));

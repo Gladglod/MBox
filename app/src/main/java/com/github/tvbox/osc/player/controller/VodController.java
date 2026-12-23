@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.player.controller;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.app.Activity;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -407,7 +409,7 @@ public class VodController extends BaseController {
     /** 取「固定」态倍速按钮高亮色（强调色，随日 / 夜间主题切换） */
     private int getSpeedLockColor() {
         try {
-            return androidx.core.content.ContextCompat.getColor(getContext(), R.color.ui_accent);
+            return ThemeUtil.resolveColor(getContext(), R.color.ui_accent);
         } catch (Throwable ignore) {
             return 0xFF4DC997;
         }
@@ -1490,7 +1492,8 @@ public class VodController extends BaseController {
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_22));
                 // 主题语义色：日间深色字（强调项用 ui_accent），夜间自动回到白/青
                 tv.setTextColor(i == checkedIndex
-                        ? getResources().getColor(R.color.ui_accent) : getResources().getColor(R.color.ui_text_primary));
+                        ? ThemeUtil.resolveColor(getContext(), R.color.ui_accent)
+                        : ThemeUtil.resolveColor(getContext(), R.color.ui_text_primary));
                 tv.setGravity(Gravity.CENTER_VERTICAL);
                 tv.setSingleLine(true);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
@@ -2932,7 +2935,7 @@ public class VodController extends BaseController {
         if (mSleepTimerView == null) return;
         boolean active = !TextUtils.isEmpty(text);
         mSleepTimerView.setText(active ? "当前：" + text : "到点自动暂停；看视频时会弹出提醒");
-        mSleepTimerView.setTextColor(getResources().getColor(
+        mSleepTimerView.setTextColor(ThemeUtil.resolveColor(getContext(), 
                 active ? R.color.ui_accent : R.color.ui_text_tertiary));
     }
 
@@ -2944,7 +2947,7 @@ public class VodController extends BaseController {
             if (chip == null) continue;
             boolean selected = minutes == SLEEP_TIMER_CHIP_MINUTES[i];
             chip.setBackgroundResource(selected ? R.drawable.bg_chip_selected : R.drawable.bg_player_drawer_chip);
-            chip.setTextColor(getResources().getColor(
+            chip.setTextColor(ThemeUtil.resolveColor(getContext(), 
                     selected ? R.color.ui_accent : R.color.ui_text_primary));
         }
     }
@@ -2953,7 +2956,7 @@ public class VodController extends BaseController {
     public void setAudioOnlyLabel(boolean enabled) {
         if (mAudioOnlyView == null) return;
         mAudioOnlyView.setText(enabled ? "开启 · 仅声音" : "关闭");
-        mAudioOnlyView.setTextColor(getResources().getColor(
+        mAudioOnlyView.setTextColor(ThemeUtil.resolveColor(getContext(), 
                 enabled ? R.color.ui_accent : R.color.ui_text_primary));
     }
 

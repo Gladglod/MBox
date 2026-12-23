@@ -90,9 +90,9 @@
             android:layout_weight="1"
             android:max="20"
             android:progress="8"
-            android:progressTint="@color/ui_accent"
+            android:progressTint="?attr/uiAccent"
             android:thumb="@drawable/ic_music_star"
-            android:thumbTint="@color/ui_accent" />
+            android:thumbTint="?attr/uiAccent" />
 
         <TextView
             android:id="@+id/btnLyricSizePlus"

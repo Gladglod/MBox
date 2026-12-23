@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      S1b 多彩主题色 Overlay：BaseActivity 在 onCreate 里按用户选择的色板 applyStyle。
+      只覆盖强调色相关属性（uiAccent* + M3 colorPrimary/Secondary/Tertiary），
+      其余语义色（ui_bg / ui_surface / ui_text_* 等）仍由日/夜主题控制。
+    -->
+
+    <style name="ThemeOverlay.MBox.Accent.Mint" parent="">
+        <item name="uiAccent">@color/palette_mint_accent</item>
+        <item name="uiAccentPressed">@color/palette_mint_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_mint_disabled</item>
+        <item name="uiOnAccent">@color/palette_mint_on</item>
+        <item name="uiAccentSoft">@color/palette_mint_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_mint_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_mint_indicator_stroke</item>
+        <item name="colorPrimary">@color/palette_mint_accent</item>
+        <item name="colorOnPrimary">@color/palette_mint_on</item>
+        <item name="colorPrimaryContainer">@color/palette_mint_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ui_text_primary</item>
+        <item name="colorSecondary">@color/palette_mint_accent</item>
+        <item name="colorOnSecondary">@color/palette_mint_on</item>
+        <item name="colorSecondaryContainer">@color/palette_mint_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ui_text_primary</item>
+        <item name="colorTertiary">@color/palette_mint_accent</item>
+        <item name="colorOnTertiary">@color/palette_mint_on</item>
+        <item name="colorTertiaryContainer">@color/palette_mint_soft</item>
+        <item name="colorOnTertiaryContainer">@color/ui_text_primary</item>
+        <item name="colorAccent">@color/palette_mint_accent</item>
+    </style>
+
+    <style name="ThemeOverlay.MBox.Accent.Violet" parent="">
+        <item name="uiAccent">@color/palette_violet_accent</item>
+        <item name="uiAccentPressed">@color/palette_violet_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_violet_disabled</item>
+        <item name="uiOnAccent">@color/palette_violet_on</item>
+        <item name="uiAccentSoft">@color/palette_violet_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_violet_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_violet_indicator_stroke</item>
+        <item name="colorPrimary">@color/palette_violet_accent</item>
+        <item name="colorOnPrimary">@color/palette_violet_on</item>
+        <item name="colorPrimaryContainer">@color/palette_violet_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ui_text_primary</item>
+        <item name="colorSecondary">@color/palette_violet_accent</item>
+        <item name="colorOnSecondary">@color/palette_violet_on</item>
+        <item name="colorSecondaryContainer">@color/palette_violet_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ui_text_primary</item>
+        <item name="colorTertiary">@color/palette_violet_accent</item>
+        <item name="colorOnTertiary">@color/palette_violet_on</item>
+        <item name="colorTertiaryContainer">@color/palette_violet_soft</item>
+        <item name="colorOnTertiaryContainer">@color/ui_text_primary</item>
+        <item name="colorAccent">@color/palette_violet_accent</item>
+    </style>
+
+    <style name="ThemeOverlay.MBox.Accent.Sunset" parent="">
+        <item name="uiAccent">@color/palette_sunset_accent</item>
+        <item name="uiAccentPressed">@color/palette_sunset_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_sunset_disabled</item>
+        <item name="uiOnAccent">@color/palette_sunset_on</item>
+        <item name="uiAccentSoft">@color/palette_sunset_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_sunset_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_sunset_indicator_stroke</item>
+        <item name="colorPrimary">@color/palette_sunset_accent</item>
+        <item name="colorOnPrimary">@color/palette_sunset_on</item>
+        <item name="colorPrimaryContainer">@color/palette_sunset_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ui_text_primary</item>
+        <item name="colorSecondary">@color/palette_sunset_accent</item>
+        <item name="colorOnSecondary">@color/palette_sunset_on</item>
+        <item name="colorSecondaryContainer">@color/palette_sunset_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ui_text_primary</item>
+        <item name="colorTertiary">@color/palette_sunset_accent</item>
+        <item name="colorOnTertiary">@color/palette_sunset_on</item>
+        <item name="colorTertiaryContainer">@color/palette_sunset_soft</item>
+        <item name="colorOnTertiaryContainer">@color/ui_text_primary</item>
+        <item name="colorAccent">@color/palette_sunset_accent</item>
+    </style>
+
+    <style name="ThemeOverlay.MBox.Accent.Ocean" parent="">
+        <item name="uiAccent">@color/palette_ocean_accent</item>
+        <item name="uiAccentPressed">@color/palette_ocean_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_ocean_disabled</item>
+        <item name="uiOnAccent">@color/palette_ocean_on</item>
+        <item name="uiAccentSoft">@color/palette_ocean_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_ocean_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_ocean_indicator_stroke</item>
+        <item name="colorPrimary">@color/palette_ocean_accent</item>
+        <item name="colorOnPrimary">@color/palette_ocean_on</item>
+        <item name="colorPrimaryContainer">@color/palette_ocean_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ui_text_primary</item>
+        <item name="colorSecondary">@color/palette_ocean_accent</item>
+        <item name="colorOnSecondary">@color/palette_ocean_on</item>
+        <item name="colorSecondaryContainer">@color/palette_ocean_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ui_text_primary</item>
+        <item name="colorTertiary">@color/palette_ocean_accent</item>
+        <item name="colorOnTertiary">@color/palette_ocean_on</item>
+        <item name="colorTertiaryContainer">@color/palette_ocean_soft</item>
+        <item name="colorOnTertiaryContainer">@color/ui_text_primary</item>
+        <item name="colorAccent">@color/palette_ocean_accent</item>
+    </style>
+
+    <style name="ThemeOverlay.MBox.Accent.Rose" parent="">
+        <item name="uiAccent">@color/palette_rose_accent</item>
+        <item name="uiAccentPressed">@color/palette_rose_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_rose_disabled</item>
+        <item name="uiOnAccent">@color/palette_rose_on</item>
+        <item name="uiAccentSoft">@color/palette_rose_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_rose_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_rose_indicator_stroke</item>
+        <item name="colorPrimary">@color/palette_rose_accent</item>
+        <item name="colorOnPrimary">@color/palette_rose_on</item>
+        <item name="colorPrimaryContainer">@color/palette_rose_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ui_text_primary</item>
+        <item name="colorSecondary">@color/palette_rose_accent</item>
+        <item name="colorOnSecondary">@color/palette_rose_on</item>
+        <item name="colorSecondaryContainer">@color/palette_rose_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ui_text_primary</item>
+        <item name="colorTertiary">@color/palette_rose_accent</item>
+        <item name="colorOnTertiary">@color/palette_rose_on</item>
+        <item name="colorTertiaryContainer">@color/palette_rose_soft</item>
+        <item name="colorOnTertiaryContainer">@color/ui_text_primary</item>
+        <item name="colorAccent">@color/palette_rose_accent</item>
+    </style>
+
+    <style name="ThemeOverlay.MBox.Accent.Amber" parent="">
+        <item name="uiAccent">@color/palette_amber_accent</item>
+        <item name="uiAccentPressed">@color/palette_amber_pressed</item>
+        <item name="uiAccentDisabled">@color/palette_amber_disabled</item>
+        <item name="uiOnAccent">@color/palette_amber_on</item>
+        <item name="uiAccentSoft">@color/palette_amber_soft</item>
+        <item name="uiAccentIndicatorFill">@color/palette_amber_indicator_fill</item>
+        <item name="uiAccentIndicatorStroke">@color/palette_amber_indicator_stroke</item>
+        <item name="colorPrimary">@color/palette_amber_accent</item>
+        <item name="colorOnPrimary">@color/palette_amber_on</item>
+        <item name="colorPrimaryContainer">@color/palette_amber_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ui_text_primary</item>
+        <item name="colorSecondary">@color/palette_amber_accent</item>
+        <item name="colorOnSecondary">@color/palette_amber_on</item>
+        <item name="colorSecondaryContainer">@color/palette_amber_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ui_text_primary</item>
+        <item name="colorTertiary">@color/palette_amber_accent</item>
+        <item name="colorOnTertiary">@color/palette_amber_on</item>
+        <item name="colorTertiaryContainer">@color/palette_amber_soft</item>
+        <item name="colorOnTertiaryContainer">@color/ui_text_primary</item>
+        <item name="colorAccent">@color/palette_amber_accent</item>
+    </style>
+</resources>

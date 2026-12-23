@@ -38,7 +38,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="@string/music_effect_modified"
-        android:textColor="@color/ui_accent"
+        android:textColor="?attr/uiAccent"
         android:textSize="@dimen/ts_14"
         android:visibility="gone" />
 
@@ -47,6 +47,6 @@
         android:layout_width="match_parent"
         android:layout_height="2dp"
         android:layout_marginTop="8dp"
-        android:background="@color/ui_accent"
+        android:background="?attr/uiAccent"
         android:visibility="invisible" />
 </LinearLayout>

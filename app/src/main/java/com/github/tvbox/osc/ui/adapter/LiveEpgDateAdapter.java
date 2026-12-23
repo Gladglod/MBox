@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.graphics.Color;
 import android.widget.TextView;
 
@@ -25,7 +27,7 @@ public class LiveEpgDateAdapter extends BaseQuickAdapter<LiveEpgDate, BaseViewHo
         tvGroupName.setText(item.getDatePresented());
         tvGroupName.setBackgroundColor(Color.TRANSPARENT);
         if (item.getIndex() == selectedIndex && item.getIndex() != focusedIndex) {
-            tvGroupName.setTextColor(mContext.getResources().getColor(R.color.ui_accent));
+            tvGroupName.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_accent));
         }else {
             tvGroupName.setTextColor(mContext.getResources().getColor(R.color.ui_text_secondary));
         }

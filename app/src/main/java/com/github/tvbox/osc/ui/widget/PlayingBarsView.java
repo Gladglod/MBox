@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -36,7 +38,7 @@ public class PlayingBarsView extends View {
 
     public PlayingBarsView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        paint.setColor(ContextCompat.getColor(context, R.color.ui_accent));
+        paint.setColor(ThemeUtil.resolveColor(context, R.color.ui_accent));
     }
 
     /** true 开始跳动，false 停在静态位置 */

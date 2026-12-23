@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.dialog;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.app.Activity;
 import android.content.Context;
 import android.view.View;
@@ -127,7 +129,7 @@ public class EpisodeDialog extends BaseDialog {
             TextView series = helper.getView(R.id.tvSeries);
             series.setText(item == null ? "" : item.name);
             if (helper.getLayoutPosition() == selectedPosition) {
-                series.setTextColor(mContext.getResources().getColor(R.color.ui_accent));
+                series.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_accent));
                 helper.itemView.setBackgroundResource(R.drawable.bg_chip_selected);
             } else {
                 series.setTextColor(mContext.getResources().getColor(R.color.ui_text_primary));

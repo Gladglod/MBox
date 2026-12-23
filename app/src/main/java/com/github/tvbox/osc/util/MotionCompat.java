@@ -27,16 +27,9 @@ import java.util.List;
  */
 public final class MotionCompat {
 
-    /** 入场弹簧：温和，不 bouncy */
+    /** 入场弹簧：温和，不 bouncy（与 motion_spring_* token 默认值保持一致） */
     public static final float SPRING_DAMPING = 0.85f;
     public static final float SPRING_STIFFNESS = 300f;
-    /** 按压弹簧：比入场快一档才有「跟手」的反馈，但参数仍可预测 */
-    private static final float PRESS_DAMPING = 0.85f;
-    private static final float PRESS_STIFFNESS = 500f;
-    /** 行按压时整行的目标缩放 */
-    private static final float PRESS_SCALE = 0.98f;
-    /** 入场错开间隔 */
-    private static final long STAGGER_MS = 40;
 
     private MotionCompat() {
     }
@@ -59,24 +52,34 @@ public final class MotionCompat {
         }
     }
 
-    /** 建一个温和的弹簧参数 */
+    /** 建一个温和的弹簧参数（无 Context 的兼容入口，默认值与 motion_spring_* token 对齐） */
     public static SpringForce spring() {
         return new SpringForce()
                 .setStiffness(SPRING_STIFFNESS)
                 .setDampingRatio(SPRING_DAMPING);
     }
 
+    /** 从 motion_spring_* token 读取弹簧参数 */
+    public static SpringForce spring(Context context) {
+        if (context == null) return spring();
+        return new SpringForce()
+                .setStiffness(MotionTokens.springStiffness(context))
+                .setDampingRatio(MotionTokens.springDamping(context));
+    }
+
     /**
-     * 行按压反馈：按下整行轻微缩放 0.98，抬起/取消弹簧回弹。
+     * 行按压反馈（按压形变）：按下整行按 motion_press_scale 轻微缩小，抬起/取消弹簧回弹。
      * 不消费任何事件，点击逻辑照常走。开启了「移除动画」时不生效。
      */
     public static void attachPressScale(final View row) {
         if (row == null || reducedMotion(row.getContext())) return;
+        final Context context = row.getContext();
+        final float pressScale = MotionTokens.pressScale(context);
         final SpringAnimation scaleX = new SpringAnimation(row, DynamicAnimation.SCALE_X);
         final SpringAnimation scaleY = new SpringAnimation(row, DynamicAnimation.SCALE_Y);
         SpringForce spring = new SpringForce()
-                .setStiffness(PRESS_STIFFNESS)
-                .setDampingRatio(PRESS_DAMPING);
+                .setStiffness(MotionTokens.pressStiffness(context))
+                .setDampingRatio(MotionTokens.springDamping(context));
         scaleFor(scaleX, spring);
         scaleFor(scaleY, spring);
         row.setOnTouchListener(new View.OnTouchListener() {
@@ -84,8 +87,8 @@ public final class MotionCompat {
             public boolean onTouch(View v, MotionEvent event) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        scaleX.animateToFinalPosition(PRESS_SCALE);
-                        scaleY.animateToFinalPosition(PRESS_SCALE);
+                        scaleX.animateToFinalPosition(pressScale);
+                        scaleY.animateToFinalPosition(pressScale);
                         break;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
@@ -125,8 +128,9 @@ public final class MotionCompat {
         }
 
         // 上浮距离约 14dp，几张卡片加头部一起错开，形成「浮上来」的层次
-        int from = (int) (children.get(0).getContext().getResources()
-                .getDisplayMetrics().density * 14f);
+        final Context context = container.getContext();
+        int from = (int) (context.getResources().getDisplayMetrics().density * 14f);
+        final long staggerMs = MotionTokens.staggerMs(context);
         for (int i = 0; i < children.size(); i++) {
             final View child = children.get(i);
             child.setAlpha(0f);
@@ -136,17 +140,17 @@ public final class MotionCompat {
             // 错开交给 postDelayed 手动调度：
             // 弹簧不用 (target) 构造器（内置参数不可控且 setSpring 替换后丢 final position，
             // start() 会抛异常），统一先建后 animateToFinalPosition。
-            final long delay = i * STAGGER_MS;
+            final long delay = i * staggerMs;
             container.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     SpringAnimation alpha = new SpringAnimation(child, DynamicAnimation.ALPHA);
-                    alpha.setSpring(spring());
+                    alpha.setSpring(spring(context));
                     alpha.setMinimumVisibleChange(DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA);
                     alpha.animateToFinalPosition(1f);
 
                     SpringAnimation rise = new SpringAnimation(child, DynamicAnimation.TRANSLATION_Y);
-                    rise.setSpring(spring());
+                    rise.setSpring(spring(context));
                     rise.setMinimumVisibleChange(1f); // 位移收敛阈值 1px
                     rise.animateToFinalPosition(0f);
                 }

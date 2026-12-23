@@ -51,6 +51,9 @@ public class LiquidTabBar extends FrameLayout {
     public LiquidTabBar(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        // S1b：玻璃背景改由通用 GlassSurface 绘制（fill + 高光 + 1dp 描边 + 圆角 token），
+        // 调用方仍可在布局里写 bg_glass_tabbar，这里在构造末尾覆盖为统一实现。
+        setBackground(GlassSurface.bar(context));
     }
 
     public void setOnDragListener(OnDragListener listener) {

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      S1b 动效 token：时长（ms，integer）与弹簧参数（float，dimen format=float）。
+      Java 侧统一由 MotionTokens 读取，业务不再散落硬编码 150/250/0.85 等字面量。
+    -->
+    <integer name="motion_duration_short">150</integer>
+    <integer name="motion_duration_medium">250</integer>
+    <integer name="motion_duration_long">350</integer>
+
+    <!-- 通用温和弹簧（卡片入场 / 按压） -->
+    <item name="motion_spring_damping" type="dimen" format="float">0.85</item>
+    <item name="motion_spring_stiffness" type="dimen" format="float">300</item>
+    <!-- 底部导航指示器弹簧（略有回弹） -->
+    <item name="motion_indicator_damping" type="dimen" format="float">0.75</item>
+    <item name="motion_indicator_stiffness" type="dimen" format="float">400</item>
+    <!-- 按压形变缩放目标与按压弹簧刚度 -->
+    <item name="motion_press_scale" type="dimen" format="float">0.97</item>
+    <item name="motion_press_stiffness" type="dimen" format="float">500</item>
+    <!-- 卡片入场错开间隔（ms） -->
+    <integer name="motion_stagger_ms">40</integer>
+</resources>

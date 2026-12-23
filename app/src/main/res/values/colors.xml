@@ -170,6 +170,10 @@
     <color name="glass_card_fill">#D9FFFFFF</color>
     <color name="glass_card_stroke">#1A000000</color>
     <color name="glass_card_highlight">#4DFFFFFF</color>
+    <!-- S1b 精修：氛围光斑背景上的「主题色薄雾」玻璃卡片（GlassSurface.card）：
+         填充比 glass_card_fill 更透，让光斑透出来；顶部在代码里再叠一层主题色薄雾、描边取主题色低透明 -->
+    <color name="glass_aura_card_fill_top">#B8FFFFFF</color>
+    <color name="glass_aura_card_fill">#80FFFFFF</color>
     <!-- 对话框内的行条/胶囊按钮：白天为白色玻璃行，靠深描边在白面板上分层 -->
     <color name="glass_row_fill">#A6FFFFFF</color>
     <color name="glass_row_stroke">#33000000</color>

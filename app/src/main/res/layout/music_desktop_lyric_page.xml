@@ -130,8 +130,8 @@
                         android:layout_height="wrap_content"
                         android:max="36"
                         android:progress="12"
-                        android:progressTint="@color/ui_accent"
-                        android:thumbTint="@color/ui_accent" />
+                        android:progressTint="?attr/uiAccent"
+                        android:thumbTint="?attr/uiAccent" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -173,8 +173,8 @@
                         android:layout_height="wrap_content"
                         android:max="90"
                         android:progress="90"
-                        android:progressTint="@color/ui_accent"
-                        android:thumbTint="@color/ui_accent" />
+                        android:progressTint="?attr/uiAccent"
+                        android:thumbTint="?attr/uiAccent" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -216,8 +216,8 @@
                         android:layout_height="wrap_content"
                         android:max="2"
                         android:progress="1"
-                        android:progressTint="@color/ui_accent"
-                        android:thumbTint="@color/ui_accent" />
+                        android:progressTint="?attr/uiAccent"
+                        android:thumbTint="?attr/uiAccent" />
                 </LinearLayout>
 
                 <LinearLayout

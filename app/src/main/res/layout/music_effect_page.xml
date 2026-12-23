@@ -256,7 +256,7 @@
                     android:paddingRight="8dp"
                     android:paddingBottom="4dp"
                     android:text="@string/music_effect_take_back"
-                    android:textColor="@color/ui_accent"
+                    android:textColor="?attr/uiAccent"
                     android:textSize="@dimen/ts_14" />
             </LinearLayout>
 
@@ -302,7 +302,7 @@
                                 android:layout_gravity="center"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_music_effect_sheet"
-                                android:tint="@color/ui_accent" />
+                                android:tint="?attr/uiAccent" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -349,7 +349,7 @@
                             android:paddingRight="16dp"
                             android:paddingBottom="7dp"
                             android:text="@string/music_effect_use"
-                            android:textColor="@color/ui_accent"
+                            android:textColor="?attr/uiAccent"
                             android:textSize="@dimen/ts_14" />
                     </LinearLayout>
                 </LinearLayout>
@@ -392,7 +392,7 @@
                         android:paddingRight="8dp"
                         android:paddingBottom="4dp"
                         android:text="@string/music_effect_manage"
-                        android:textColor="@color/ui_accent"
+                        android:textColor="?attr/uiAccent"
                         android:textSize="@dimen/ts_14" />
                 </LinearLayout>
 
@@ -448,7 +448,7 @@
                     android:layout_marginTop="4dp"
                     android:gravity="center"
                     android:text="@string/music_effect_tab_viper"
-                    android:textColor="@color/ui_accent"
+                    android:textColor="?attr/uiAccent"
                     android:textSize="@dimen/ts_34" />
 
                 <TextView
@@ -677,7 +677,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_music_effect_sheet"
-                android:tint="@color/ui_accent" />
+                android:tint="?attr/uiAccent" />
         </FrameLayout>
 
         <LinearLayout

@@ -200,7 +200,7 @@
                     android:paddingRight="10dp"
                     android:singleLine="true"
                     android:text="正序"
-                    android:textColor="@color/ui_accent"
+                    android:textColor="?attr/uiAccent"
                     android:textSize="12sp" />
 
                 <View
@@ -222,7 +222,7 @@
                     android:paddingRight="10dp"
                     android:singleLine="true"
                     android:text="列表"
-                    android:textColor="@color/ui_accent"
+                    android:textColor="?attr/uiAccent"
                     android:textSize="12sp" />
             </LinearLayout>
 

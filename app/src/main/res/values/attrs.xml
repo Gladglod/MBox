@@ -48,4 +48,16 @@
         <attr name="endColor" />
         <attr name="topDelta" />
     </declare-styleable>
+
+    <!--
+      S1b 主题强调色属性：由 ThemeOverlay.MBox.Accent.* 覆盖，
+      colors.xml 里的 ui_accent 系列改为引用这些属性，实现用户可调整整体主题色。
+    -->
+    <attr name="uiAccent" format="color" />
+    <attr name="uiAccentPressed" format="color" />
+    <attr name="uiAccentDisabled" format="color" />
+    <attr name="uiOnAccent" format="color" />
+    <attr name="uiAccentSoft" format="color" />
+    <attr name="uiAccentIndicatorFill" format="color" />
+    <attr name="uiAccentIndicatorStroke" format="color" />
 </resources>

@@ -11,7 +11,7 @@
         <clip>
             <shape android:shape="rectangle">
                 <corners android:radius="2dp" />
-                <solid android:color="@color/ui_accent" />
+                <solid android:color="?attr/uiAccent" />
             </shape>
         </clip>
     </item>

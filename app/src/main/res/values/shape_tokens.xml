@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      S1b 形状 token（dp）：ShapeTokens.java 用 ShapeAppearanceModel 读取并组装。
+      shape_radius_* 为常规圆角；shape_expressive_* 为 Material 3 Expressive 风格的
+      非对称有机圆角（卡片 TL/BR 大、TR/BL 小），不散落在各页面硬编码。
+    -->
+    <dimen name="shape_radius_xs">8dp</dimen>
+    <dimen name="shape_radius_sm">12dp</dimen>
+    <dimen name="shape_radius_md">16dp</dimen>
+    <dimen name="shape_radius_lg">22dp</dimen>
+    <dimen name="shape_radius_xl">28dp</dimen>
+    <dimen name="shape_radius_pill">999dp</dimen>
+
+    <dimen name="shape_expressive_large">28dp</dimen>
+    <dimen name="shape_expressive_small">14dp</dimen>
+
+    <!-- 玻璃细描边宽度 -->
+    <dimen name="shape_stroke_glass">1dp</dimen>
+</resources>

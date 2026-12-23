@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.activity;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -548,7 +550,7 @@ public class FastSearchActivity extends BaseActivity {
         TextView tv = new TextView(this);
         tv.setText(name);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        tv.setTextColor(getResources().getColor(checked
+        tv.setTextColor(ThemeUtil.resolveColor(this, checked
                 ? R.color.ui_accent : R.color.ui_text_primary));
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);

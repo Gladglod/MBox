@@ -191,6 +191,6 @@
             android:focusable="false"
             android:padding="10dp"
             android:src="@drawable/icon_filter"
-            android:tint="@color/ui_accent" />
+            android:tint="?attr/uiAccent" />
     </LinearLayout>
 </LinearLayout>

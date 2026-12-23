@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.annotation.SuppressLint;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -85,7 +87,7 @@ public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearc
     private void applyCheckedStyle(ViewHolder holder, boolean checked) {
         holder.itemRoot.setBackgroundResource(checked ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
         holder.tvSourceName.setTextColor(checked
-                ? holder.itemRoot.getContext().getResources().getColor(R.color.ui_accent)
+                ? ThemeUtil.resolveColor(holder.itemRoot.getContext(), R.color.ui_accent)
                 : holder.itemRoot.getContext().getResources().getColor(R.color.dialog_text_primary));
         holder.tvSourceCheck.setVisibility(checked ? View.VISIBLE : View.INVISIBLE);
     }

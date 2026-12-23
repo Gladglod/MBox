@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.widget;
 
+
+import com.github.tvbox.osc.util.ThemeUtil;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -34,7 +36,7 @@ public class EffectHeroView extends View {
 
     public EffectHeroView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        accent = ContextCompat.getColor(context, R.color.ui_accent);
+        accent = ThemeUtil.resolveColor(context, R.color.ui_accent);
         ringPaint.setStyle(Paint.Style.STROKE);
         ringPaint.setColor(accent);
         dotPaint.setColor(accent);
