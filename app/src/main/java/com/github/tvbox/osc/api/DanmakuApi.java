@@ -20,6 +20,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,10 +33,15 @@ import okhttp3.Response;
 
 public class DanmakuApi {
     private static final String TAG = DanmakuApi.class.getSimpleName();
+    /** 弹幕接口对无弹幕的集（404 + {"count":0,"comments":[]}）对应的友好提示，区别于真正的请求失败 */
+    public static final String NO_DANMU_MESSAGE = "该集暂无弹幕";
 //    private static final String BUILTIN_API = "https://saas-oa.shyeguang.cn";
     private static final String BUILTIN_API = "https://logvardanmu.konfan.cn/87654321";
     private static final String USE_DEFAULT_KEY = "danmu_api_use_default";
     private static final long BUILTIN_TIMEOUT = TimeUnit.SECONDS.toMillis(20);
+    /** 弹幕详情请求单独放宽超时并重试：该接口偶发冷启动/慢响应超过 20s，客户端读超时会被服务端记为 499 */
+    private static final long COMMENT_TIMEOUT = TimeUnit.SECONDS.toMillis(30);
+    private static final int COMMENT_MAX_RETRY = 1;
     private static final int BUILTIN_MAX_RETRY = 2;
     private static final int EPISODE_QUERY_NUMBER = 0;
     private static final int EPISODE_QUERY_EMPTY = 1;
@@ -199,21 +205,48 @@ public class DanmakuApi {
             notifySearchResultSuccess(callback, seq, result.getUrl());
             return;
         }
-        OkHttp.newCall(OkHttp.client(BUILTIN_TIMEOUT), result.getUrl(), TAG).enqueue(new Callback() {
+        LOG.i("echo-danmaku search result load: " + result.getUrl());
+        loadComment(result.getUrl(), callback, seq, 0);
+    }
+
+    /** 弹幕详情请求：超时/网络失败自动重试，避免接口偶发慢响应（499）直接判失败 */
+    private static void loadComment(final String url, final SearchResultCallback callback, final int seq, final int retry) {
+        OkHttp.newCall(OkHttp.client(COMMENT_TIMEOUT), url, TAG).enqueue(new Callback() {
             @Override
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                if (retry < COMMENT_MAX_RETRY && isCurrentSearch(seq)) {
+                    LOG.e("echo-danmaku comment load failed, retry " + (retry + 1) + ": " + e.getMessage());
+                    handler.postDelayed(() -> {
+                        if (isCurrentSearch(seq)) loadComment(url, callback, seq, retry + 1);
+                    }, 600L);
+                    return;
+                }
                 notifySearchResultError(callback, seq, getErrorMessage(e));
             }
 
             @Override
             public void onResponse(@NonNull Call call, @NonNull Response response) {
                 try {
-                    if (!response.isSuccessful()) throw new IOException("HTTP " + response.code());
                     String body = response.body() == null ? "" : response.body().string();
+                    // 部分弹幕源（如 dandanplay 兼容接口）对没有弹幕的集返回 HTTP 404 + {"count":0,"comments":[]}，
+                    // 这是合法的「该集无弹幕」响应而非请求失败；先按弹幕 JSON 解析，只有非弹幕 JSON 才当作 HTTP 错误
+                    if (!response.isSuccessful() && !isCommentJsonResponse(body)) {
+                        throw new IOException("HTTP " + response.code());
+                    }
                     String danmu = commentJsonToXml(body);
-                    if (TextUtils.isEmpty(danmu)) throw new IOException("未获取到弹幕内容");
+                    if (TextUtils.isEmpty(danmu)) {
+                        notifySearchResultError(callback, seq, NO_DANMU_MESSAGE);
+                        return;
+                    }
                     notifySearchResultSuccess(callback, seq, danmu);
                 } catch (Throwable th) {
+                    if (retry < COMMENT_MAX_RETRY && isCurrentSearch(seq)) {
+                        LOG.e("echo-danmaku comment parse failed, retry " + (retry + 1) + ": " + th.getMessage());
+                        handler.postDelayed(() -> {
+                            if (isCurrentSearch(seq)) loadComment(url, callback, seq, retry + 1);
+                        }, 600L);
+                        return;
+                    }
                     notifySearchResultError(callback, seq, getErrorMessage(th));
                 } finally {
                     response.close();
@@ -742,6 +775,17 @@ public class DanmakuApi {
         }
     }
 
+    /** 判断响应体是否为弹幕评论 JSON（即使 comments 为空），用于区分「该集无弹幕」与真正的 HTTP 错误页 */
+    private static boolean isCommentJsonResponse(String body) {
+        if (TextUtils.isEmpty(body)) return false;
+        try {
+            JSONObject object = new JSONObject(body.trim());
+            return object.has("count") || object.optJSONArray("comments") != null || object.optJSONArray("data") != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private static String commentJsonToXml(String body) throws Exception {
         JSONObject object = new JSONObject(body);
         JSONArray comments = object.optJSONArray("comments");
@@ -942,8 +986,9 @@ public class DanmakuApi {
     }
 
     private static String getErrorMessage(Throwable th) {
+        if (th instanceof InterruptedIOException) return "弹幕请求超时，请重试";
         String message = th == null ? "" : th.getMessage();
-        return TextUtils.isEmpty(message) ? "弹幕搜索失败" : message;
+        return TextUtils.isEmpty(message) ? "弹幕请求失败" : message;
     }
 
     private static class EpisodeList {

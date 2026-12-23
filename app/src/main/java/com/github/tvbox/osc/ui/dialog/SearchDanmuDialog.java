@@ -750,7 +750,8 @@ public class SearchDanmuDialog extends BaseDialog {
                 statusAction = ACTION_NONE;
                 hideStatus();
                 updateContentVisibility();
-                GlassTip.show(getContext(), "弹幕加载失败：" + message);
+                GlassTip.show(getContext(), DanmakuApi.NO_DANMU_MESSAGE.equals(message)
+                        ? message : "弹幕加载失败：" + message);
             }
         });
     }
