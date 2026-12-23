@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.net.wifi.WifiManager;
 import android.os.Build;
@@ -217,7 +218,7 @@ public class MusicPlaybackService extends Service {
             playing = intent.getBooleanExtra(EXTRA_PLAYING, false);
             updateArtwork(newArtworkUrl);
             updateSession();
-            startForeground(NOTIFICATION_ID, buildNotification());
+            startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         }
     }
 

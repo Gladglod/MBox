@@ -54,6 +54,7 @@ public class DiscoverDetailDialog extends BaseDialog {
         this.item = item;
         this.searchListener = searchListener;
         setContentView(R.layout.dialog_discover_detail);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setCanceledOnTouchOutside(true);
         setupWindow();
         bindViews();

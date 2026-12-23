@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- P5b2：全屏透明根 + 内层 dialogContent 承接 insets/IME；卡片居中 320dp，padding 不动 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/dialogContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="320dp"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_music_dialog"
     android:orientation="vertical"
-    android:padding="@dimen/vs_20">
+    android:padding="@dimen/vs_20" android:layout_gravity="center">
 
     <TextView
         android:layout_width="match_parent"
@@ -67,3 +77,5 @@
             android:textSize="@dimen/ts_16" />
     </LinearLayout>
 </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

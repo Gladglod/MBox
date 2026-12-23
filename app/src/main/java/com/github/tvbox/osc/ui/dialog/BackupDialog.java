@@ -1,10 +1,8 @@
 package com.github.tvbox.osc.ui.dialog;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Environment;
 import android.os.Handler;
 import android.view.View;
 import androidx.annotation.NonNull;
@@ -15,9 +13,6 @@ import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.data.AppDataManager;
 import com.github.tvbox.osc.ui.adapter.BackupAdapter;
 import com.github.tvbox.osc.util.FileUtils;
-import com.hjq.permissions.OnPermissionCallback;
-import com.hjq.permissions.Permission;
-import com.hjq.permissions.XXPermissions;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 
 import org.jetbrains.annotations.NotNull;
@@ -42,6 +37,7 @@ public class BackupDialog extends BaseDialog {
     public BackupDialog(@NonNull @NotNull Context context) {
         super(context);
         setContentView(R.layout.dialog_backup);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         TvRecyclerView tvRecyclerView = ((TvRecyclerView) findViewById(R.id.list));
         BackupAdapter adapter = new BackupAdapter();
         tvRecyclerView.setAdapter(adapter);
@@ -68,31 +64,8 @@ public class BackupDialog extends BaseDialog {
         findViewById(R.id.storagePermission).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (XXPermissions.isGranted(getContext(), Permission.Group.STORAGE)) {
-                    GlassTip.show(getContext(), "已获得存储权限");
-                } else {
-                    XXPermissions.with(getContext())
-                            .permission(Permission.Group.STORAGE)
-                            .request(new OnPermissionCallback() {
-                                @Override
-                                public void onGranted(List<String> permissions, boolean all) {
-                                    if (all) {
-                                        adapter.setNewData(allBackup());
-                                        GlassTip.show(getContext(), "已获得存储权限");
-                                    }
-                                }
-
-                                @Override
-                                public void onDenied(List<String> permissions, boolean never) {
-                                    if (never) {
-                                        GlassTip.show(getContext(), "获取存储权限失败,请在系统设置中开启");
-                                        XXPermissions.startPermissionActivity((Activity) getContext(), permissions);
-                                    } else {
-                                        GlassTip.show(getContext(), "获取存储权限失败");
-                                    }
-                                }
-                            });
-                }
+                // 备份走应用私有目录，无需公共存储权限，仅作提示
+                GlassTip.show(getContext(), "当前系统无需存储权限");
             }
         });
     }
@@ -100,7 +73,7 @@ public class BackupDialog extends BaseDialog {
     List<String> allBackup() {
         ArrayList<String> result = new ArrayList<>();
         try {
-            String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+            String root = FileUtils.getRootPath();
             File file = new File(root + "/tvbox_backup/");
             if (!file.exists()) {
                 return result;
@@ -133,7 +106,7 @@ public class BackupDialog extends BaseDialog {
 
     void restore(String dir) {
         try {
-            String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+            String root = FileUtils.getRootPath();
             File backup = new File(root + "/tvbox_backup/" + dir);
             if (backup.exists()) {
                 File db = new File(backup, "sqlite");
@@ -249,7 +222,7 @@ public class BackupDialog extends BaseDialog {
     }
     void backup() {
         try {
-            String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+            String root = FileUtils.getRootPath();
             File file = new File(root + "/tvbox_backup/");
             if (!file.exists())
                 file.mkdirs();
@@ -322,7 +295,7 @@ public class BackupDialog extends BaseDialog {
 
     void delete(String dir) {
         try {
-            String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+            String root = FileUtils.getRootPath();
             File backup = new File(root + "/tvbox_backup/" + dir);
             FileUtils.recursiveDelete(backup);
             GlassTip.show(getContext(), "删除成功!");

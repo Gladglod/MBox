@@ -3,6 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+    <!-- P5b2：内层 dialogContent 容器承接 insets -->
+    <FrameLayout
+        android:id="@+id/dialogContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -31,4 +36,5 @@
             android:textSize="@dimen/ts_24"
             tools:text="1111111111111111111111111111111111111111111111111111" />
     </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

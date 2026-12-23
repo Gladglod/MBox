@@ -164,6 +164,19 @@ public class HomeActivity extends BaseActivity {
         if (redirectToMusic && isLauncherIntent(getIntent())) {
             startActivity(new Intent(this, AudioPlayerActivity.class));
         }
+        requestNotificationPermissionIfNeeded();
+    }
+
+    /**
+     * targetSdk 33+ 通知需运行时授权，否则音乐/下载的前台服务通知不显示。
+     * 用系统标准 API 静默申请（不依赖第三方权限库的版本兼容），拒绝也不影响主流程。
+     */
+    private void requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 10086);
+        }
     }
 
     private static boolean isLauncherIntent(Intent intent) {
@@ -173,6 +186,53 @@ public class HomeActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            if (capsuleMenu != null && capsuleMenu.isShowing()) {
+                capsuleMenu.dismiss();
+                return;
+            }
+            if (homeSortLoading) {
+                cancelHomeSortLoading();
+                return;
+            }
+            if (isLoading()) {
+                refreshEmpty();
+                return;
+            }
+            // 分类/我的 页面：返回键先回到首页
+            if (currentBottomTab != 0) {
+                selectBottomTab(0);
+                return;
+            }
+            if (pageAdapter == null || this.currentSelected >= pageAdapter.getCount() || this.currentSelected < 0) {
+                doExit();
+                return;
+            }
+
+            BaseLazyFragment baseLazyFragment = pageAdapter.getFragment(this.currentSelected);
+            if (baseLazyFragment instanceof GridFragment) {
+                GridFragment grid = (GridFragment) baseLazyFragment;
+                if (grid.restoreView()) {
+                    return;
+                } else if (this.currentSelected != 0) {
+                    selectPage(0);
+                } else {
+                    doExit();
+                }
+            } else if (baseLazyFragment instanceof HotRecommendFragment
+                    && ((HotRecommendFragment) baseLazyFragment).scrollToTop()) {
+                // 热门推荐页已经上滑，先回到顶部
+            } else {
+                doExit();
+            }
+        });
+        // 沉浸类：内容延伸到状态栏下，但顶部内容（页签条/艺术字）要有系统栏 top insets；
+        // 底部导航本身加手势条 insets，内容区不加，保留「内容延伸到导航背后」的设计
+        View homeRoot = findViewById(R.id.homeRoot);
+        if (homeRoot != null) applyInsets(homeRoot, true, false, false);
+        View bottomNavWrap = findViewById(R.id.bottomNavWrap);
+        if (bottomNavWrap != null) applyInsets(bottomNavWrap, false, true, false);
         EventBus.getDefault().register(this);
         eventBusRegistered = true;
         ControlManager.get().startServer();
@@ -1051,11 +1111,6 @@ public class HomeActivity extends BaseActivity {
     private void initData() {
         if (dataInitOk && jarInitOk) {
             loadHomeSort(false);
-            if (hasPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                LOG.e("有");
-            } else {
-                LOG.e("无");
-            }
             if (!useCacheConfig && Hawk.get(HawkConfig.DEFAULT_LOAD_LIVE, false)) {
                 jumpActivity(LivePlayActivity.class);
             }
@@ -1316,49 +1371,6 @@ public class HomeActivity extends BaseActivity {
 
     public static List<MovieSort.SortData> getSortSnapshot() {
         return sortSnapshot;
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    @Override
-    public void onBackPressed() {
-        if (capsuleMenu != null && capsuleMenu.isShowing()) {
-            capsuleMenu.dismiss();
-            return;
-        }
-        if (homeSortLoading) {
-            cancelHomeSortLoading();
-            return;
-        }
-        if (isLoading()) {
-            refreshEmpty();
-            return;
-        }
-        // 分类/我的 页面：返回键先回到首页
-        if (currentBottomTab != 0) {
-            selectBottomTab(0);
-            return;
-        }
-        if (pageAdapter == null || this.currentSelected >= pageAdapter.getCount() || this.currentSelected < 0) {
-            doExit();
-            return;
-        }
-
-        BaseLazyFragment baseLazyFragment = pageAdapter.getFragment(this.currentSelected);
-        if (baseLazyFragment instanceof GridFragment) {
-            GridFragment grid = (GridFragment) baseLazyFragment;
-            if (grid.restoreView()) {
-                return;
-            } else if (this.currentSelected != 0) {
-                selectPage(0);
-            } else {
-                doExit();
-            }
-        } else if (baseLazyFragment instanceof HotRecommendFragment
-                && ((HotRecommendFragment) baseLazyFragment).scrollToTop()) {
-            // 热门推荐页已经上滑，先回到顶部
-        } else {
-            doExit();
-        }
     }
 
     private void doExit() {

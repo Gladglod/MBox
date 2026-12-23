@@ -9,13 +9,20 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 
 import androidx.annotation.NonNull;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.base.BaseActivity;
+import com.github.tvbox.osc.util.ThemeUtil;
 
 import xyz.doikki.videoplayer.util.CutoutUtil;
 
@@ -30,8 +37,112 @@ public class BaseDialog extends Dialog {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        CutoutUtil.adaptCutoutAboveAndroidP(this, true);//设置刘海
         super.onCreate(savedInstanceState);
+        CutoutUtil.adaptCutoutAboveAndroidP(this, true);//设置刘海
+        Window window = getWindow();
+        if (window != null) {
+            // Dialog window 与 Activity window 是两套：P0 只作用于 Activity，这里单独声明边到边
+            WindowCompat.setDecorFitsSystemWindows(window, false);
+            applyBarColors(window);
+        }
+    }
+
+    /** 背景始终透明；观感回退开关打开时按 P0 口径回退为不透明 ui_bg */
+    private void applyBarColors(Window window) {
+        if (window == null) return;
+        if (ThemeUtil.isEdgeToEdgeVisualFallback()) {
+            int barColor = getContext().getResources().getColor(R.color.ui_bg);
+            window.setStatusBarColor(barColor);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                window.setNavigationBarColor(barColor);
+            }
+        } else {
+            window.setStatusBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                window.setNavigationBarColor(Color.TRANSPARENT);
+            }
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getContext().getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * Dialog content root 的 insets 分发（P5a 试点由子类在 setContentView 后调用）。
+     *
+     * <p>left/right 取 max(systemBars, displayCutout) 做横屏刘海避让；top/bottom 默认取
+     * systemBars（top 再与 cutout.top 取 max），输入类 bottom 再与 ime 取 max；
+     * 观感回退开关打开时 top/bottom 用 24dp 兜底，与 P0 口径一致。
+     * 与 applyInsets / 其他 listener 是替换关系，同一个 View 只挂一条。</p>
+     */
+    protected void applyDialogInsetsToContentRoot(boolean applyIme) {
+        applyDialogInsetsToContentRoot(applyIme, SIDE_ALL);
+    }
+
+    /** P5b2：贴边面板直接把方向化 insets 挂到 Dialog content root，无需额外布局容器 */
+    protected void applyDialogInsetsToContentRoot(boolean applyIme, int sides) {
+        View content = findViewById(android.R.id.content);
+        if (!(content instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) content;
+        if (group.getChildCount() == 0) return;
+        applyDialogInsetsToView(group.getChildAt(0), applyIme, sides);
+    }
+
+    /** P5b2：贴边面板只按需要的方向消费 insets，避免整圈 padding 把面板推离边缘 */
+    public static final int SIDE_LEFT = 1;
+    public static final int SIDE_TOP = 1 << 1;
+    public static final int SIDE_RIGHT = 1 << 2;
+    public static final int SIDE_BOTTOM = 1 << 3;
+    public static final int SIDE_ALL = SIDE_LEFT | SIDE_TOP | SIDE_RIGHT | SIDE_BOTTOM;
+
+    /**
+     * P5b1：insets 挂到指定内部 content 容器（根布局铺满 scrim，容器承接 insets）。
+     * 与 applyDialogInsetsToContentRoot 同一条实现，只是目标 View 由子类指定。
+     */
+    protected void applyDialogInsetsToView(View root, boolean applyIme) {
+        applyDialogInsetsToView(root, applyIme, SIDE_ALL);
+    }
+
+    /**
+     * P5b2：方向化版本。sides 由 SIDE_* 组合，未选中的方向保持 base padding 不变；
+     * 观感回退开关打开时，只有选中的 top/bottom 才用 24dp 兜底。
+     */
+    protected void applyDialogInsetsToView(View root, boolean applyIme, int sides) {
+        if (root == null) return;
+        if (applyIme) {
+            // floating Dialog 上 adjustResize 不可靠；关掉 window resize，只由显式 insets 驱动 padding
+            Window window = getWindow();
+            if (window != null) {
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+                window.getDecorView().requestApplyInsets();
+            }
+        }
+        final int baseLeft = root.getPaddingLeft();
+        final int baseTop = root.getPaddingTop();
+        final int baseRight = root.getPaddingRight();
+        final int baseBottom = root.getPaddingBottom();
+        final boolean fallback = ThemeUtil.isEdgeToEdgeVisualFallback();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+            int left = (sides & SIDE_LEFT) != 0 ? Math.max(bars.left, cutout.left) : 0;
+            int right = (sides & SIDE_RIGHT) != 0 ? Math.max(bars.right, cutout.right) : 0;
+            int top = 0;
+            int bottom = 0;
+            if ((sides & SIDE_TOP) != 0) {
+                top = fallback ? dp(24) : Math.max(bars.top, cutout.top);
+            }
+            if ((sides & SIDE_BOTTOM) != 0) {
+                bottom = fallback ? dp(24) : Math.max(bars.bottom, cutout.bottom);
+                if (applyIme) {
+                    bottom = Math.max(bottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+                }
+            }
+            v.setPadding(baseLeft + left, baseTop + top, baseRight + right, baseBottom + bottom);
+            return insets;
+        });
+        root.requestApplyInsets();
     }
 
     /* ==================== 玻璃按钮通用动效（与播放页/各页面同一套） ==================== */
@@ -78,20 +189,70 @@ public class BaseDialog extends Dialog {
         return true;
     }
 
+    private boolean overlayFocusHeld = false;
+
+    private void beginOverlayFocusForHost() {
+        if (overlayFocusHeld) return;
+        Activity host = hostActivity();
+        if (host == null) return;
+        BaseActivity.beginOverlayFocus(host);
+        overlayFocusHeld = true;
+    }
+
+    private void endOverlayFocusForHost() {
+        if (!overlayFocusHeld) return;
+        overlayFocusHeld = false;
+        BaseActivity.endOverlayFocus(hostActivity());
+    }
+
     @Override
     public void show() {
         if (isContextInvalid()) {
             return;
         }
-        // show 之前先把弹窗窗口配置成与沉浸式宿主一致：系统栏透明 + NO_LIMITS +
-        // 复制宿主的系统栏标志。窗口带着这套配置 attach，第一帧就不会把状态栏
-        // 渲染成白色 / 不透明（这是之前只在 show 之后补标志一直压不住闪白的原因）
-        prepareImmersiveWindow();
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
-        super.show();
-        inheritImmersiveUi();
-        reAssertImmersiveDecor();
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        Window window = getWindow();
+        if (window != null) {
+            WindowCompat.setDecorFitsSystemWindows(window, false);
+            applyBarColors(window);
+            // 样式里的 windowFullscreen 会把非沉浸宿主的系统栏也藏掉；显隐统一交给 Controller
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            window.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    // 异常销毁（未走 onStop）也释放 overlay 抑制
+                    endOverlayFocusForHost();
+                }
+            });
+        }
+        // 弹框持有焦点期间，宿主侧 applySystemBars 一律不碰显隐/appearance
+        beginOverlayFocusForHost();
+        // 保留防第一帧闪白的起手技巧；这是 WindowManager flag，不是 SYSTEM_UI_FLAG
+        if (window != null) {
+            window.setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        }
+        try {
+            super.show();
+        } catch (Throwable th) {
+            endOverlayFocusForHost();
+            throw th;
+        }
+        // 第一次：仍处于 NOT_FOCUSABLE 时先尝试 hide，压住首帧闪白
+        applyHostImmersiveState();
+        // 先清掉 NOT_FOCUSABLE 让弹窗真正拿到焦点，再对弹窗自己的 window hide 一次
+        if (window != null) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        }
+        applyHostImmersiveState();
+    }
+
+    @Override
+    protected void onStop() {
+        endOverlayFocusForHost();
+        super.onStop();
     }
 
     private boolean isContextInvalid() {
@@ -117,100 +278,32 @@ public class BaseDialog extends Dialog {
     }
 
     /**
-     * show 之前的窗口预配置：仅当宿主处于沉浸式全屏（播放页）时生效。
-     * 系统栏颜色置透明 + FLAG_LAYOUT_NO_LIMITS（窗口允许伸到系统栏背后），
-     * 并把宿主 decor 的系统栏标志复制到弹窗 decor 上（pre-attach 一份）。
+     * 系统栏可见性唯一真相源：宿主 Activity 的沉浸状态。
+     *
+     * <p>背景透明/回退由 applyBarColors 独立负责，不在这里根据宿主 flag 改颜色；
+     * 不再读宿主 decor 的 SYSTEM_UI_FLAG_*（4a 后 API 30+ 可能为空）。
+     * attach 后再 post 一次，兼容窗口刚 attach 时 Controller 尚未就绪的情况。</p>
      */
-    private void prepareImmersiveWindow() {
-        try {
-            Activity activity = hostActivity();
-            Window host = activity == null ? null : activity.getWindow();
-            Window mine = getWindow();
-            if (host == null || mine == null) return;
-            int hostFlags = host.getDecorView().getSystemUiVisibility();
-            int hidden = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-            if ((hostFlags & hidden) != hidden) return; // 非沉浸宿主保持系统默认表现
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                mine.setStatusBarColor(Color.TRANSPARENT);
-                mine.setNavigationBarColor(Color.TRANSPARENT);
-            }
-            mine.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
-            mine.getDecorView().setSystemUiVisibility(immersiveDecorFlags());
-        } catch (Throwable ignore) {
-        }
-    }
-
-    /** 沉浸式弹窗 decor 用的系统栏标志（与播放页浮层同一套） */
-    private int immersiveDecorFlags() {
-        return View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-    }
-
-    /**
-     * attach 之后再把 decor 标志补挂一遍（部分 ROM 会在 attach 时丢掉 view 级标志），
-     * 并 post 一次兜底（与播放条浮层的 reApplyImmersiveToPopup 同一思路）。
-     */
-    private void reAssertImmersiveDecor() {
+    private void applyHostImmersiveState() {
         try {
             final Window mine = getWindow();
-            Activity activity = hostActivity();
-            Window host = activity == null ? null : activity.getWindow();
-            if (mine == null || host == null) return;
-            int hostFlags = host.getDecorView().getSystemUiVisibility();
-            int hidden = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-            if ((hostFlags & hidden) != hidden) return; // 非沉浸宿主不动
+            if (mine == null) return;
             final View decor = mine.getDecorView();
-            decor.setSystemUiVisibility(immersiveDecorFlags());
+            final Activity host = hostActivity();
+            final Context ctx = getContext();
+            final boolean immersive = BaseActivity.isImmersive(host);
+            // API 29 显式传 dialog window，避免 ViewCompat 沿 context 误绑宿主 Activity window
+            BaseActivity.applyImmersiveToWindow(mine, decor, ctx, immersive);
+            decor.requestApplyInsets();
             decor.post(new Runnable() {
                 @Override
                 public void run() {
-                    try {
-                        decor.setSystemUiVisibility(immersiveDecorFlags());
-                    } catch (Throwable ignore) {
-                    }
+                    if (!isShowing()) return;
+                    BaseActivity.applyImmersiveToWindow(mine, decor, ctx, BaseActivity.isImmersive(host));
+                    decor.requestApplyInsets();
                 }
             });
         } catch (Throwable ignore) {
-        }
-    }
-
-    /**
-     * 弹窗是一个独立窗口：抢到焦点后，系统栏会按「弹窗窗口」的系统 UI 标志重新渲染，
-     * 于是播放器全屏沉浸时随便弹个窗状态栏就冒出来。
-     * show 前的 prepareImmersiveWindow 已把窗口配好，这里只做兜底：
-     * 宿主不在沉浸式全屏时什么都不做，保持系统默认表现。
-     */
-    private void inheritImmersiveUi() {
-        try {
-            Activity activity = hostActivity();
-            Window host = activity == null ? null : activity.getWindow();
-            Window mine = getWindow();
-            if (host == null || mine == null) return;
-            // 非沉浸宿主：系统栏颜色跟宿主走，观感统一
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    int hostFlags = host.getDecorView().getSystemUiVisibility();
-                    int hidden = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-                    if ((hostFlags & hidden) != hidden) {
-                        mine.setStatusBarColor(host.getStatusBarColor());
-                        mine.setNavigationBarColor(host.getNavigationBarColor());
-                    }
-                }
-            } catch (Throwable ignore) {
-            }
-            View hostDecor = host.getDecorView();
-            int hostFlags = hostDecor.getSystemUiVisibility();
-            int hidden = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-            if ((hostFlags & hidden) != hidden) {
-                return;
-            }
-            mine.getDecorView().setSystemUiVisibility(immersiveDecorFlags());
-        } catch (Throwable ignore) {
-            // 拿不到宿主 / 标志不兼容时静默降级，不影响弹窗本身
         }
     }
 }

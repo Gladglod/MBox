@@ -5,7 +5,7 @@ android {
     namespace 'com.github.tvbox.osc'
     defaultConfig {
         applicationId 'com.github.mbox.osc.dong'
-        targetSdkVersion 28
+        targetSdkVersion 36
         versionCode 18
         versionName '3.4.0'
         multiDexEnabled true
@@ -31,7 +31,7 @@ android {
     productFlavors {
         java {
             dimension "mode"
-            minSdkVersion 23
+            minSdkVersion 29
             ndk {
                 //noinspection ChromeOsAbiSupport
                 abiFilters 'armeabi-v7a', 'arm64-v8a'
@@ -40,7 +40,7 @@ android {
         }
         java32 {
             dimension "mode"
-            minSdkVersion 23
+            minSdkVersion 29
             ndk {
                 //noinspection ChromeOsAbiSupport
                 abiFilters 'armeabi-v7a'
@@ -49,7 +49,7 @@ android {
         }
         java64 {
             dimension "mode"
-            minSdkVersion 23
+            minSdkVersion 29
             ndk {
                 abiFilters 'arm64-v8a'
             }

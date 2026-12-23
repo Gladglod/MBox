@@ -14,6 +14,11 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#40000000" />
+    <!-- P5b2：内层 dialogContent 容器承接 insets -->
+    <FrameLayout
+        android:id="@+id/dialogContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
     <LinearLayout
         android:id="@+id/castCard"
@@ -138,4 +143,5 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

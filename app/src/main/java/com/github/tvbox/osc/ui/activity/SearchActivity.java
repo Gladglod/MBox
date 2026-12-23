@@ -137,6 +137,21 @@ public class SearchActivity extends BaseActivity {
     private static Boolean isSearchBack;
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            if (!folderHistory.isEmpty()) {
+                folderLoading = false;
+                List<Movie.Video> previous = folderHistory.remove(folderHistory.size() - 1);
+                showSuccess();
+                llLayout.setVisibility(View.VISIBLE);
+                mGridView.setVisibility(View.VISIBLE);
+                searchAdapter.setNewData(previous);
+                updateResultTitle();
+                return;
+            }
+            passBackToNext(self);
+        });
+        applyImeInsetsToContentRoot();
         Bundle extras = getIntent() == null ? null : getIntent().getExtras();
         if (extras != null) {
             limitSourceKey = extras.getString("limitSourceKey", "");
@@ -569,21 +584,6 @@ public class SearchActivity extends BaseActivity {
         bundle.putString("picture", video.pic);
         putDetailFallbackCandidates(bundle, video);
         jumpActivity(DetailActivity.class, bundle);
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (!folderHistory.isEmpty()) {
-            folderLoading = false;
-            List<Movie.Video> previous = folderHistory.remove(folderHistory.size() - 1);
-            showSuccess();
-            llLayout.setVisibility(View.VISIBLE);
-            mGridView.setVisibility(View.VISIBLE);
-            searchAdapter.setNewData(previous);
-            updateResultTitle();
-            return;
-        }
-        super.onBackPressed();
     }
 
     private static ArrayList<String> hots;

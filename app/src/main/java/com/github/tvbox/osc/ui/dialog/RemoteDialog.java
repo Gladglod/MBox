@@ -21,6 +21,7 @@ public class RemoteDialog extends BaseDialog {
     public RemoteDialog(@NonNull @NotNull Context context) {
         super(context);
         setContentView(R.layout.dialog_remote);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setCanceledOnTouchOutside(false);
         ivQRCode = findViewById(R.id.ivQRCode);
         tvAddress = findViewById(R.id.tvAddress);

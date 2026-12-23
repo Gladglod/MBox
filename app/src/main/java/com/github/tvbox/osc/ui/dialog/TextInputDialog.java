@@ -32,6 +32,8 @@ public class TextInputDialog extends BaseDialog {
                            String value, String hint) {
         super(context);
         setContentView(R.layout.dialog_number_input);
+        // P5a：输入类 Dialog 显式 IME insets，bottom = max(systemBars, ime)，确认按钮保持可见
+        applyDialogInsetsToContentRoot(true);
         ((TextView) findViewById(R.id.tvTitle)).setText(title);
         TextView tvTip = findViewById(R.id.tvTip);
         if (TextUtils.isEmpty(tip)) {

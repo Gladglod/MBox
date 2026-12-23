@@ -8,8 +8,9 @@ import android.os.Build;
 /**
  * 真实 Android 环境下的探测实现：只用 PackageManager 公开接口。
  *
- * <p>注意包可见性：当前 targetSdk 为 28，不受 Android 11+ 包可见性过滤影响；
- * 若将来提升 targetSdk，需要在 Manifest 的 &lt;queries&gt; 中声明候选 action/包，
+ * <p>包可见性：targetSdk 已提升到 36，受 Android 11+ 包可见性过滤影响。
+ * Manifest 的 &lt;queries&gt; 已声明 audio_compat_probes.json 中全部候选 action
+ * 以及 android.settings.SOUND_SETTINGS；若新增探测 action，需同步补充声明，
  * 否则 resolveActivity 会一律返回 null（表现为 NOT_FOUND，不会误报支持）。
  */
 public final class AndroidProbeEnvironment implements ProbeEnvironment {

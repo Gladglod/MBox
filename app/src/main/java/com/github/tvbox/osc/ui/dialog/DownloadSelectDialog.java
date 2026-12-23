@@ -73,6 +73,7 @@ public class DownloadSelectDialog extends BaseDialog {
     public DownloadSelectDialog(@NonNull @NotNull Context context, String sourceKey, VodInfo vodInfo) {
         super(context, R.style.CustomDialogStyleDim);
         setContentView(R.layout.dialog_download_select);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setCanceledOnTouchOutside(true);
         setupBottomWindow();
         this.sourceKey = sourceKey;

@@ -13,8 +13,7 @@
     android:id="@+id/homeRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_home_surface"
-    android:fitsSystemWindows="true">
+    android:background="@drawable/bg_home_surface">
 
     <LinearLayout
         android:id="@+id/homeBody"

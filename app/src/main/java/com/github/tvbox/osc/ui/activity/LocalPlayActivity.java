@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Build;
 import android.text.TextUtils;
-import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -62,6 +61,13 @@ public class LocalPlayActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            if (mController != null && mController.onBackPressed()) {
+                return;
+            }
+            passBackToNext(self);
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // 沉浸式全屏 + 刘海区短边延伸：横屏时状态栏/导航栏隐藏、视频铺进刘海区，
         // 否则横屏播放上方会露出状态栏、刘海侧留一条黑边
@@ -309,14 +315,9 @@ public class LocalPlayActivity extends BaseActivity {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             window.setAttributes(lp);
         }
-        // 只用 SYSTEM_UI_FLAG_* 一套：targetSdk 28 下在 Android 11+ 依然有效（与 DetailActivity 同方案）
-        window.getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        // P4 4a：与 Detail / LivePlay 同一套 WindowInsetsControllerCompat 入口；
+        // 刘海避让细节留 4b，本轮只做 API 等价替换。
+        BaseActivity.applyImmersive(this, true);
     }
 
     @Override
@@ -326,14 +327,6 @@ public class LocalPlayActivity extends BaseActivity {
         if (hasFocus) {
             applyImmersive();
         }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (mController != null && mController.onBackPressed()) {
-            return;
-        }
-        super.onBackPressed();
     }
 
     @Override

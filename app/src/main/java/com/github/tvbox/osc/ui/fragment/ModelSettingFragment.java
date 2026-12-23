@@ -5,7 +5,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.os.Handler;
@@ -48,9 +47,6 @@ import com.github.tvbox.osc.util.OkGoHelper;
 import com.github.tvbox.osc.util.PlayerHelper;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.orhanobut.hawk.Hawk;
-import com.hjq.permissions.OnPermissionCallback;
-import com.hjq.permissions.Permission;
-import com.hjq.permissions.XXPermissions;
 
 import org.greenrobot.eventbus.EventBus;
 import org.jetbrains.annotations.NotNull;
@@ -942,31 +938,6 @@ public class ModelSettingFragment extends BaseLazyFragment {
 
     private void openLocalConfig(boolean live) {
         selectLocalLive = live;
-        if (!XXPermissions.isGranted(mContext, Permission.Group.STORAGE)) {
-            GlassTip.show(getContext(), "请选择文件前需要先授予存储权限");
-            XXPermissions.with(mActivity)
-                    .permission(Permission.Group.STORAGE)
-                    .request(new OnPermissionCallback() {
-                        @Override
-                        public void onGranted(List<String> permissions, boolean all) {
-                            if (all) {
-                                GlassTip.show(getContext(), "已获得存储权限");
-                                openLocalFileActivity(selectLocalLive);
-                            }
-                        }
-
-                        @Override
-                        public void onDenied(List<String> permissions, boolean never) {
-                            if (never) {
-                                GlassTip.show(getContext(), "获取存储权限失败,请在系统设置中开启");
-                                XXPermissions.startPermissionActivity(mActivity, permissions);
-                            } else {
-                                GlassTip.show(getContext(), "获取存储权限失败");
-                            }
-                        }
-                    });
-            return;
-        }
         openLocalFileActivity(live);
     }
 
@@ -993,19 +964,14 @@ public class ModelSettingFragment extends BaseLazyFragment {
     }
 
     private String localConfigToApi(Uri uri) {
-        String path = getPathFromUri(uri);
-        if (path == null || path.isEmpty()) {
-            path = copyUriToLocalConfig(uri);
-        }
+        // 分区存储下不能再从 SAF 的 content:// Uri 拼出公共存储真实路径；
+        // 统一把文件复制到应用私有根下的 config/，再生成 clan://localhost 映射 URL。
+        String path = copyUriToLocalConfig(uri);
         if (path == null || path.isEmpty()) {
             return "";
         }
-        String storageRoot = Environment.getExternalStorageDirectory().getAbsolutePath();
+        String storageRoot = FileUtils.getRootPath();
         if (path.startsWith(storageRoot)) {
-            return "clan://localhost/" + path.substring(storageRoot.length()).replaceFirst("^/+", "");
-        }
-        path = copyUriToLocalConfig(uri);
-        if (path != null && path.startsWith(storageRoot)) {
             return "clan://localhost/" + path.substring(storageRoot.length()).replaceFirst("^/+", "");
         }
         return "";
@@ -1016,18 +982,8 @@ public class ModelSettingFragment extends BaseLazyFragment {
             if ("file".equalsIgnoreCase(uri.getScheme())) {
                 return uri.getPath();
             }
-            if (DocumentsContract.isDocumentUri(mContext, uri)) {
-                String docId = DocumentsContract.getDocumentId(uri);
-                if ("com.android.externalstorage.documents".equals(uri.getAuthority())) {
-                    String[] split = docId.split(":");
-                    if (split.length > 1 && "primary".equalsIgnoreCase(split[0])) {
-                        return Environment.getExternalStorageDirectory().getAbsolutePath() + "/" + split[1];
-                    }
-                }
-                if ("com.android.providers.downloads.documents".equals(uri.getAuthority()) && docId.startsWith("raw:")) {
-                    return docId.substring(4);
-                }
-            }
+            // 分区存储下 content:// 文档 Uri 无法还原为可直读的公共存储路径，
+            // 交由 copyUriToLocalConfig 复制到私有目录处理。
         } catch (Throwable ignored) {
         }
         return null;
@@ -1039,7 +995,7 @@ public class ModelSettingFragment extends BaseLazyFragment {
         try {
             input = mContext.getContentResolver().openInputStream(uri);
             if (input == null) return "";
-            File dir = new File(FileUtils.getExternalCachePath(), "config");
+            File dir = new File(FileUtils.getRootPath(), "config");
             if (!dir.exists()) dir.mkdirs();
             File file = new File(dir, getDisplayName(uri));
             output = new FileOutputStream(file);

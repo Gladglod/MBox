@@ -9,10 +9,12 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ui_bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/ui_bg">
 
+    <!-- 所有页面的宿主：底部 padding 由代码按「底栏高度 + navigationBars insets」动态设置，
+         各页内部保留的 music_page_bottom_pad 作为底栏高度基数 -->
     <FrameLayout
+        android:id="@+id/musicPagesHost"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 

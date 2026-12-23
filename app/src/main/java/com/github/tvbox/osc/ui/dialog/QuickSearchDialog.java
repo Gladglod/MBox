@@ -34,6 +34,7 @@ public class QuickSearchDialog extends BaseDialog {
         setCanceledOnTouchOutside(false);
         setCancelable(true);
         setContentView(R.layout.dialog_quick_search);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         init(context);
     }
 

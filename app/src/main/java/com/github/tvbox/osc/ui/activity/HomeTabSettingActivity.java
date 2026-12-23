@@ -40,6 +40,7 @@ public class HomeTabSettingActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        applySafeAreaToContentRoot();
         findViewById(R.id.ivBack).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

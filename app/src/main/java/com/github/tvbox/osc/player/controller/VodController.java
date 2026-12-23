@@ -47,6 +47,7 @@ import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.base.App;
+import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.IJKCode;
 import com.github.tvbox.osc.bean.ParseBean;
 import com.github.tvbox.osc.bean.SourceBean;
@@ -66,7 +67,6 @@ import com.github.tvbox.osc.util.M3u8;
 import com.github.tvbox.osc.util.PlayerHelper;
 import com.github.tvbox.osc.util.ScreenUtils;
 import com.github.tvbox.osc.util.SubtitleHelper;
-import com.github.tvbox.osc.util.ThemeUtil;
 import com.github.tvbox.osc.util.VideoParseRuler;
 import com.github.tvbox.osc.util.thunder.Jianpian;
 import com.github.tvbox.osc.util.thunder.Thunder;
@@ -840,6 +840,12 @@ public class VodController extends BaseController {
         }
         updateFullScreenIcon(!previewMode);
         applyControlBarMode();
+        // 从预览切到全屏时，控制条可能正处于显示态（1002 已走过），此时
+        // 上面的 INVISIBLE 会把左右锁定/小窗按钮清掉且不会再由 1002 恢复；
+        // 按「随控制条显隐」口径补一次 showLockView()，预览态则保持隐藏。
+        if (!previewMode && mBottomRoot != null && mBottomRoot.getVisibility() == VISIBLE) {
+            showLockView();
+        }
     }
 
     @Override
@@ -968,6 +974,14 @@ public class VodController extends BaseController {
                 });
             }
         }
+        // 4b1 横屏刘海：只给可交互控件容器加左右避让，视频画面不加 padding。
+        // 倍速/比例与播放器/解码弹窗的锚点都在这些容器内，锚点避让后弹窗无需单独处理。
+        BaseActivity.applyCutoutAwareInsets(mTopBar, true, true, false, false);
+        BaseActivity.applyCutoutAwareInsets(mBottomRoot, true, true, false, false);
+        BaseActivity.applyCutoutAwareInsets(mMorePanel, true, true, false, false);
+        BaseActivity.applyCutoutAwareInsets(mLockView, true, true, false, false);
+        BaseActivity.applyCutoutAwareInsets(mPipBtn, true, true, false, false);
+
         View rootView = findViewById(R.id.rootView);
         rootView.setOnTouchListener(new OnTouchListener() {
             @Override
@@ -1440,6 +1454,7 @@ public class VodController extends BaseController {
         if (anchor == null || options == null || options.isEmpty()) return;
         try {
             final Context ctx = getContext();
+            final Activity hostActivity = PlayerUtils.scanForActivity(ctx);
             LinearLayout list = new LinearLayout(ctx);
             list.setOrientation(LinearLayout.VERTICAL);
             list.setBackgroundResource(R.drawable.bg_glass_menu);
@@ -1453,7 +1468,20 @@ public class VodController extends BaseController {
                     (int) popupWidth, ViewGroup.LayoutParams.WRAP_CONTENT, true);
             popup.setBackgroundDrawable(new ColorDrawable(0x00000000));
             popup.setOutsideTouchable(true);
+            // 保持 focusable=true：返回键由 PopupWindow 自己消费关闭，不改 onBackPressed
             popup.setFocusable(true);
+            if (activeOptionPopup != null && activeOptionPopup.isShowing()) {
+                activeOptionPopup.dismiss();
+            }
+            activeOptionPopup = popup;
+            popup.setOnDismissListener(new PopupWindow.OnDismissListener() {
+                @Override
+                public void onDismiss() {
+                    // 弹窗销毁后系统栏由宿主 window 接管，这里不调用 show；只清临时引用
+                    if (activeOptionPopup == popup) activeOptionPopup = null;
+                    if (hostActivity != null) BaseActivity.endOverlayFocus(hostActivity);
+                }
+            });
             applyImmersiveToPopup(popup);
 
             for (int i = 0; i < options.size(); i++) {
@@ -1483,7 +1511,13 @@ public class VodController extends BaseController {
                 });
                 list.addView(tv);
             }
-            popup.showAsDropDown(anchor, 0, dp(4));
+            if (hostActivity != null) BaseActivity.beginOverlayFocus(hostActivity);
+            try {
+                popup.showAsDropDown(anchor, 0, dp(4));
+            } catch (Throwable th) {
+                if (hostActivity != null) BaseActivity.endOverlayFocus(hostActivity);
+                throw th;
+            }
             reApplyImmersiveToPopup(popup);
         } catch (Throwable th) {
             th.printStackTrace();
@@ -1497,70 +1531,43 @@ public class VodController extends BaseController {
     /** 播放条竖排玻璃菜单（画面比例 / 倍速）当前的浮层面板与遮罩，null 表示未打开 */
     private View optionListPanel;
     private View optionListScrim;
+    /** showOptionList() 的 PopupWindow（播放器/解码选择），dismiss 后置 null 防止长期持有 */
+    private PopupWindow activeOptionPopup;
 
     /**
-     * 沉浸式全屏（系统栏隐藏）时，弹窗是一个会抢焦点的独立窗口，
-     * 系统栏会按弹窗窗口自己的系统 UI 标志重新渲染，于是一弹窗状态栏就冒出来。
-     * 这里把宿主 Activity 的沉浸标志复制到弹窗内容上，保持系统栏隐藏；
-     * 宿主不在沉浸式时什么都不做，交给系统默认表现。
+     * 沉浸式全屏（系统栏隐藏）时，弹窗是一个会抢焦点的独立窗口，系统栏按**当前焦点 window**
+     * 渲染，所以弹窗也需要把自己的 window 系统栏收起来，否则一弹窗状态栏就冒出来。
      *
-     * <p>部分 ROM 即便复制了标志也会把状态栏放出来，所以同时把「浅色状态栏图标」
-     * 的主题标志一起带上：万一状态栏露出来，日间也是白底深字，而不是白底白字。</p>
+     * <p>P4 4a：不再给 popup contentView 设已废弃的 systemUiVisibility，也不再复制宿主 flag；
+     * 改为以宿主 Activity 的沉浸状态为唯一真相源，通过 WindowInsetsControllerCompat 控制
+     * 弹窗自己的 window。宿主不在沉浸式时什么都不做。</p>
      */
     private void applyImmersiveToPopup(PopupWindow popup) {
-        try {
-            Activity activity = PlayerUtils.scanForActivity(getContext());
-            if (activity == null || popup == null) return;
-            View decor = activity.getWindow().getDecorView();
-            int flags = decor.getSystemUiVisibility();
-            int hidden = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-            if ((flags & hidden) != hidden) return;
-            popup.getContentView().setSystemUiVisibility(lightStatusBarFlags(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | hidden
-                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY));
-        } catch (Throwable ignore) {
-        }
-    }
-
-    /** 日间主题下补上「浅色状态栏 / 导航栏（深色图标）」标志，夜间不加 */
-    private int lightStatusBarFlags(int base) {
-        try {
-            if (ThemeUtil.isNight(getContext())) return base;
-            return base | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        } catch (Throwable ignore) {
-            return base;
-        }
+        // showAsDropDown 之前 contentView 还没 attach，真正生效放在 reApply 的 post 里
+        reApplyImmersiveToPopup(popup);
     }
 
     /**
-     * 真机上，attach 之前设置的 systemUiVisibility 会被部分 ROM 忽略，导致弹出
-     * 倍速 / 画面比例这类锚点列表时状态栏重新露出。展示之后再往内容 View（以及它的
-     * 父容器 PopupDecorView）补挂一遍，双保险。
+     * attach 之后再取弹窗 window 的 WindowInsetsControllerCompat；部分 ROM 只认 PopupDecorView，
+     * 所以 contentView 和它的父容器（若存在）都应用一次，行为与迁移前一致。
      */
     private void reApplyImmersiveToPopup(final PopupWindow popup) {
         try {
-            Activity activity = PlayerUtils.scanForActivity(getContext());
+            final Activity activity = PlayerUtils.scanForActivity(getContext());
             if (activity == null || popup == null) return;
-            View decor = activity.getWindow().getDecorView();
-            final int flags = decor.getSystemUiVisibility();
-            int hidden = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-            boolean immersive = (flags & hidden) == hidden;
-            final int applyFlags = immersive ? lightStatusBarFlags(flags) : 0;
-            if (!immersive) return;
-            popup.getContentView().post(new Runnable() {
+            if (!BaseActivity.isImmersive(activity)) return;
+            final View content = popup.getContentView();
+            if (content == null) return;
+            content.post(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        popup.getContentView().setSystemUiVisibility(applyFlags);
-                        // 附着后内容 View 的父亲就是 PopupDecorView（弹窗自己的窗口根），
-                        // 直接挂在它身上最能保证 ROM 生效；部分 ROM 只认这一层
-                        View parent = popup.getContentView().getParent() instanceof View
-                                ? (View) popup.getContentView().getParent() : null;
-                        if (parent != null) parent.setSystemUiVisibility(applyFlags);
+                        BaseActivity.applyImmersiveToWindow(content, activity, true);
+                        View parent = content.getParent() instanceof View
+                                ? (View) content.getParent() : null;
+                        if (parent != null) {
+                            BaseActivity.applyImmersiveToWindow(parent, activity, true);
+                        }
                     } catch (Throwable ignore) {
                     }
                 }
@@ -4055,6 +4062,10 @@ public class VodController extends BaseController {
         super.onDetachedFromWindow();
         mHandler.removeCallbacks(myRunnable2);
         dismissDanmuPanel();
+        if (activeOptionPopup != null) {
+            activeOptionPopup.dismiss();
+            activeOptionPopup = null;
+        }
     }
 
 

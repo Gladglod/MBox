@@ -4,7 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/ui_bg"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <!-- 顶部：搜索标题 + 关闭；筛选与输入框放在页面底部，和参考稿一致 -->

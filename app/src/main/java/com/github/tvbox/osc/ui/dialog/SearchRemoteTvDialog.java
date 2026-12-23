@@ -35,6 +35,7 @@ public class SearchRemoteTvDialog extends BaseDialog{
     public SearchRemoteTvDialog(@NonNull @NotNull Context context) {
         super(context);
         setContentView(R.layout.dialog_search_remotetv);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
     }
 
 

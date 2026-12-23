@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Handler;
@@ -250,7 +251,7 @@ public class MusicNotificationService extends Service {
                 playing = intent.getBooleanExtra(EXTRA_PLAYING, false);
                 updateArtwork(intent.getStringExtra(EXTRA_COVER));
                 updateSession();
-                startForeground(NOTIFICATION_ID, buildNotification());
+                startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
                 return;
             }
             default:

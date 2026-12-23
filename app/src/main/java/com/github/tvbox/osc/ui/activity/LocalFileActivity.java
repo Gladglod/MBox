@@ -3,7 +3,6 @@ package com.github.tvbox.osc.ui.activity;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Environment;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.TextView;
@@ -24,6 +23,8 @@ import java.util.List;
 import me.jessyan.autosize.utils.AutoSizeUtils;
 
 import com.github.tvbox.osc.util.GlassTip;
+import com.github.tvbox.osc.util.FileUtils;
+
 public class LocalFileActivity extends BaseActivity {
     public static final String EXTRA_LIVE = "live";
 
@@ -42,6 +43,7 @@ public class LocalFileActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        applySafeAreaToContentRoot();
         tvTitle = findViewById(R.id.tvTitle);
         tvPath = findViewById(R.id.tvPath);
         tvEmpty = findViewById(R.id.tvEmpty);
@@ -64,7 +66,7 @@ public class LocalFileActivity extends BaseActivity {
     }
 
     private void initRoot() {
-        File storage = Environment.getExternalStorageDirectory();
+        File storage = new File(FileUtils.getRootPath());
         File tvBox = new File(storage, "TVBox");
         if (!tvBox.exists()) tvBox.mkdirs();
         rootDir = tvBox.exists() && tvBox.isDirectory() ? tvBox : storage;
@@ -125,9 +127,9 @@ public class LocalFileActivity extends BaseActivity {
 
     private boolean isStorageRoot(File dir) {
         try {
-            return Environment.getExternalStorageDirectory().getCanonicalPath().equals(dir.getCanonicalPath());
+            return new File(FileUtils.getRootPath()).getCanonicalPath().equals(dir.getCanonicalPath());
         } catch (Throwable ignored) {
-            return Environment.getExternalStorageDirectory().getAbsolutePath().equals(dir.getAbsolutePath());
+            return FileUtils.getRootPath().equals(dir.getAbsolutePath());
         }
     }
 }

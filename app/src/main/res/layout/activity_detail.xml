@@ -4,8 +4,7 @@
     android:id="@+id/detail_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ui_bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/ui_bg">
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/llLayout"

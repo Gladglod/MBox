@@ -5,7 +5,6 @@ import static com.github.tvbox.osc.util.RegexUtils.getPattern;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.net.wifi.WifiManager;
-import android.os.Environment;
 import android.text.TextUtils;
 import android.util.Base64;
 
@@ -156,7 +155,7 @@ public class RemoteServer extends NanoHTTPD {
                 if (fileName.startsWith("/file/")) {
                     try {
                         String f = fileName.substring(6);
-                        String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+                        String root = FileUtils.getRootPath();
                         String file = root + "/" + f;
                         File localFile = new File(file);
                         if (localFile.exists()) {
@@ -250,7 +249,7 @@ public class RemoteServer extends NanoHTTPD {
                                 String fn = params.get(k);
                                 String tmpFile = files.get(k);
                                 File tmp = new File(tmpFile);
-                                String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+                                String root = FileUtils.getRootPath();
                                 File file = new File(root + "/" + path + "/" + fn);
                                 if (file.exists())
                                     file.delete();
@@ -269,7 +268,7 @@ public class RemoteServer extends NanoHTTPD {
                     } else if (fileName.equals("/newFolder")) {
                         String path = params.get("path");
                         String name = params.get("name");
-                        String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+                        String root = FileUtils.getRootPath();
                         File file = new File(root + "/" + path + "/" + name);
                         if (!file.exists()) {
                             file.mkdirs();
@@ -280,7 +279,7 @@ public class RemoteServer extends NanoHTTPD {
                         return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK");
                     } else if (fileName.equals("/delFolder")) {
                         String path = params.get("path");
-                        String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+                        String root = FileUtils.getRootPath();
                         File file = new File(root + "/" + path);
                         if (file.exists()) {
                             FileUtils.recursiveDelete(file);
@@ -288,7 +287,7 @@ public class RemoteServer extends NanoHTTPD {
                         return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "OK");
                     } else if (fileName.equals("/delFile")) {
                         String path = params.get("path");
-                        String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+                        String root = FileUtils.getRootPath();
                         File file = new File(root + "/" + path);
                         if (file.exists()) {
                             file.delete();

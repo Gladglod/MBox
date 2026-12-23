@@ -2,8 +2,14 @@
 <!-- 数据源地址弹窗：手机竖屏，纵向排布（二维码在顶部） -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content">
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- P5b1：全屏透明根 + 内层 content 容器承接 insets/IME；卡片本身 padding 不动 -->
+    <FrameLayout
+        android:id="@+id/dialogContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="@dimen/vs_720"
@@ -192,4 +198,5 @@
             android:textColor="@color/dialog_text_primary"
             android:textSize="@dimen/ts_18" />
     </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

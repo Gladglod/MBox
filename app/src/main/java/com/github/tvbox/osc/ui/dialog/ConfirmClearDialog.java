@@ -39,6 +39,8 @@ public class ConfirmClearDialog extends BaseDialog {
     public ConfirmClearDialog(@NonNull @NotNull Context context, String type) {
         super(context);
         setContentView(R.layout.dialog_confirm);
+        // P5b1：scrim 留在根层保持全屏，内层 dialogContent 承接 insets
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setCanceledOnTouchOutside(true);
         // 窗口铺满全屏：蒙层才能盖住整个页面（floating 窗口默认按内容收缩，会左右露空隙）
         Window window = getWindow();

@@ -26,6 +26,7 @@ public class PushActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        applySafeAreaToContentRoot();
         initView();
         initData();
     }

@@ -72,6 +72,9 @@ public class SourceSpeedDialog extends BaseDialog {
         setCanceledOnTouchOutside(true);
         pickListener = listener;
         setContentView(R.layout.dialog_source_speed);
+        // P5a：播放页列表选项试点——content root 消费 systemBars/cutout insets，
+        // left/right 避让刘海，bottom 避让导航栏；列表与底部按钮均不被遮挡
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setupBottomWindow();
         for (SourceBean source : sources) {
             SourceSpeedAdapter.Item item = new SourceSpeedAdapter.Item(source);

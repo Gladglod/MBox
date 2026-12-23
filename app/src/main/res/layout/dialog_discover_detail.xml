@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- P5b2：居中卡片外层包全屏容器；内层 dialogContent 承接 insets，卡片结构与 padding 不动 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/dialogContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
 <!--
   发现页影片详情浮层。
   上面是海报 + 关键信息，中间简介 / 主演可滚动，底部固定两个动作：
@@ -209,3 +219,5 @@
         android:textColor="@color/ui_text_tertiary"
         android:textSize="@dimen/ts_16" />
 </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

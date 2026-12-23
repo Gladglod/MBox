@@ -839,6 +839,83 @@ public class AudioPlayerActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：顶栏没有返回箭头，返回键层层退；单 callback 内部分发，18 分支顺序原样保留
+        addBackCallback(self -> {
+            if (panelVisible) {
+                hidePanel();
+                return;
+            }
+            if (listPanel != null && listPanel.getVisibility() == View.VISIBLE) {
+                closeList();
+                return;
+            }
+            if (currentPage == PAGE_LYRIC) {
+                showPage(PAGE_NOW_PLAYING, true);
+                return;
+            }
+            if (currentPage == PAGE_SEARCH) {
+                closeSearchPage();
+                return;
+            }
+            if (currentPage == PAGE_CUSTOM_PLAYLIST) {
+                showPage(playlistOriginPage, true);
+                return;
+            }
+            if (currentPage == PAGE_COLLECTION_DETAIL) {
+                showPage(collectionReturnPage, true);
+                return;
+            }
+            if (currentPage == PAGE_PLAYLIST_LIST) {
+                // 搜索框开着时先收起，再按一次才退出
+                if (plSearchOpen) {
+                    closePlaylistSearch();
+                    return;
+                }
+                showPage(playlistListReturnPage, true);
+                return;
+            }
+            if (currentPage == PAGE_ADD_FROM_RECENT) {
+                showPage(addRecentOrigin, true);
+                refreshCollectionPage(addRecentOrigin);
+                return;
+            }
+            if (currentPage == PAGE_BATCH_SELECT) {
+                closeBatchPage();
+                return;
+            }
+            if (currentPage == PAGE_PLAYLIST_BATCH) {
+                closePlaylistBatchPage();
+                return;
+            }
+            if (currentPage == PAGE_PLAY_SETTINGS || currentPage == PAGE_DESKTOP_LYRIC
+                    || currentPage == PAGE_QUALITY) {
+                showPage(PAGE_SETTINGS, true);
+                return;
+            }
+            if (currentPage == PAGE_EFFECT) {
+                // 退回进来时的那一页：设置进来的回设置，抽屉进来的回播放页
+                showPage(effectReturnPage == PAGE_EFFECT ? PAGE_NOW_PLAYING : effectReturnPage, true);
+                return;
+            }
+            if (currentPage == PAGE_MUSIC_STATS) {
+                showPage(PAGE_MINE, true);
+                return;
+            }
+            if (currentPage == PAGE_FAVORITE || currentPage == PAGE_RECENT
+                    || currentPage == PAGE_LOCAL || currentPage == PAGE_SETTINGS) {
+                showPage(PAGE_MINE, true);
+                return;
+            }
+            if (currentPage != PAGE_HOME) {
+                showPage(PAGE_HOME, true);
+                return;
+            }
+            if (libraryTab) {
+                showTab(false);
+                return;
+            }
+            passBackToNext(self);
+        });
         bindViews();
         loadLyricConfig();
         initSoundEffects();
@@ -871,6 +948,17 @@ public class AudioPlayerActivity extends BaseActivity {
     private void bindViews() {
         musicHome = findViewById(R.id.musicHome);
         bottomBar = findViewById(R.id.musicBottomBar);
+        // 沉浸类：根内容延伸到状态栏下，但顶部内容要有 systemBars top insets
+        View rootContent = findViewById(android.R.id.content);
+        if (rootContent instanceof android.view.ViewGroup
+                && ((android.view.ViewGroup) rootContent).getChildCount() > 0) {
+            applyInsets(((android.view.ViewGroup) rootContent).getChildAt(0), true, false, false);
+        }
+        // 底部留白 = music_page_bottom_pad（底栏高度基数）+ max(navigationBars, ime)；
+        // 键盘弹出时底栏 GONE、收起后按当前页面恢复；同源 listener 避免双跳动
+        View pagesHost = findViewById(R.id.musicPagesHost);
+        applyImeInsetsWithBottomBar(pagesHost, bottomBar, () -> shouldShowBottomBar(currentPage));
+        if (bottomBar != null) applyInsets(bottomBar, false, true, false);
         tvTabMusic = findViewById(R.id.tvTabMusic);
         tvTabLibrary = findViewById(R.id.tvTabLibrary);
         etSearch = findViewById(R.id.etMusicSearch);
@@ -9273,13 +9361,7 @@ public class AudioPlayerActivity extends BaseActivity {
         setPageVisible(playlistListPage, page == PAGE_PLAYLIST_LIST);
         // 播放页、歌词页、设置页和新增的独立页都是整屏页，把底栏收起来
         if (bottomBar != null) {
-            bottomBar.setVisibility(page == PAGE_NOW_PLAYING || page == PAGE_LYRIC
-                    || page == PAGE_SETTINGS || page == PAGE_PLAY_SETTINGS
-                    || page == PAGE_DESKTOP_LYRIC || page == PAGE_QUALITY
-                    || page == PAGE_EFFECT
-                    || page == PAGE_ADD_FROM_RECENT || page == PAGE_BATCH_SELECT
-                    || page == PAGE_PLAYLIST_BATCH
-                    ? View.GONE : View.VISIBLE);
+            bottomBar.setVisibility(shouldShowBottomBar(page) ? View.VISIBLE : View.GONE);
         }
 
         if (animate && changed) {
@@ -9293,6 +9375,16 @@ public class AudioPlayerActivity extends BaseActivity {
         btnMusicSettings.setColorFilter(page == PAGE_MINE ? accent : normal);
         // 桌面歌词只在前台之外或桌面歌词设置页显示，切页时同步一次显隐
         applyDesktopLyricSetting(false);
+    }
+
+    /** 当前页面无键盘时底栏是否应显示（整屏页隐藏）。供 showPage 与 IME insets listener 共用，单一真相源 */
+    private boolean shouldShowBottomBar(int page) {
+        return !(page == PAGE_NOW_PLAYING || page == PAGE_LYRIC
+                || page == PAGE_SETTINGS || page == PAGE_PLAY_SETTINGS
+                || page == PAGE_DESKTOP_LYRIC || page == PAGE_QUALITY
+                || page == PAGE_EFFECT
+                || page == PAGE_ADD_FROM_RECENT || page == PAGE_BATCH_SELECT
+                || page == PAGE_PLAYLIST_BATCH);
     }
 
     private void setPageVisible(View page, boolean visible) {
@@ -10049,8 +10141,13 @@ public class AudioPlayerActivity extends BaseActivity {
     private void registerNoisyReceiver() {
         if (noisyRegistered) return;
         try {
-            registerReceiver(noisyReceiver,
-                    new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+            IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            // targetSdk 33+ 动态注册广播必须显式声明导出标志，否则抛 SecurityException
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(noisyReceiver, noisyFilter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(noisyReceiver, noisyFilter);
+            }
             noisyRegistered = true;
         } catch (Throwable ignored) {
         }
@@ -10254,85 +10351,4 @@ public class AudioPlayerActivity extends BaseActivity {
         }
     }
 
-    /**
-     * 顶栏没有返回箭头（照着设计稿），所以返回键要一层层退：
-     * 歌单面板 → 搜索 → 播放页/设置页 → 乐库 → 退出音乐模块。
-     */
-    @Override
-    public void onBackPressed() {
-        if (panelVisible) {
-            hidePanel();
-            return;
-        }
-        if (listPanel != null && listPanel.getVisibility() == View.VISIBLE) {
-            closeList();
-            return;
-        }
-        if (currentPage == PAGE_LYRIC) {
-            showPage(PAGE_NOW_PLAYING, true);
-            return;
-        }
-        if (currentPage == PAGE_SEARCH) {
-            closeSearchPage();
-            return;
-        }
-        if (currentPage == PAGE_CUSTOM_PLAYLIST) {
-            showPage(playlistOriginPage, true);
-            return;
-        }
-        if (currentPage == PAGE_COLLECTION_DETAIL) {
-            showPage(collectionReturnPage, true);
-            return;
-        }
-        if (currentPage == PAGE_PLAYLIST_LIST) {
-            // 搜索框开着时先收起，再按一次才退出
-            if (plSearchOpen) {
-                closePlaylistSearch();
-                return;
-            }
-            showPage(playlistListReturnPage, true);
-            return;
-        }
-        if (currentPage == PAGE_ADD_FROM_RECENT) {
-            showPage(addRecentOrigin, true);
-            refreshCollectionPage(addRecentOrigin);
-            return;
-        }
-        if (currentPage == PAGE_BATCH_SELECT) {
-            closeBatchPage();
-            return;
-        }
-        if (currentPage == PAGE_PLAYLIST_BATCH) {
-            closePlaylistBatchPage();
-            return;
-        }
-        if (currentPage == PAGE_PLAY_SETTINGS || currentPage == PAGE_DESKTOP_LYRIC
-                || currentPage == PAGE_QUALITY) {
-            showPage(PAGE_SETTINGS, true);
-            return;
-        }
-        if (currentPage == PAGE_EFFECT) {
-            // 退回进来时的那一页：设置进来的回设置，抽屉进来的回播放页
-            showPage(effectReturnPage == PAGE_EFFECT ? PAGE_NOW_PLAYING : effectReturnPage, true);
-            return;
-        }
-        if (currentPage == PAGE_MUSIC_STATS) {
-            showPage(PAGE_MINE, true);
-            return;
-        }
-        if (currentPage == PAGE_FAVORITE || currentPage == PAGE_RECENT
-                || currentPage == PAGE_LOCAL || currentPage == PAGE_SETTINGS) {
-            showPage(PAGE_MINE, true);
-            return;
-        }
-        if (currentPage != PAGE_HOME) {
-            showPage(PAGE_HOME, true);
-            return;
-        }
-        if (libraryTab) {
-            showTab(false);
-            return;
-        }
-        super.onBackPressed();
-    }
 }

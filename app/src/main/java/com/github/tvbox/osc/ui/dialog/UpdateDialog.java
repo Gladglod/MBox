@@ -78,6 +78,7 @@ public class UpdateDialog extends BaseDialog {
         this.asset = UpdateChecker.pickAsset(release);
         this.downloadedApk = UpdateChecker.findDownloadedApk(context, release, asset);
         setContentView(R.layout.dialog_update);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         // 窗口铺满全屏：蒙层才能盖住整个页面（floating 窗口默认按内容收缩，会左右露空隙）
         Window window = getWindow();
         if (window != null) {

@@ -29,6 +29,7 @@ public class SelectDialog<T> extends BaseDialog {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
     }
 
     public void setTip(String tip) {

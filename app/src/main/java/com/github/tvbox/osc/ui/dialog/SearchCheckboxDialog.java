@@ -45,6 +45,7 @@ public class SearchCheckboxDialog extends BaseDialog {
         mSourceList = sourceList;
         mCheckSourcees = checkedSources;
         setContentView(R.layout.dialog_checkbox_search);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         initView(context);
     }
 

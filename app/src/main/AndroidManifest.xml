@@ -9,11 +9,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- targetSdk 34+ 前台服务必须按类型声明对应权限，否则启动即抛 MissingForegroundServiceTypeException -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- targetSdk 33+ 通知需运行时授权，否则音乐/下载前台服务通知不显示 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- 视频小窗（悬浮窗）播放：WindowManager TYPE_APPLICATION_OVERLAY 需要此项 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -23,10 +26,45 @@
     <!-- 长按加速「右滑固定倍速」的触感反馈 -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- targetSdk 30+ 包可见性：音效能力探测用 resolveActivity 查这些入口，
+         不声明则一律返回 null（表现为「未探测到」，不会误报支持） -->
+    <queries>
+        <intent>
+            <action android:name="android.settings.SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="miui.intent.action.SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="miui.intent.action.MI_SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="com.vivo.settings.SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="com.vivo.audio.action.SOUND_EFFECT_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="com.oplus.audio.action.SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="com.oppo.audio.action.SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="com.honor.intent.action.SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="com.hihonor.intent.action.SOUND_SETTINGS" />
+        </intent>
+    </queries>
+
+    <!-- P6：targetSdk 36 下预测返回默认启用且不再调用 onBackPressed；显式声明，
+         由 BaseActivity 的平台 OnBackInvokedCallback 单点转发到 OnBackPressedDispatcher -->
     <application
         android:name=".base.App"
         android:allowBackup="true"
         android:configChanges="orientation|keyboardHidden|screenSize"
+        android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -119,6 +157,7 @@
 
         <service
             android:name=".download.DownloadService"
+            android:foregroundServiceType="dataSync"
             android:exported="false" />
 
         <service

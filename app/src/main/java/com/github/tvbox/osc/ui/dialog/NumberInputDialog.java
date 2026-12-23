@@ -73,6 +73,7 @@ public class NumberInputDialog extends BaseDialog {
     }
 
     private void init(String title, String tip) {
+        applyDialogInsetsToContentRoot(true);
         ((TextView) findViewById(R.id.tvTitle)).setText(title);
         TextView tvTip = findViewById(R.id.tvTip);
         if (TextUtils.isEmpty(tip)) {

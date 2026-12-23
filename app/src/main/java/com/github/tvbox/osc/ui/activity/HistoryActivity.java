@@ -61,6 +61,15 @@ public class HistoryActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            if (editMode) {
+                toggleEditMode();
+                return;
+            }
+            passBackToNext(self);
+        });
+        applySafeAreaToContentRoot();
         initView();
         initData();
     }
@@ -249,12 +258,4 @@ public class HistoryActivity extends BaseActivity {
         EventBus.getDefault().unregister(this);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (editMode) {
-            toggleEditMode();
-            return;
-        }
-        super.onBackPressed();
-    }
 }

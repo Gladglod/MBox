@@ -40,6 +40,7 @@ public class SubtitleDialog extends BaseDialog {
             setOwnerActivity((Activity) context);
         }
         setContentView(R.layout.dialog_subtitle);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         initView(context);
     }
 

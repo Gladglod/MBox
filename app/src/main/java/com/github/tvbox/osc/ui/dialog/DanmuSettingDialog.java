@@ -27,6 +27,7 @@ public class DanmuSettingDialog extends BaseDialog {
     public DanmuSettingDialog(@NonNull @NotNull Context context) {
         super(context);
         setContentView(R.layout.dialog_danmu_setting);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         initDanmuSearch();
         initColor();
         initSpeed();

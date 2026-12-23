@@ -29,6 +29,7 @@ public class StartupSectionDialog extends BaseDialog {
     public StartupSectionDialog(@NonNull Context context) {
         super(context);
         setContentView(R.layout.dialog_startup_section);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setCanceledOnTouchOutside(true);
         // 窗口铺满全屏，蒙层才能盖住整个页面（floating 窗口默认按内容收缩）
         Window window = getWindow();

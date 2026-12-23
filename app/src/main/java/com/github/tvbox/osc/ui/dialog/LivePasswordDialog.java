@@ -24,6 +24,7 @@ public class LivePasswordDialog extends BaseDialog {
         super(context);
         setOwnerActivity((Activity) context);
         setContentView(R.layout.dialog_live_password);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), true);
         inputPassword = findViewById(R.id.input);
         findViewById(R.id.inputSubmit).setOnClickListener(new View.OnClickListener() {
             @Override

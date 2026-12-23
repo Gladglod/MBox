@@ -64,6 +64,7 @@ public class DownloadActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        applySafeAreaToContentRoot();
         EventBus.getDefault().register(this);
         tvEmpty = findViewById(R.id.tvEmpty);
         tvEdit = findViewById(R.id.tvEdit);

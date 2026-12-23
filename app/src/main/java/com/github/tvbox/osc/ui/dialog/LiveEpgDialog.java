@@ -38,6 +38,7 @@ public class LiveEpgDialog extends BaseDialog {
     public LiveEpgDialog(@NonNull @NotNull Context context) {
         super(context);
         setContentView(R.layout.dialog_number_input);
+        applyDialogInsetsToContentRoot(true);
         ((TextView) findViewById(R.id.tvTitle)).setText("自定义 EPG 地址");
         TextView tvTip = findViewById(R.id.tvTip);
         tvTip.setText("带 {name}/{date} 参数的 diyp JSON 接口，或直接填 .xml 全量节目单地址");

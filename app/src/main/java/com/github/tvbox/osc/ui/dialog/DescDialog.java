@@ -13,6 +13,7 @@ public class DescDialog extends BaseDialog {
     public DescDialog(@NonNull @NotNull Context context) {
         super(context);
         setContentView(R.layout.dialog_desc);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
     }
 
     public void setDescribe(String describe) {

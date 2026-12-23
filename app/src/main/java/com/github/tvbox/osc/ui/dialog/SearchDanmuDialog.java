@@ -120,6 +120,7 @@ public class SearchDanmuDialog extends BaseDialog {
             setOwnerActivity((Activity) context);
         }
         setContentView(R.layout.dialog_search_danmu);
+        applyDialogInsetsToView(findViewById(R.id.dialog_root), false, SIDE_TOP | SIDE_RIGHT | SIDE_BOTTOM);
         initView();
         initSettings();
     }

@@ -33,6 +33,7 @@ public class GridFilterDialog extends BaseDialog {
         setCancelable(true);
         setContentView(R.layout.dialog_grid_filter);
         filterRoot = findViewById(R.id.filterRoot);
+        applyDialogInsetsToView(filterRoot, false, SIDE_LEFT | SIDE_RIGHT | SIDE_BOTTOM);
 
         bindOutsideTouchDismiss();
     }

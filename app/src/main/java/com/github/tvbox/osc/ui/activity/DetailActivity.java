@@ -20,8 +20,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
-import android.view.Window;
-import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -29,6 +27,8 @@ import android.widget.TextView;
 import android.content.ClipboardManager;
 import android.content.ClipData;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentContainerView;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
@@ -267,6 +267,8 @@ public class DetailActivity extends BaseActivity {
             pipKeepClearStrip = strip;
             // 先用 16:9（最常见）定高，后续播放器上报真实比例时再精确调整
             updateKeepClearStrip(16f / 9f);
+            // 首次创建时窗口可能尚未 attach，onResume 再按真实 insets 兜底重算一次
+            pipStripRecomputePending = true;
         } catch (Throwable th) {
             th.printStackTrace();
         }
@@ -329,6 +331,8 @@ public class DetailActivity extends BaseActivity {
      */
     private void updateKeepClearStrip(float videoRatio) {
         if (pipKeepClearStrip == null) return;
+        // PiP 是独立 window：小窗尺寸下的 insets 不能用来算全屏避让条
+        if (inPipNow()) return;
         try {
             float ratio = videoRatio > 0f && !Float.isNaN(videoRatio) ? videoRatio : 16f / 9f;
             ratio = Math.max(PipHelper.MIN_ASPECT, Math.min(PipHelper.MAX_ASPECT, ratio));
@@ -339,16 +343,18 @@ public class DetailActivity extends BaseActivity {
             int smallest = Math.min(dm.widthPixels, displayH);
             int pipHeight = estimatePipHeight(ratio, smallest);
 
-            // 窗口可见区域的上下沿（沉浸式全屏时就是屏幕上下沿；有系统栏时排除系统栏）
+            // 窗口可见区域的上下沿（沉浸式全屏时就是屏幕上下沿；有系统栏时排除系统栏）。
+            // 用 Compat 的可见 insets：系统栏隐藏时 getInsets 返回 0，符合当前可见窗口。
             int insetTop = 0;
             int screenBottom = displayH;
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    WindowInsets insets = pipKeepClearStrip.getRootWindowInsets();
-                    if (insets != null) {
-                        insetTop = insets.getSystemWindowInsetTop();
-                        screenBottom = displayH - insets.getSystemWindowInsetBottom();
-                    }
+                WindowInsetsCompat compat = ViewCompat.getRootWindowInsets(pipKeepClearStrip);
+                if (compat != null) {
+                    int types = WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout();
+                    androidx.core.graphics.Insets insets = compat.getInsets(types);
+                    insetTop = insets.top;
+                    screenBottom = displayH - insets.bottom;
                 }
             } catch (Throwable ignore) {
             }
@@ -623,6 +629,59 @@ public class DetailActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            // singleTask 任务根：播放页自成任务，PiP 期间整任务转 pinned、退出后无残留。
+            // 从桌面展开 PiP 回到播放页时，本任务下面直接是桌面（原主任务不在紧邻位置），
+            // 返回键会退到桌面——这里把主任务拉回前台再结束本页，恢复「播放页 → 首页 → 桌面」
+            // 的返回链。正常浏览（未进过 PiP）时本任务下面就是主任务，走自然返回不受影响。
+            if (everEnteredPipTask && isTaskRoot()) {
+                try {
+                    Intent home = new Intent(this, HomeActivity.class);
+                    home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    // 跨任务启动默认是「应用切换」动画（缩放/上滑拉任务），与页面内返回的
+                    // 观感割裂。这里用与应用内返回一致的共享轴反向转场覆盖，
+                    // 「移除动画」开启时降级为纯淡入淡出
+                    startActivity(home, buildBackToHomeOptions());
+                    LOG.i("pip task back repair: bring main task to front");
+                    finish();
+                    return;
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+            }
+            if (fullWindows) {
+                if (playFragment.onBackPressed())
+                    return;
+                exitFullPreview();
+                return;
+            }
+            if (mGridView != null && mGridView.hasFocus()
+                    && mGridViewFlag != null && mGridViewFlag.getVisibility() == View.VISIBLE) {
+                try {
+                    if (seriesFlagFocus != null && seriesFlagFocus.isShown()
+                            && seriesFlagFocus.requestFocus()) {
+                        return;
+                    }
+                    if (mGridViewFlag.requestFocus()) {
+                        return;
+                    }
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+            }
+            if (showPreview && playFragment != null) {
+                try {
+                    playFragment.setPlayTitle(false);
+                    playFragment.setExitingPreview(true);
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+            }
+            passBackToNext(self);
+        });
         EventBus.getDefault().register(this);
         initView();
         initViewModel();
@@ -630,6 +689,9 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void initView() {
+        // 4b2：detail_root 不再 fitsSystemWindows，也不手动 setPadding；
+        // 全部 top/bottom insets 由状态驱动 listener 统一分发。
+        applyImmersiveInsetsToView(findViewById(R.id.detail_root));
         llLayout = findViewById(R.id.llLayout);
         scrollView = findViewById(R.id.llLayout);
         llPlayerPlace = findViewById(R.id.previewPlayerPlace);
@@ -2599,60 +2661,6 @@ public class DetailActivity extends BaseActivity {
     }
 
     @Override
-    public void onBackPressed() {
-        // singleTask 任务根：播放页自成任务，PiP 期间整任务转 pinned、退出后无残留。
-        // 从桌面展开 PiP 回到播放页时，本任务下面直接是桌面（原主任务不在紧邻位置），
-        // 返回键会退到桌面——这里把主任务拉回前台再结束本页，恢复「播放页 → 首页 → 桌面」
-        // 的返回链。正常浏览（未进过 PiP）时本任务下面就是主任务，走自然返回不受影响。
-        if (everEnteredPipTask && isTaskRoot()) {
-            try {
-                Intent home = new Intent(this, HomeActivity.class);
-                home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                // 跨任务启动默认是「应用切换」动画（缩放/上滑拉任务），与页面内返回的
-                // 观感割裂。这里用与应用内返回一致的共享轴反向转场覆盖，
-                // 「移除动画」开启时降级为纯淡入淡出
-                startActivity(home, buildBackToHomeOptions());
-                LOG.i("pip task back repair: bring main task to front");
-                finish();
-                return;
-            } catch (Throwable th) {
-                th.printStackTrace();
-            }
-        }
-        if (fullWindows) {
-            if (playFragment.onBackPressed())
-                return;
-            exitFullPreview();
-            return;
-        }
-        if (mGridView != null && mGridView.hasFocus()
-                && mGridViewFlag != null && mGridViewFlag.getVisibility() == View.VISIBLE) {
-            try {
-                if (seriesFlagFocus != null && seriesFlagFocus.isShown()
-                        && seriesFlagFocus.requestFocus()) {
-                    return;
-                }
-                if (mGridViewFlag.requestFocus()) {
-                    return;
-                }
-            } catch (Throwable th) {
-                th.printStackTrace();
-            }
-        }
-        if(showPreview && playFragment!=null){
-            try {
-                playFragment.setPlayTitle(false);
-                playFragment.setExitingPreview(true);
-            } catch (Throwable th) {
-                th.printStackTrace();
-            }
-        }
-        super.onBackPressed();
-    }
-
-    @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event != null && playFragment != null && fullWindows) {
             if (playFragment.dispatchKeyEvent(event)) {
@@ -2791,6 +2799,16 @@ public class DetailActivity extends BaseActivity {
     private View pipKeepClearStrip;
     /** 最近一次播放视频的宽高比（旋转时按它重算避让条高度） */
     private float pipKeepClearRatio = 16f / 9f;
+    /** 退出 PiP / 首次创建后是否还需要在窗口完成布局时重算避让条（onResume 兜底用） */
+    private boolean pipStripRecomputePending = false;
+    private final Runnable pipStripRecomputeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!pipStripRecomputePending || inPipNow()) return;
+            pipStripRecomputePending = false;
+            updateKeepClearStrip(pipKeepClearRatio);
+        }
+    };
     private int previewOrientation;
     private boolean previewOrientationChanged;
     ViewGroup.LayoutParams windowsPreview = null;
@@ -2913,46 +2931,15 @@ public class DetailActivity extends BaseActivity {
 
     /**
      * 全屏播放时隐藏状态栏和导航栏（沉浸式），退出全屏恢复。
-     * 基类不做沉浸式处理，全屏场景由本页自行实现。
-     * 只用 SYSTEM_UI_FLAG_* 一套：targetSdk 28 下在 Android 11+ 依然有效，
-     * 也避免低版本设备加载 API 30 的类时出现 VerifyError。
+     *
+     * <p>P4 4b2：系统栏显隐由 {@link BaseActivity#applyImmersive(android.app.Activity, boolean)}
+     * 统一处理；detail_root 的 top/bottom insets 由 initView 注册的状态驱动 listener 消费，
+     * 这里不再手动切 fitsSystemWindows 或 setPadding。</p>
      */
     private void applyImmersive(boolean immersive) {
-        Window window = getWindow();
-        if (window == null) return;
-        View decor = window.getDecorView();
-        if (decor == null) return;
-        // 根布局是 fitsSystemWindows="true"，系统会为状态栏加 paddingTop。
-        // 全屏时必须关掉它并清掉已应用的 padding，否则播放器上方会留出一条状态栏高度的黑边。
-        View root = findViewById(R.id.detail_root);
-        if (root != null) {
-            root.setFitsSystemWindows(!immersive);
-            if (immersive) {
-                root.setPadding(0, 0, 0, 0);
-            } else {
-                root.requestApplyInsets();
-            }
-        }
-        if (immersive) {
-            // 沉浸标志整组重设；日间主题要保留「浅色栏（深色图标）」标志——
-            // 否则弹层打开时部分 ROM 会把状态栏放出来，白底 + 白字完全看不清
-            int visible = ThemeUtil.isNight(this) ? 0
-                    : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                    | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                    ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
-            decor.setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                            | visible);
-        } else {
-            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
-            // 退出沉浸式时整组标志是重设的，主题给的「浅色底 = 深色图标」
-            // （SYSTEM_UI_FLAG_LIGHT_STATUS_BAR/NAVIGATION_BAR）也被一并清掉了，
-            // 状态栏文字会变白。这里按当前主题重新上一次系统栏样式。
+        BaseActivity.applyImmersive(this, immersive);
+        if (!immersive) {
+            // 退出沉浸式后按当前主题重新上一遍栏色/图标明暗（P0 的观感回退开关也在这里生效）
             ThemeUtil.applySystemBars(this);
         }
     }
@@ -3011,14 +2998,19 @@ public class DetailActivity extends BaseActivity {
                 pipAutoPromotedFull = true;
                 setFullPreview(true);
             }
-        } else if (pipAutoPromotedFull) {
-            // 退出 PiP 的去向由接下来的生命周期判定：onResume=展开回前台（保持全屏）；
-            // onStop=被划掉/关闭（此时窗口不可见，静默还原预览布局）
-            pendingPipDemote = true;
-            setPipKeepClearStripActive(true);
         } else {
-            // 退出 PiP（未提升过布局，例如本来就是全屏）：恢复避让条，供下次进入使用
+            // 退出 PiP 的权威恢复点：窗口尺寸回全屏有一帧延迟，这里只恢复状态，
+            // insets 相关的重算交给 post / onResume 兜底，且只做一次。
+            // 去向仍由接下来生命周期判定：onResume=展开保持全屏；onStop=被划掉还原预览。
+            if (pipAutoPromotedFull) pendingPipDemote = true;
             setPipKeepClearStripActive(true);
+            BaseActivity.applyImmersive(this, fullWindows);
+            pipStripRecomputePending = true;
+            View decor = getWindow() == null ? null : getWindow().getDecorView();
+            if (decor != null) {
+                decor.removeCallbacks(pipStripRecomputeRunnable);
+                decor.post(pipStripRecomputeRunnable);
+            }
         }
         if (playFragment != null) {
             playFragment.setPipModeChanged(isInPictureInPictureMode);
@@ -3059,8 +3051,12 @@ public class DetailActivity extends BaseActivity {
                 th.printStackTrace();
             }
         }
-        // 首次创建避让条时窗口尚未 attach（拿不到系统栏 inset），回前台后重算一次
-        if (pipKeepClearStrip != null && !inPipNow()) {
+        // 首次创建或退出 PiP 后窗口尚未完成布局时，回前台兜底重算一次；
+        // 与 onPictureInPictureModeChanged(false) 的 post 共用 pending 标记，不重复执行。
+        if (pipStripRecomputePending && pipKeepClearStrip != null && !inPipNow()) {
+            View decor = getWindow() == null ? null : getWindow().getDecorView();
+            if (decor != null) decor.removeCallbacks(pipStripRecomputeRunnable);
+            pipStripRecomputePending = false;
             updateKeepClearStrip(pipKeepClearRatio);
         }
     }

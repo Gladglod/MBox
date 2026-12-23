@@ -2,6 +2,11 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+    <!-- P5b2：内层 dialogContent 容器承接 insets -->
+    <FrameLayout
+        android:id="@+id/dialogContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
     <LinearLayout
         android:id="@+id/root"
@@ -100,4 +105,5 @@
 
     </LinearLayout>
 
+    </FrameLayout>
 </FrameLayout>

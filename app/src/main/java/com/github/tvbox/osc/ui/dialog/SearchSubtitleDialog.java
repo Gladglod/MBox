@@ -55,6 +55,7 @@ public class SearchSubtitleDialog extends BaseDialog {
             setOwnerActivity((Activity) context);
         }
         setContentView(R.layout.dialog_search_subtitle);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         initView(context);
         initViewModel();
     }

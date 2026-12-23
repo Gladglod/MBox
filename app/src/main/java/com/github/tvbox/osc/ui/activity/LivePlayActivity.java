@@ -11,18 +11,15 @@ import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.CountDownTimer;
 import android.os.Handler;
-import android.os.Build;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
@@ -311,9 +308,39 @@ public class LivePlayActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            if (tvRightSettingLayout.getVisibility() == View.VISIBLE) {
+                mHandler.removeCallbacks(mHideSettingLayoutRun);
+                mHandler.post(mHideSettingLayoutRun);
+            } else if (fullscreenEpgShown) {
+                // 全屏节目单抽屉开着，先收抽屉，不退出全屏
+                hideFullscreenEpg(true);
+            } else if (divEpg.getVisibility() == View.VISIBLE) {
+                // 正在看节目单，先退回频道列表
+                divLoadEpgLeft(null);
+            } else if (isLandscapeNow()) {
+                // 横屏全屏时返回键先退出全屏，而不是直接退出直播
+                exitFullscreen();
+            } else if (backcontroller.getVisibility() == View.VISIBLE) { //
+                backcontroller.setVisibility(View.GONE);
+            } else if (isBack) {
+                isBack = false;
+                playPreSource();
+            } else {
+                mHandler.removeCallbacks(mConnectTimeoutChangeSourceRun);
+                mHandler.removeCallbacks(mUpdateNetSpeedRun);
+                exitingLivePlay = true;
+                passBackToNext(self);
+            }
+        });
         context = this;
         epgStringAddress = getConfiguredEpgAddress();
 
+        // 沉浸类：竖屏常驻面板顶部给状态栏 insets padding，避免播放器上方控件被遮挡；
+        // 横屏全屏沉浸由 hideSystemBarsForFullscreen() 处理（P4），这里只管竖屏面板容器
+        View portraitRoot = findViewById(R.id.livePortraitRoot);
+        if (portraitRoot != null) applyInsets(portraitRoot, true, false, false);
         setLoadSir(findViewById(R.id.live_root));
         mVideoView = findViewById(R.id.mVideoView);
         switchChannelSnapshotOverlay = findViewById(R.id.switchChannelSnapshotOverlay);
@@ -1392,33 +1419,6 @@ public class LivePlayActivity extends BaseActivity {
     }
 
 
-    @Override
-    public void onBackPressed() {
-        if (tvRightSettingLayout.getVisibility() == View.VISIBLE) {
-            mHandler.removeCallbacks(mHideSettingLayoutRun);
-            mHandler.post(mHideSettingLayoutRun);
-        } else if (fullscreenEpgShown) {
-            // 全屏节目单抽屉开着，先收抽屉，不退出全屏
-            hideFullscreenEpg(true);
-        } else if (divEpg.getVisibility() == View.VISIBLE) {
-            // 正在看节目单，先退回频道列表
-            divLoadEpgLeft(null);
-        } else if (isLandscapeNow()) {
-            // 横屏全屏时返回键先退出全屏，而不是直接退出直播
-            exitFullscreen();
-        } else if (backcontroller.getVisibility() == View.VISIBLE) { //
-            backcontroller.setVisibility(View.GONE);
-        } else if (isBack) {
-            isBack = false;
-            playPreSource();
-        } else {
-            mHandler.removeCallbacks(mConnectTimeoutChangeSourceRun);
-            mHandler.removeCallbacks(mUpdateNetSpeedRun);
-            exitingLivePlay = true;
-            super.onBackPressed();
-        }
-    }
-
     private final Runnable mPlaySelectedChannel = new Runnable() {
         @Override
         public void run() {
@@ -1609,6 +1609,9 @@ public class LivePlayActivity extends BaseActivity {
         ivLiveFullscreen = findViewById(R.id.ivLiveFullscreen);
         tvLiveBarName = findViewById(R.id.tvLiveBarName);
         tvLiveBarProgram = findViewById(R.id.tvLiveBarProgram);
+        // 4b1 横屏刘海：只给可交互条加左右避让，视频画面不加 padding
+        BaseActivity.applyCutoutAwareInsets(liveControlBar, true, true, false, false);
+        BaseActivity.applyCutoutAwareInsets(liveActionBar, true, true, false, false);
 
         View back = findViewById(R.id.ivLiveBack);
         if (back != null) {
@@ -1700,6 +1703,7 @@ public class LivePlayActivity extends BaseActivity {
         }
         // 全屏节目单抽屉也在这里绑（竖屏不显示，横屏点「节目单」弹出）
         liveFullscreenEpgOverlay = findViewById(R.id.liveFullscreenEpgOverlay);
+        BaseActivity.applyCutoutAwareInsets(liveFullscreenEpgOverlay, true, true, false, false);
         mFullscreenEpgDateGridView = findViewById(R.id.mFullscreenEpgDateGridView);
         mFullscreenEpgListView = findViewById(R.id.mFullscreenEpgListView);
         tvFullscreenEpgChannel = findViewById(R.id.tvFullscreenEpgChannel);
@@ -2124,36 +2128,14 @@ public class LivePlayActivity extends BaseActivity {
         return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    /** 横屏全屏：系统栏控制走 BaseActivity + WindowInsetsControllerCompat（P4 4a） */
     private void hideSystemBarsForFullscreen() {
-        Window window = getWindow();
-        if (window == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.setStatusBarColor(Color.TRANSPARENT);
-            window.setNavigationBarColor(Color.TRANSPARENT);
-        }
-        View decor = window.getDecorView();
-        int flags = decor.getSystemUiVisibility();
-        flags |= View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-        decor.setSystemUiVisibility(flags);
+        BaseActivity.applyImmersive(this, true);
     }
 
+    /** 竖屏恢复：show 系统栏并重刷栏色/图标明暗（P4 4a） */
     private void restoreSystemBars() {
-        Window window = getWindow();
-        if (window == null) return;
-        View decor = window.getDecorView();
-        int flags = decor.getSystemUiVisibility();
-        flags &= ~(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        decor.setSystemUiVisibility(flags);
+        BaseActivity.applyImmersive(this, false);
         com.github.tvbox.osc.util.ThemeUtil.applySystemBars(this);
     }
 

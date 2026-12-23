@@ -1,6 +1,5 @@
 package com.github.tvbox.osc.util;
 
-import android.os.Environment;
 import android.text.TextUtils;
 import android.util.Base64;
 
@@ -123,8 +122,15 @@ public class FileUtils {
         return jsonString;
     }
 
+    /**
+     * 应用文件根目录。targetSdk 36 下分区存储强制生效，不能再直接读写公共存储根目录；
+     * 统一改为应用私有外部目录（Android/data/<包名>/files），无需任何存储权限即可读写。
+     * 所有备份、配置、源 JAR、媒体库文件都以此为根，与 RemoteServer 的 clan://localhost 映射保持一致。
+     */
     public static String getRootPath() {
-        return Environment.getExternalStorageDirectory().getAbsolutePath();
+        File dir = App.getInstance().getExternalFilesDir(null);
+        if (dir == null) dir = App.getInstance().getFilesDir();
+        return dir.getAbsolutePath();
     }
 
     public static File getLocal(String path) {

@@ -102,6 +102,15 @@ public class HawkConfig {
     // 默认跟随系统：手机开了深色就该是深色，不该让用户自己来设置里找
     public static final int DEFAULT_UI_MODE = UI_MODE_SYSTEM;
 
+    /**
+     * 边到边「观感回退」开关（默认 false = 用新的边到边观感）。
+     *
+     * <p>注意：Android 16（API 36）起强制边到边，无法通过任何开关 opt-out；本开关**不声称关闭边到边**，
+     * 只回退「系统栏背景色 + 兜底 padding」的视觉表现，用于新观感出问题时快速恢复旧的观感。
+     * 边到边本身（内容延伸到系统栏区域）始终生效。</p>
+     */
+    public static final String EDGE_EDGE_VISUAL_FALLBACK = "edge_edge_visual_fallback";
+
     /* ===== 播放手势 ===== */
     /** 长按屏幕进入变速 */
     public static final String GESTURE_SPEED_BOOST = "gesture_speed_boost";

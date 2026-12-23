@@ -1,7 +1,6 @@
 package com.github.catvod.crawler;
 
 import android.content.Context;
-import android.os.Environment;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -361,7 +360,7 @@ public class JarLoader {
 
     private File local(String path) {
         path = path.replace("file:/", "");
-        File file = new File(Environment.getExternalStorageDirectory(), path);
+        File file = new File(FileUtils.getRootPath(), path);
         return file.exists() ? file : new File(path);
     }
 

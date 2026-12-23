@@ -73,6 +73,7 @@ public class SeriesPickDialog extends BaseDialog {
         this.selectedPosition = Math.max(0, Math.min(selectedPosition, Math.max(0, this.episodes.size() - 1)));
         this.listener = listener;
         setContentView(R.layout.dialog_series_pick);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setCanceledOnTouchOutside(true);
         setupBottomWindow();
         initView(title, flagName);

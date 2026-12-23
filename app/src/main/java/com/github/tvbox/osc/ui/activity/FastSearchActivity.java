@@ -143,6 +143,45 @@ public class FastSearchActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            // 筛选菜单开着时，返回键只收菜单，不退出页面
+            if (filterMenuPanel != null) {
+                dismissFilterMenu(true);
+                return;
+            }
+            if (!folderHistory.isEmpty()) {
+                String currentSiteKey = getSelectedSearchSiteKey();
+                String folderSiteKey = folderHistorySiteKeys.get(folderHistorySiteKeys.size() - 1);
+                if (!TextUtils.equals(currentSiteKey, folderSiteKey)) {
+                    folderLoading = false;
+                    folderHistory.clear();
+                    folderHistoryFilter.clear();
+                    folderHistorySiteKeys.clear();
+                    passBackToNext(self);
+                    return;
+                }
+                folderLoading = false;
+                List<Movie.Video> previous = folderHistory.remove(folderHistory.size() - 1);
+                boolean filterMode = folderHistoryFilter.remove(folderHistoryFilter.size() - 1);
+                folderHistorySiteKeys.remove(folderHistorySiteKeys.size() - 1);
+                folderFilterMode = filterMode;
+                showSuccess();
+                if (filterMode) {
+                    mGridView.setVisibility(View.GONE);
+                    mGridViewFilter.setVisibility(View.VISIBLE);
+                    searchAdapterFilter.setNewData(previous);
+                } else {
+                    mGridViewFilter.setVisibility(View.GONE);
+                    mGridView.setVisibility(View.GONE);
+                    searchAdapter.setNewData(previous);
+                    refreshGroups();
+                }
+                return;
+            }
+            passBackToNext(self);
+        });
+        applyImeInsetsToContentRoot();
         spNames = new HashMap<String, String>();
         resultVods = new HashMap<String, ArrayList<Movie.Video>>();
         initView();
@@ -654,45 +693,6 @@ public class FastSearchActivity extends BaseActivity {
         bundle.putString("picture", video.pic);
         putDetailFallbackCandidates(bundle, video);
         jumpActivity(DetailActivity.class, bundle);
-    }
-
-    @Override
-    public void onBackPressed() {
-        // 筛选菜单开着时，返回键只收菜单，不退出页面
-        if (filterMenuPanel != null) {
-            dismissFilterMenu(true);
-            return;
-        }
-        if (!folderHistory.isEmpty()) {
-            String currentSiteKey = getSelectedSearchSiteKey();
-            String folderSiteKey = folderHistorySiteKeys.get(folderHistorySiteKeys.size() - 1);
-            if (!TextUtils.equals(currentSiteKey, folderSiteKey)) {
-                folderLoading = false;
-                folderHistory.clear();
-                folderHistoryFilter.clear();
-                folderHistorySiteKeys.clear();
-                super.onBackPressed();
-                return;
-            }
-            folderLoading = false;
-            List<Movie.Video> previous = folderHistory.remove(folderHistory.size() - 1);
-            boolean filterMode = folderHistoryFilter.remove(folderHistoryFilter.size() - 1);
-            folderHistorySiteKeys.remove(folderHistorySiteKeys.size() - 1);
-            folderFilterMode = filterMode;
-            showSuccess();
-            if (filterMode) {
-                mGridView.setVisibility(View.GONE);
-                mGridViewFilter.setVisibility(View.VISIBLE);
-                searchAdapterFilter.setNewData(previous);
-            } else {
-                mGridViewFilter.setVisibility(View.GONE);
-                mGridView.setVisibility(View.GONE);
-                searchAdapter.setNewData(previous);
-                refreshGroups();
-            }
-            return;
-        }
-        super.onBackPressed();
     }
 
     private String getSelectedSearchSiteKey() {

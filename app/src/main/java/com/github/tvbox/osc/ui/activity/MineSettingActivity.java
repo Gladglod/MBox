@@ -150,6 +150,8 @@ public class MineSettingActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // 设置页含输入项：bottom 取 max(navigationBars, ime)，键盘弹出时内容可滚到底
+        applyImeInsetsToContentRoot();
         section = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_SECTION);
         if (section == null) section = SECTION_APPEARANCE;
         contentContainer = findViewById(R.id.contentContainer);

@@ -59,6 +59,23 @@ public class SettingActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // P6：原 onBackPressed() 迁为根返回 callback，业务语义不变
+        addBackCallback(self -> {
+            if (currentApi.equals(Hawk.get(HawkConfig.API_URL, ""))) {
+                if (homeRec != Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC)) {
+                    jumpActivity(HomeActivity.class, createBundle());
+                } else if (!currentLiveApi.equals(Hawk.get(HawkConfig.LIVE_API_URL, ""))) {
+                    jumpActivity(HomeActivity.class, createBundle());
+                }
+            } else {
+                AppManager.getInstance().finishActivity(HomeActivity.class);
+                jumpActivity(HomeActivity.class);
+                finish();
+                return;
+            }
+            passBackToNext(self);
+        });
+        applySafeAreaToContentRoot();
         initView();
         initData();
     }
@@ -178,23 +195,6 @@ public class SettingActivity extends BaseActivity {
             mHandler.postDelayed(mDataRunnable, 200);
         }
         return super.dispatchKeyEvent(event);
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (currentApi.equals(Hawk.get(HawkConfig.API_URL, ""))) {
-            if (homeRec != Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC)) {
-                jumpActivity(HomeActivity.class, createBundle());
-            }else if(!currentLiveApi.equals(Hawk.get(HawkConfig.LIVE_API_URL, ""))){
-                jumpActivity(HomeActivity.class, createBundle());
-            }
-        } else {
-            AppManager.getInstance().finishActivity(HomeActivity.class);
-            jumpActivity(HomeActivity.class);
-            finish();
-            return;
-        }
-        super.onBackPressed();
     }
 
     private Bundle createBundle() {

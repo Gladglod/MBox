@@ -1,13 +1,8 @@
 package com.github.tvbox.osc.ui.dialog;
 
-import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -18,15 +13,17 @@ import com.github.tvbox.osc.R;
 /**
  * 添加远程音源的地址输入框。
  */
-public class SourceUrlDialog extends Dialog {
+public class SourceUrlDialog extends BaseDialog {
     public interface OnConfirm {
         void onConfirm(String url);
     }
 
     public SourceUrlDialog(@NonNull Context context, final OnConfirm confirm) {
-        super(context);
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // P5b2：改继承 BaseDialog；Dim 样式保留原来的蒙层观感
+        super(context, R.style.CustomDialogStyleDim);
         setContentView(R.layout.dialog_source_url);
+        // P5b2：输入类，安全区 + 刘海 + IME 由 dialogContent 承接，底部按钮保持可见
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), true);
         setCanceledOnTouchOutside(true);
 
         final EditText input = findViewById(R.id.etSourceUrl);
@@ -48,19 +45,5 @@ public class SourceUrlDialog extends Dialog {
                 if (confirm != null) confirm.onConfirm(url);
             }
         });
-
-        Window window = getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            WindowManager.LayoutParams lp = window.getAttributes();
-            lp.width = Math.min(dp(context, 320),
-                    context.getResources().getDisplayMetrics().widthPixels - dp(context, 40));
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            window.setAttributes(lp);
-        }
-    }
-
-    private static int dp(Context context, int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 }

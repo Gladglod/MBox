@@ -957,7 +957,7 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
             public void openLocalFileChooserDialog() {
                 new ChooserDialog(getActivity())
                         .withFilter(false, false, "srt", "ass", "scc", "stl", "ttml")
-                        .withStartFile("/storage/emulated/0/Download")
+                        .withStartFile(FileUtils.getRootPath())
                         .withChosenListener(new ChooserDialog.Result() {
                             @Override
                             public void onChoosePath(String path, File pathFile) {

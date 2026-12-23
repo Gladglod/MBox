@@ -28,6 +28,7 @@ public class XWalkInitDialog extends BaseDialog {
         setCanceledOnTouchOutside(false);
         setCancelable(true);
         setContentView(R.layout.dialog_xwalk);
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), false);
         setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
             public void onDismiss(DialogInterface dialog) {

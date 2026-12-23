@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.text.TextUtils;
@@ -23,9 +22,6 @@ import com.github.tvbox.osc.util.HistoryHelper;
 import com.github.tvbox.osc.util.MotionCompat;
 import com.github.tvbox.osc.util.ShortDramaConfig;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
-import com.hjq.permissions.OnPermissionCallback;
-import com.hjq.permissions.Permission;
-import com.hjq.permissions.XXPermissions;
 import com.orhanobut.hawk.Hawk;
 
 import java.io.File;
@@ -68,6 +64,8 @@ public class ApiSettingActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        // 输入框页：bottom 取 max(navigationBars, ime)，键盘弹出时列表可滚到底
+        applyImeInsetsToContentRoot();
         inputApi = findViewById(R.id.inputApi);
         inputLive = findViewById(R.id.inputLive);
         historyContainer = findViewById(R.id.historyContainer);
@@ -312,54 +310,12 @@ public class ApiSettingActivity extends BaseActivity {
     /* ============================ 本地文件 / 权限 ============================ */
 
     private void requestStoragePermission() {
-        if (XXPermissions.isGranted(this, Permission.Group.STORAGE)) {
-            GlassTip.show(this, "已获得存储权限");
-            return;
-        }
-        XXPermissions.with(this)
-                .permission(Permission.Group.STORAGE)
-                .request(new OnPermissionCallback() {
-                    @Override
-                    public void onGranted(List<String> permissions, boolean all) {
-                        GlassTip.show(ApiSettingActivity.this, "已获得存储权限");
-                    }
-
-                    @Override
-                    public void onDenied(List<String> permissions, boolean never) {
-                        if (never) {
-                            GlassTip.show(ApiSettingActivity.this, "获取存储权限失败,请在系统设置中开启");
-                            XXPermissions.startPermissionActivity(ApiSettingActivity.this, permissions);
-                        } else {
-                            GlassTip.show(ApiSettingActivity.this, "获取存储权限失败");
-                        }
-                    }
-                });
+        // 分区存储下文件走应用私有目录 + SAF，不再需要公共存储权限，仅作提示
+        GlassTip.show(this, "当前系统无需存储权限");
     }
 
     private void openLocalConfig(boolean live) {
         selectLocalLive = live;
-        if (!XXPermissions.isGranted(this, Permission.Group.STORAGE)) {
-            GlassTip.show(this, "请选择文件前需要先授予存储权限");
-            XXPermissions.with(this)
-                    .permission(Permission.Group.STORAGE)
-                    .request(new OnPermissionCallback() {
-                        @Override
-                        public void onGranted(List<String> permissions, boolean all) {
-                            if (all) openLocalFileActivity(selectLocalLive);
-                        }
-
-                        @Override
-                        public void onDenied(List<String> permissions, boolean never) {
-                            if (never) {
-                                GlassTip.show(ApiSettingActivity.this, "获取存储权限失败,请在系统设置中开启");
-                                XXPermissions.startPermissionActivity(ApiSettingActivity.this, permissions);
-                            } else {
-                                GlassTip.show(ApiSettingActivity.this, "获取存储权限失败");
-                            }
-                        }
-                    });
-            return;
-        }
         openLocalFileActivity(live);
     }
 
@@ -389,17 +345,12 @@ public class ApiSettingActivity extends BaseActivity {
     }
 
     private String localConfigToApi(Uri uri) {
-        String path = getPathFromUri(uri);
-        if (TextUtils.isEmpty(path)) {
-            path = copyUriToLocalConfig(uri);
-        }
+        // 分区存储下不能再从 SAF 的 content:// Uri 拼出公共存储真实路径；
+        // 统一把文件复制到应用私有根下的 config/，再生成 clan://localhost 映射 URL。
+        String path = copyUriToLocalConfig(uri);
         if (TextUtils.isEmpty(path)) return "";
-        String storageRoot = Environment.getExternalStorageDirectory().getAbsolutePath();
+        String storageRoot = FileUtils.getRootPath();
         if (path.startsWith(storageRoot)) {
-            return "clan://localhost/" + path.substring(storageRoot.length()).replaceFirst("^/+", "");
-        }
-        path = copyUriToLocalConfig(uri);
-        if (path != null && path.startsWith(storageRoot)) {
             return "clan://localhost/" + path.substring(storageRoot.length()).replaceFirst("^/+", "");
         }
         return "";
@@ -410,18 +361,8 @@ public class ApiSettingActivity extends BaseActivity {
             if ("file".equalsIgnoreCase(uri.getScheme())) {
                 return uri.getPath();
             }
-            if (DocumentsContract.isDocumentUri(this, uri)) {
-                String docId = DocumentsContract.getDocumentId(uri);
-                if ("com.android.externalstorage.documents".equals(uri.getAuthority())) {
-                    String[] split = docId.split(":");
-                    if (split.length > 1 && "primary".equalsIgnoreCase(split[0])) {
-                        return Environment.getExternalStorageDirectory().getAbsolutePath() + "/" + split[1];
-                    }
-                }
-                if ("com.android.providers.downloads.documents".equals(uri.getAuthority()) && docId.startsWith("raw:")) {
-                    return docId.substring(4);
-                }
-            }
+            // 分区存储下 content:// 文档 Uri 无法还原为可直读的公共存储路径，
+            // 交由 copyUriToLocalConfig 复制到私有目录处理。
         } catch (Throwable ignored) {
         }
         return null;
@@ -433,7 +374,7 @@ public class ApiSettingActivity extends BaseActivity {
         try {
             input = getContentResolver().openInputStream(uri);
             if (input == null) return "";
-            File dir = new File(FileUtils.getExternalCachePath(), "config");
+            File dir = new File(FileUtils.getRootPath(), "config");
             if (!dir.exists()) dir.mkdirs();
             File file = new File(dir, getDisplayName(uri));
             output = new FileOutputStream(file);

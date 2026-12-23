@@ -1,13 +1,8 @@
 package com.github.tvbox.osc.ui.dialog;
 
-import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -22,7 +17,7 @@ import com.github.tvbox.osc.R;
  * <p>LX 音源的 search 不在脚本契约里（搜索是播放器自己对接平台接口），
  * 所以接进来一条真实音源后，最快的验证方式就是手动填一首已知 id 的歌。</p>
  */
-public class ManualResolveDialog extends Dialog {
+public class ManualResolveDialog extends BaseDialog {
     public interface OnConfirm {
         void onConfirm(String source, String id, String name, String singer);
     }
@@ -38,9 +33,12 @@ public class ManualResolveDialog extends Dialog {
      */
     public ManualResolveDialog(@NonNull Context context, final String defaultSource,
                                final String platforms, final OnConfirm confirm) {
-        super(context);
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // P5b2：改继承 BaseDialog，享受统一的边到边 / 宿主沉浸态跟随 / overlay 焦点抑制；
+        // 用 Dim 样式保留原来的蒙层观感
+        super(context, R.style.CustomDialogStyleDim);
         setContentView(R.layout.dialog_manual_resolve);
+        // P5b2：输入类，安全区 + 刘海 + IME 由 dialogContent 承接，底部按钮保持可见
+        applyDialogInsetsToView(findViewById(R.id.dialogContent), true);
         setCanceledOnTouchOutside(true);
 
         final EditText etSource = findViewById(R.id.etManualSource);
@@ -77,23 +75,9 @@ public class ManualResolveDialog extends Dialog {
                 if (confirm != null) confirm.onConfirm(source, id, text(etName), text(etSinger));
             }
         });
-
-        Window window = getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            WindowManager.LayoutParams lp = window.getAttributes();
-            lp.width = Math.min(dp(context, 320),
-                    context.getResources().getDisplayMetrics().widthPixels - dp(context, 40));
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            window.setAttributes(lp);
-        }
     }
 
     private static String text(EditText editText) {
         return editText.getText() == null ? "" : editText.getText().toString().trim();
-    }
-
-    private static int dp(Context context, int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 }
