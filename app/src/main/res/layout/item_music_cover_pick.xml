@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 选取歌曲封面作为歌单封面的单格 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_music_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <com.github.tvbox.osc.ui.widget.MusicCoverView
+        android:id="@+id/ivCoverPick"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/music_lib_sub_cover" />
+
+    <TextView
+        android:id="@+id/tvCoverPickName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/ui_text_secondary"
+        android:textSize="@dimen/ts_14" />
+</LinearLayout>

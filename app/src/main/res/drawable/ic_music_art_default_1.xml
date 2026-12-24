@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 内置封面占位插画 1：暖杏落日与陶土山峦 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path android:fillColor="#F6D8AE" android:pathData="M0,0 H200 V200 H0 Z" />
+    <path android:fillColor="#FFF4E4" android:fillAlpha="0.55" android:pathData="M174,46 A40,40 0 1,0 94,46 A40,40 0 1,0 174,46 Z" />
+    <path android:fillColor="#E76F51" android:pathData="M154,92 A54,54 0 1,0 46,92 A54,54 0 1,0 154,92 Z" />
+    <path android:fillColor="#C95A44" android:pathData="M0,142 C40,108 76,108 116,136 C148,158 176,154 200,132 L200,200 L0,200 Z" />
+    <path android:fillColor="#7D3C38" android:pathData="M0,164 C36,146 72,146 110,166 C146,185 178,176 200,164 L200,200 L0,200 Z" />
+</vector>

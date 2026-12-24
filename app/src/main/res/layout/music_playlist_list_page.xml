@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  全部歌单列表页：首页第三行「宝藏歌单」右侧箭头进入。
-  按平台分组展示各平台已有歌单（网格两列），点歌单进类喜欢的详情页。
+  宝藏歌单页（PAGE_PLAYLIST_LIST）：首页第三行「宝藏歌单」右侧箭头或我的页「发现更多歌单」进入。
+  第一级展示五个平台（魔改图标，网格/列表可切换）；点平台进第二级看该平台歌单（同样支持网格/列表切换、搜索与加载更多）。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -27,7 +27,7 @@
             android:clickable="true"
             android:contentDescription="@string/audio_back"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="9dp"
             android:src="@drawable/ic_audio_back"
             android:tint="@color/ui_text_primary" />
 
@@ -44,10 +44,11 @@
             android:textColor="@color/ui_text_primary"
             android:textSize="@dimen/type_body" />
 
-        <!-- 点右侧放大镜后从右向左展开，宽度由代码做动画 -->
+        <!-- 搜索栏：固定占据标题区（weight=1），展开只做 alpha + translationX 硬件动画，不逐帧改宽度 -->
         <LinearLayout
             android:id="@+id/plSearchBox"
             android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="38dp"
             android:background="@drawable/bg_music_search"
             android:gravity="center_vertical"
@@ -96,21 +97,53 @@
                 android:focusable="true"
                 android:padding="6dp"
                 android:src="@drawable/ic_music_close"
-                android:tint="@color/ui_text_tertiary"
+                android:tint="@color/ui_text_secondary"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnPlViewToggle"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:layout_marginStart="6dp"
+            android:layout_marginLeft="6dp"
+            android:clickable="true"
+            android:contentDescription="@string/music_platform_view_toggle"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_view_grid"
+            android:tint="@color/ui_text_secondary" />
 
         <ImageView
             android:id="@+id/btnPlSearch"
             android:layout_width="@dimen/vs_100"
             android:layout_height="@dimen/vs_100"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_marginStart="6dp"
+            android:layout_marginLeft="6dp"
             android:clickable="true"
             android:contentDescription="@string/music_search"
             android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_music_search"
             android:tint="@color/ui_text_secondary" />
+
+        <!-- 搜索展开时替代放大镜出现在最右端：点击收起搜索并恢复完整列表 -->
+        <TextView
+            android:id="@+id/btnPlSearchCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingLeft="10dp"
+            android:paddingEnd="2dp"
+            android:paddingRight="2dp"
+            android:text="@string/music_cancel"
+            android:textColor="?attr/uiAccent"
+            android:textSize="@dimen/type_body"
+            android:visibility="gone" />
     </LinearLayout>
 
     <ScrollView
@@ -145,6 +178,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/btnPlLoadMore"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:paddingStart="24dp"
+                android:paddingLeft="24dp"
+                android:paddingEnd="24dp"
+                android:paddingRight="24dp"
+                android:text="@string/music_load_more"
+                android:textColor="?attr/uiAccent"
+                android:textSize="@dimen/type_body"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

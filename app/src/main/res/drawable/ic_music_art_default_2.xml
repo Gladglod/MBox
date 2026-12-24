@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 内置封面占位插画 2：雾蓝月夜与海平线 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path android:fillColor="#3D5A80" android:pathData="M0,0 H200 V200 H0 Z" />
+    <path android:fillColor="#F1FAEE" android:pathData="M164,58 A28,28 0 1,0 108,58 A28,28 0 1,0 164,58 Z" />
+    <path android:fillColor="#F1FAEE" android:fillAlpha="0.55" android:pathData="M48,38 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z M78,72 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M172,118 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path android:fillColor="#6D8EA0" android:pathData="M0,136 L52,96 L104,132 L152,104 L200,138 L200,200 L0,200 Z" />
+    <path android:fillColor="#293F5E" android:pathData="M0,160 C42,146 82,168 122,158 C154,150 180,152 200,160 L200,200 L0,200 Z" />
+    <path android:fillColor="#98C1D9" android:fillAlpha="0.7" android:pathData="M34,176 H82 V179 H34 Z M108,182 H158 V185 H108 Z M62,190 H124 V192 H62 Z" />
+</vector>

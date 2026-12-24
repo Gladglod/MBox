@@ -1063,7 +1063,9 @@ public final class PlatformApi {
                             if (item == null) continue;
                             String id = item.optString("specialid");
                             if (TextUtils.isEmpty(id)) continue;
-                            String cover = item.optString("imgurl").replace("{size}", "240");
+                            String cover = item.optString("imgurl");
+                            if (TextUtils.isEmpty(cover)) cover = item.optString("img");
+                            cover = cover.replace("{size}", "500").replace("/240/", "/500/");
                             out.add(new MusicPlaylist(KG, id, item.optString("specialname"), cover,
                                     item.optString("nickname"), item.optInt("songcount"), 0));
                         }

@@ -498,11 +498,16 @@
     <string name="music_playlist_track_count">%1$d 首</string>
     <string name="music_playlist_empty">这个歌单还没有歌曲</string>
     <string name="music_playlist_all">全部歌单</string>
-    <string name="music_playlist_all_count">共 %1$d 个歌单，来自 %2$d 个平台</string>
     <string name="music_playlist_all_loading">正在从各平台拉取歌单…</string>
     <string name="music_playlist_all_empty">暂时没有拉到歌单，返回再进一次试试</string>
     <string name="music_playlist_search_hint">搜索本页歌单</string>
     <string name="music_playlist_search_none">没有匹配「%1$s」的歌单</string>
+    <string name="music_load_more">加载更多</string>
+    <string name="music_platform_view_toggle">切换网格/列表</string>
+    <string name="music_platform_search_hint">搜索平台</string>
+    <string name="music_platform_search_none">没有匹配「%1$s」的平台</string>
+    <string name="music_platform_count_hint">共 %1$d 个平台，点图标进入歌单</string>
+    <string name="music_platform_pl_count">已加载 %1$d 个歌单</string>
     <string name="music_clear">清除</string>
     <string name="audio_fallback_source">本平台播不了，已切到「%1$s」播放</string>
 
@@ -756,4 +761,26 @@
     <string name="music_effect_desc_sleep">收高频，柔和助眠</string>
     <string name="music_effect_desc_focus">中频清晰，少干扰</string>
     <string name="music_effect_desc_live">加一点混响，像在现场</string>
+    <string name="music_playlist_cover">设置歌单封面</string>
+    <string name="music_playlist_cover_upload">从相册选图</string>
+    <string name="music_playlist_cover_from_song">选用歌曲封面</string>
+    <string name="music_playlist_cover_reset">恢复默认封面</string>
+    <string name="music_playlist_cover_no_songs">歌单里还没有带封面的歌曲</string>
+    <string name="music_playlist_cover_saved">歌单封面已更新</string>
+    <string name="music_playlist_cover_failed">图片读取失败，请重试</string>
+    <string name="music_backup_section">备份与同步</string>
+    <string name="music_backup_export">备份音乐数据</string>
+    <string name="music_backup_export_desc">导出音源、听歌数据、歌单、收藏与配置</string>
+    <string name="music_backup_import">从备份恢复</string>
+    <string name="music_backup_import_desc">选择备份文件，覆盖式恢复音乐数据</string>
+    <string name="music_backup_scope">备份范围：音乐源 · 听歌记录 · 自建歌单 · 收藏歌单 · 喜欢 · 最近播放 · 歌词/音效/播放等配置</string>
+    <string name="music_backup_local">本机数据</string>
+    <string name="music_backup_export_done">备份成功：%1$s</string>
+    <string name="music_backup_export_failed">备份失败，请重试</string>
+    <string name="music_backup_import_confirm">将恢复 %1$s。\n同名音乐数据会被备份覆盖，是否继续？</string>
+    <string name="music_backup_import_confirm_btn">开始恢复</string>
+    <string name="music_backup_import_done">已恢复 %1$d 项配置，部分设置重启后生效</string>
+    <string name="music_backup_invalid">这不是有效的音乐备份文件</string>
+    <string name="music_backup_read_failed">读取备份失败</string>
+    <string name="music_backup_file_name">mbox_music_backup</string>
 </resources>

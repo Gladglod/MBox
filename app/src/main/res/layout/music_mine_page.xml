@@ -51,11 +51,11 @@
                 android:id="@+id/btnMineSettings"
                 android:layout_width="@dimen/vs_100"
                 android:layout_height="@dimen/vs_100"
-                android:background="@drawable/bg_music_circle_soft"
+                android:background="@drawable/bg_music_action_circle"
                 android:clickable="true"
                 android:contentDescription="@string/audio_settings"
                 android:focusable="true"
-                android:padding="10dp"
+                android:padding="9dp"
                 android:src="@drawable/ic_music_settings_new"
                 android:tint="@color/ui_text_secondary" />
         </LinearLayout>
@@ -131,10 +131,37 @@
                 android:orientation="vertical"
                 android:padding="10dp">
 
-                <com.github.tvbox.osc.ui.widget.MusicCoverView
-                    android:id="@+id/ivMineFav"
+                <!-- 斜堆叠：3 张正方形封面错位叠放，避免扁条拉伸变形 -->
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/mine_stat_cover" />
+                    android:layout_height="@dimen/mine_stat_stack_h"
+                    android:clipChildren="false">
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineFavBack"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:rotation="-12"
+                        android:translationX="-14dp"
+                        android:translationY="3dp" />
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineFavMid"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:rotation="12"
+                        android:translationX="14dp"
+                        android:translationY="3dp" />
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineFavFront"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:translationY="-2dp" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -155,11 +182,10 @@
                         android:textSize="@dimen/type_body" />
 
                     <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_play_fill"
-                        android:tint="@color/ui_text_secondary" />
+                        android:src="@drawable/ic_mine_play_round" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -176,10 +202,37 @@
                 android:orientation="vertical"
                 android:padding="10dp">
 
-                <com.github.tvbox.osc.ui.widget.MusicCoverView
-                    android:id="@+id/ivMineRecent"
+                <!-- 斜堆叠：3 张正方形封面错位叠放，避免扁条拉伸变形 -->
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/mine_stat_cover" />
+                    android:layout_height="@dimen/mine_stat_stack_h"
+                    android:clipChildren="false">
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineRecentBack"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:rotation="-12"
+                        android:translationX="-14dp"
+                        android:translationY="3dp" />
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineRecentMid"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:rotation="12"
+                        android:translationX="14dp"
+                        android:translationY="3dp" />
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineRecentFront"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:translationY="-2dp" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -200,11 +253,10 @@
                         android:textSize="@dimen/type_body" />
 
                     <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_play_fill"
-                        android:tint="@color/ui_text_secondary" />
+                        android:src="@drawable/ic_mine_play_round" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -219,10 +271,37 @@
                 android:orientation="vertical"
                 android:padding="10dp">
 
-                <com.github.tvbox.osc.ui.widget.MusicCoverView
-                    android:id="@+id/ivMineLocal"
+                <!-- 斜堆叠：3 张正方形封面错位叠放，避免扁条拉伸变形 -->
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/mine_stat_cover" />
+                    android:layout_height="@dimen/mine_stat_stack_h"
+                    android:clipChildren="false">
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineLocalBack"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:rotation="-12"
+                        android:translationX="-14dp"
+                        android:translationY="3dp" />
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineLocalMid"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:rotation="12"
+                        android:translationX="14dp"
+                        android:translationY="3dp" />
+
+                    <com.github.tvbox.osc.ui.widget.MusicCoverView
+                        android:id="@+id/ivMineLocalFront"
+                        android:layout_width="@dimen/mine_stat_stack_size"
+                        android:layout_height="@dimen/mine_stat_stack_size"
+                        android:layout_gravity="center"
+                        android:translationY="-2dp" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -243,11 +322,10 @@
                         android:textSize="@dimen/type_body" />
 
                     <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_play_fill"
-                        android:tint="@color/ui_text_secondary" />
+                        android:src="@drawable/ic_mine_play_round" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

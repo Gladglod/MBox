@@ -98,6 +98,6 @@
         android:contentDescription="@string/mine_title"
         android:focusable="true"
         android:padding="15dp"
-        android:src="@drawable/ic_music_settings"
-        android:tint="@color/ui_text_primary" />
+        android:src="@drawable/ic_music_user"
+        android:tint="@color/ui_text_secondary" />
 </LinearLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 我音乐魔改图标：酷我黄圆角方底 + 深色均衡器声波 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#FFC107"
+        android:pathData="M24,0 H72 A24,24 0 0 1 96,24 V72 A24,24 0 0 1 72,96 H24 A24,24 0 0 1 0,72 V24 A24,24 0 0 1 24,0 Z" />
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M24,0 H72 A24,24 0 0 1 96,24 C70,46 26,46 0,24 A24,24 0 0 1 24,0 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2B2118"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:pathData="M25,40 V58 M36.5,30 V68 M48,20 V78 M59.5,32 V66 M71,42 V56" />
+</vector>

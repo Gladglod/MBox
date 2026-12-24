@@ -4,19 +4,30 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.github.tvbox.osc.R;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
@@ -61,6 +72,52 @@ public class MusicCoverView extends View {
     /** 正在加载的封面地址，用于去重和取消上一次请求 */
     private String coverUrl;
     private CustomTarget<Bitmap> coverTarget;
+    /** 当前在途/最近一次 Glide 请求的目标边长与规范化 URL，用于判断是否需要更高清档位 */
+    private int requestedSize;
+    private String requestedUrl;
+    /** 当前 cover 已解码的边长与规范化 URL，防止小尺寸位图在大视图里继续显示 */
+    private int loadedSize;
+    private String loadedUrl;
+    /** 内置封面插画占位：按 label 稳定选一张，不再只画首字母 */
+    private static final int[] DEFAULT_ART_RES = {
+            R.drawable.ic_music_art_default_1, R.drawable.ic_music_art_default_2,
+            R.drawable.ic_music_art_default_3, R.drawable.ic_music_art_default_4
+    };
+    private Drawable defaultArt;
+    private int defaultArtRes;
+
+    /** 可视窗口裁剪结果复用对象，滚动回调里不 new 对象 */
+    private final Rect visibleRect = new Rect();
+    private ViewTreeObserver scrollObserver;
+    private boolean scrollListening;
+    private boolean viewportCheckScheduled;
+    private long lastScrollSyncMs;
+    private final Runnable viewportCheckRunnable = new Runnable() {
+        @Override
+        public void run() {
+            viewportCheckScheduled = false;
+            syncViewportCover();
+        }
+    };
+    private final ViewTreeObserver.OnScrollChangedListener scrollChangedListener =
+            new ViewTreeObserver.OnScrollChangedListener() {
+                @Override
+                public void onScrollChanged() {
+                    long now = SystemClock.uptimeMillis();
+                    // 滚动中限频到 ~80ms 一次；松手后尾部还有一次兜底同步
+                    if (now - lastScrollSyncMs >= 80) {
+                        lastScrollSyncMs = now;
+                        scheduleViewportCheck(0);
+                    } else {
+                        scheduleViewportCheck(80 - (now - lastScrollSyncMs));
+                    }
+                }
+            };
+
+    private static final Pattern KG_SIZE_DIR = Pattern.compile("/(120|150|200|240|300|400)(?=/)");
+    private static final Pattern KW_JPG_SUFFIX = Pattern.compile("_\\d+(?=\\.jpg)");
+    private static final Pattern TX_IMAGE_VIEW = Pattern.compile("w/\\d+/h/\\d+");
+    private static final Pattern TX_PATH_TAIL = Pattern.compile("/\\d+(\\?.*)?$");
 
     public MusicCoverView(Context context) {
         this(context, null);
@@ -74,6 +131,18 @@ public class MusicCoverView extends View {
         super(context, attrs, defStyleAttr);
         glyphPaint.setTextAlign(Paint.Align.CENTER);
         glyphPaint.setFakeBoldText(true);
+        // 用硬件 Outline 圆角裁剪替代 onDraw 里的 canvas.clipPath：GPU 直接裁剪，滚动每帧省掉路径裁剪开销
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                int w = getWidth();
+                int h = getHeight();
+                float r = circular ? Math.min(w, h) / 2f
+                        : radiusDp * getResources().getDisplayMetrics().density;
+                outline.setRoundRect(0, 0, w, h, r);
+            }
+        });
+        setClipToOutline(true);
     }
 
     /**
@@ -128,23 +197,52 @@ public class MusicCoverView extends View {
             clearCover();
             return;
         }
-        if (url.equals(coverUrl)) return;
+        if (url.equals(coverUrl)) {
+            startCoverLoad();
+            return;
+        }
         coverUrl = url;
         cover = null;
-        invalidate();
+        loadedSize = 0;
+        loadedUrl = null;
         startCoverLoad();
+        invalidate();
+    }
+
+    /**
+     * 未测量完成（宽高为 0）时返回 0，绝不退回 32px 兜底。
+     * 按 16px 步进桶紧贴真实显示像素（同类行/卡宽度一致，桶一致仍稳定命中 Glide 缓存），上限 640px，
+     * 避免小卡超采到过大位图导致每帧缩放绘制负载过高。
+     */
+    private int targetSizePx() {
+        int maxDim = Math.max(getWidth(), getHeight());
+        if (maxDim <= 0) return 0;
+        int bucket = ((maxDim + 15) / 16) * 16;
+        return Math.max(128, Math.min(640, bucket));
     }
 
     private void startCoverLoad() {
-        if (TextUtils.isEmpty(coverUrl) || !isAttachedToWindow()) return;
-        // 缩略图最大 200px 足够，52dp 的封面用不了更大
-        int size = Math.max(32, Math.min(200, Math.max(getWidth(), getHeight())));
+        // 严格门控：必须真正落在屏幕且未被父容器（ScrollView/HorizontalScrollView）裁剪掉才发起请求
+        if (TextUtils.isEmpty(coverUrl) || !isInVisibleViewport()) return;
+        final int size = targetSizePx();
+        if (size <= 0) return;
+        final String resolved = resolveCoverUrl(coverUrl, size);
+        // 已有同档且像素足够的封面，或在途请求就是该尺寸：直接复用，避免重复解码
+        if (cover != null && TextUtils.equals(loadedUrl, resolved) && loadedSize >= size) return;
+        if (coverTarget != null && requestedSize == size && TextUtils.equals(requestedUrl, resolved)) return;
+
+        requestedSize = size;
+        requestedUrl = resolved;
+        final String rawUrl = coverUrl;
         try {
             if (coverTarget != null) Glide.with(this).clear(coverTarget);
             coverTarget = new CustomTarget<Bitmap>(size, size) {
                 @Override
                 public void onResourceReady(@NonNull Bitmap resource,
                                             @Nullable Transition<? super Bitmap> transition) {
+                    if (!rawUrl.equals(coverUrl)) return;
+                    loadedSize = size;
+                    loadedUrl = resolved;
                     cover = resource;
                     invalidate();
                     if (coverListener != null) coverListener.onCoverLoaded(resource);
@@ -156,7 +254,7 @@ public class MusicCoverView extends View {
                     invalidate();
                 }
             };
-            Glide.with(this).asBitmap().load(coverUrl)
+            Glide.with(this).asBitmap().load(resolved)
                     .override(size, size)
                     .into(coverTarget);
         } catch (Throwable ignored) {
@@ -167,12 +265,61 @@ public class MusicCoverView extends View {
     private void clearCover() {
         coverUrl = null;
         cover = null;
+        requestedSize = 0;
+        requestedUrl = null;
+        loadedSize = 0;
+        loadedUrl = null;
         try {
             if (coverTarget != null) Glide.with(this).clear(coverTarget);
         } catch (Throwable ignored) {
         }
         coverTarget = null;
         invalidate();
+    }
+
+    /**
+     * 按目标像素把封面 URL 映射到平台对应的高清/缩略规格。
+     * 分档稳定：小档统一 300px 源图、大档统一 500~600px 源图，URL 本身不同 → Glide 缓存 key 天然隔离，
+     * 列表小图缓存永远不会被网格/详情大图误用；同时避免网易拉几 MB 原图、酷狗只拿 240px、QQ 只拿 300px。
+     */
+    public static String resolveCoverUrl(String url, int targetPx) {
+        if (TextUtils.isEmpty(url)) return url;
+        try {
+            String lower = url.toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains("kgimg.com") || lower.contains("kugou.com")) {
+                String spec = targetPx <= 200 ? "300" : (targetPx <= 380 ? "400" : "500");
+                if (url.contains("{size}")) return url.replace("{size}", spec);
+                return KG_SIZE_DIR.matcher(url).replaceAll(spec);
+            }
+            if (lower.contains("kuwo.cn") && lower.endsWith(".jpg")) {
+                // 酷我歌单后缀 _120 才是真 120px，_500 服务端上限也是 300；统一 _500 让列表/网格共享同一张最优源图
+                if (KW_JPG_SUFFIX.matcher(url).find()) {
+                    return KW_JPG_SUFFIX.matcher(url).replaceFirst("_500");
+                }
+                return url;
+            }
+            if (lower.contains("y.qq.com") || lower.contains("qpic.y.qq.com")) {
+                // qpic 路径档只支持官方固定尺寸（400 会 400 Bad Request），保持 300 / 600 两档
+                String spec = targetPx <= 240 ? "300" : "600";
+                if (url.contains("imageView2")) {
+                    return TX_IMAGE_VIEW.matcher(url).replaceFirst("w/" + spec + "/h/" + spec);
+                }
+                Matcher m = TX_PATH_TAIL.matcher(url);
+                if (m.find()) {
+                    String tail = m.group(1) == null ? "" : m.group(1);
+                    return url.substring(0, m.start()) + "/" + spec + tail;
+                }
+                return url;
+            }
+            if (lower.contains("music.126.net")) {
+                String spec = targetPx <= 200 ? "300" : (targetPx <= 380 ? "400" : "500");
+                int q = url.indexOf('?');
+                String base = (q >= 0 ? url.substring(0, q) : url).replace("http://", "https://");
+                return base + "?param=" + spec + "y" + spec;
+            }
+        } catch (Throwable ignored) {
+        }
+        return url;
     }
 
     @Override
@@ -193,13 +340,126 @@ public class MusicCoverView extends View {
                 Math.max(w, h) * 0.78f,
                 new int[]{0x33FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
 
-        if (!TextUtils.isEmpty(coverUrl) && cover == null) startCoverLoad();
+        invalidateOutline();
+        if (defaultArt != null) defaultArt.setBounds(0, 0, w, h);
+        // 横向 LinearLayout 里几十屏外的子项也会回调 onSizeChanged，这里绝不直接加载，只排一次可视窗口检查
+        scheduleViewportCheck(0);
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (!TextUtils.isEmpty(coverUrl) && cover == null) startCoverLoad();
+        // 统一由 syncVisibilityLoad 按可见性决定注册时机，隐藏页不挂全局滚动监听
+        syncVisibilityLoad();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(viewportCheckRunnable);
+        viewportCheckScheduled = false;
+        detachScrollListener();
+        releaseHiddenCover();
+        super.onDetachedFromWindow();
+    }
+
+    private void attachScrollListener() {
+        if (scrollListening || !isAttachedToWindow()) return;
+        ViewTreeObserver observer = getViewTreeObserver();
+        if (observer != null && observer.isAlive()) {
+            observer.addOnScrollChangedListener(scrollChangedListener);
+            scrollObserver = observer;
+            scrollListening = true;
+        }
+    }
+
+    private void detachScrollListener() {
+        if (!scrollListening) return;
+        if (scrollObserver != null && scrollObserver.isAlive()) {
+            scrollObserver.removeOnScrollChangedListener(scrollChangedListener);
+        }
+        scrollObserver = null;
+        scrollListening = false;
+    }
+
+    @Override
+    protected void onVisibilityChanged(@NonNull View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        syncVisibilityLoad();
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        syncVisibilityLoad();
+    }
+
+    private void syncVisibilityLoad() {
+        if (!isAttachedToWindow()) return;
+        if (isShown() && getWindowVisibility() == VISIBLE) {
+            // 页面可见才挂全局滚动监听：ViewTreeObserver 广播是窗口级的，
+            // 纯滚动只更新 RenderNode 偏移，不一定重调子 View onDraw，需监听树滚动增删封面
+            attachScrollListener();
+            // 页面重新可见时只恢复屏幕内的封面，屏幕外等滚动到窗口内再加载
+            scheduleViewportCheck(0);
+        } else {
+            // GONE 页不会 detach，不反注册会让首页每次滚动都回调所有隐藏页的封面（O(N) 调度开销）
+            detachScrollListener();
+            removeCallbacks(viewportCheckRunnable);
+            viewportCheckScheduled = false;
+            releaseHiddenCover();
+        }
+    }
+
+    private void scheduleViewportCheck(long delayMs) {
+        if (!isAttachedToWindow() || viewportCheckScheduled) return;
+        viewportCheckScheduled = true;
+        if (delayMs <= 0) post(viewportCheckRunnable);
+        else postDelayed(viewportCheckRunnable, delayMs);
+    }
+
+    /**
+     * 当前是否足够显示在屏幕可视窗口内（加载门槛：横向/纵向可见部分均 >= 25%）。
+     * HorizontalScrollView 右侧几十屏外的卡片 isShown() 仍是 true，但 getGlobalVisibleRect 会返回 false。
+     */
+    private boolean isInVisibleViewport() {
+        return isInVisibleViewport(0.25f);
+    }
+
+    private boolean isInVisibleViewport(float minVisibleRatio) {
+        if (!isAttachedToWindow() || !isShown() || getWindowVisibility() != VISIBLE) return false;
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) return false;
+        if (!getGlobalVisibleRect(visibleRect)) return false;
+        return visibleRect.width() >= w * minVisibleRatio && visibleRect.height() >= h * minVisibleRatio;
+    }
+
+    private void syncViewportCover() {
+        if (!isAttachedToWindow()) return;
+        if (isInVisibleViewport(0.25f)) {
+            startCoverLoad();
+        } else if ((cover != null || coverTarget != null) && !isInVisibleViewport(0f)) {
+            // 加载用 25% 门槛、释放用 0%（完全滑出）门槛，中间留出缓冲带避免边缘来回抖动反复解码
+            releaseHiddenCover();
+        }
+    }
+
+    /**
+     * 页面切到 GONE / 窗口不可见时释放位图与 Glide target（保留 coverUrl），
+     * 防止单 Activity 多页面模式下隐藏页的成百上千张封面继续占内存和 GPU 纹理预算。
+     */
+    private void releaseHiddenCover() {
+        try {
+            if (coverTarget != null) Glide.with(this).clear(coverTarget);
+        } catch (Throwable ignored) {
+        }
+        coverTarget = null;
+        requestedSize = 0;
+        requestedUrl = null;
+        loadedSize = 0;
+        loadedUrl = null;
+        cover = null;
+        invalidate();
     }
 
     public void setCornerRadiusDp(float dp) {
@@ -226,15 +486,38 @@ public class MusicCoverView extends View {
         if (width <= 0 || height <= 0) return;
 
         canvas.save();
-        canvas.clipPath(clipPath);
+        // 硬件加速下圆角裁剪已由 setClipToOutline 完成，不再每帧走昂贵的 clipPath；软件渲染才走路径裁剪
+        if (!isHardwareAccelerated()) canvas.clipPath(clipPath);
 
         if (cover != null) {
             drawBitmapCover(canvas, width, height);
         } else {
+            // 兜底：只有确认处于可视窗口内才补发请求，屏幕外绝不触发
+            if (coverTarget == null && !TextUtils.isEmpty(coverUrl) && isInVisibleViewport()) {
+                startCoverLoad();
+            }
+            drawDefaultArt(canvas, width, height);
+        }
+        canvas.restore();
+    }
+
+    private void drawDefaultArt(Canvas canvas, int width, int height) {
+        int res = DEFAULT_ART_RES[(label.hashCode() & 0x7fffffff) % DEFAULT_ART_RES.length];
+        if (defaultArt == null || defaultArtRes != res) {
+            defaultArtRes = res;
+            try {
+                defaultArt = getContext().getDrawable(res).mutate();
+            } catch (Throwable ignored) {
+                defaultArt = null;
+            }
+        }
+        if (defaultArt != null) {
+            defaultArt.setBounds(0, 0, width, height);
+            defaultArt.draw(canvas);
+        } else {
             drawGradientCover(canvas, width, height);
             drawInitial(canvas, width, height);
         }
-        canvas.restore();
     }
 
     private void drawGradientCover(Canvas canvas, int width, int height) {

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网音乐魔改图标：网易云红圆角方底 + 黑胶唱片纹与唱臂 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#EC4141"
+        android:pathData="M24,0 H72 A24,24 0 0 1 96,24 V72 A24,24 0 0 1 72,96 H24 A24,24 0 0 1 0,72 V24 A24,24 0 0 1 24,0 Z" />
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M24,0 H72 A24,24 0 0 1 96,24 C70,46 26,46 0,24 A24,24 0 0 1 24,0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M77,53 A29,29 0 1,0 19,53 A29,29 0 1,0 77,53 Z M59,53 A11,11 0 1,0 37,53 A11,11 0 1,0 59,53 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#EC4141"
+        android:strokeWidth="1.6"
+        android:pathData="M71,53 A23,23 0 1,0 25,53 A23,23 0 1,0 71,53 Z M65,53 A17,17 0 1,0 31,53 A17,17 0 1,0 65,53 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:pathData="M72,26 L59,57" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M80,26 A8,8 0 1,0 64,26 A8,8 0 1,0 80,26 Z" />
+</vector>

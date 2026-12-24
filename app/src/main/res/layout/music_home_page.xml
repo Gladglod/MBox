@@ -56,6 +56,8 @@
             android:layout_marginLeft="14dp"
             android:layout_weight="1"
             android:background="@drawable/bg_music_search"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="12dp"
@@ -64,11 +66,11 @@
             android:paddingRight="10dp">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_music_search"
-                android:tint="@color/music_search_icon" />
+                android:tint="@color/ui_text_secondary" />
 
             <EditText
                 android:id="@+id/etMusicSearch"
@@ -78,6 +80,9 @@
                 android:layout_marginLeft="8dp"
                 android:layout_weight="1"
                 android:background="@null"
+                android:clickable="false"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
                 android:hint="@string/music_search_hint_full"
                 android:imeOptions="actionSearch"
                 android:importantForAutofill="no"
@@ -94,11 +99,11 @@
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
+                android:clickable="false"
+                android:focusable="false"
                 android:padding="5dp"
                 android:src="@drawable/ic_music_close"
-                android:tint="@color/ui_text_tertiary"
+                android:tint="@color/ui_text_secondary"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -108,17 +113,17 @@
             android:layout_height="@dimen/music_refresh_btn"
             android:layout_marginStart="10dp"
             android:layout_marginLeft="10dp"
-            android:background="@drawable/bg_music_circle_soft"
+            android:background="@drawable/bg_music_action_circle"
             android:clickable="true"
             android:focusable="true">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_music_refresh_note"
-                android:tint="@color/ui_text_primary" />
+                android:src="@drawable/ic_music_refresh"
+                android:tint="@color/ui_text_secondary" />
         </FrameLayout>
     </LinearLayout>
 
@@ -268,11 +273,13 @@
             </LinearLayout>
 
             <ScrollView
+                android:id="@+id/listScroll"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
                 android:fillViewport="true"
+                android:saveEnabled="false"
                 android:scrollbars="none">
 
                 <LinearLayout

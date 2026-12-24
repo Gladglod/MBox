@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 半屏抽屉背景：只有上面两个角是圆的 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/music_track_sheet_bg" />
-    <corners android:topLeftRadius="@dimen/shape_expressive_large" android:topRightRadius="@dimen/shape_expressive_large" />
-</shape>
+<!-- 半屏抽屉背景：半透明玻璃(dialog_panel_bg) + 主题色薄描边 + 顶部高光 + 上面两个 28dp 圆角 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:topLeftRadius="@dimen/shape_expressive_large" android:topRightRadius="@dimen/shape_expressive_large" />
+            <solid android:color="@color/music_sheet_glass_bg" />
+            <stroke android:width="1dp" android:color="?attr/uiAccentIndicatorStroke" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:topLeftRadius="@dimen/shape_expressive_large" android:topRightRadius="@dimen/shape_expressive_large" />
+            <gradient android:angle="270" android:startColor="@color/glass_card_highlight" android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

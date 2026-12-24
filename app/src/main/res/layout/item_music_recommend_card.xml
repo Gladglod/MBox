@@ -64,17 +64,17 @@
             android:id="@+id/btnCardPlay"
             android:layout_width="@dimen/music_card_play"
             android:layout_height="@dimen/music_card_play"
-            android:background="@drawable/bg_music_circle"
+            android:background="@drawable/bg_music_action_circle"
             android:clickable="true"
             android:focusable="true">
 
             <ImageView
-                android:layout_width="@dimen/vs_40"
-                android:layout_height="@dimen/vs_40"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_music_play_fill"
-                android:tint="@color/music_on_tone" />
+                android:tint="?attr/uiAccent" />
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>

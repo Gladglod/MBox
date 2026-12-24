@@ -53,14 +53,14 @@
 | `PAGE_SEARCH` | 11 | 搜索 | `music_search_page.xml` |
 | `PAGE_CUSTOM_PLAYLIST` | 12 | 自建歌单详情 | `music_playlist_detail_page.xml` |
 | `PAGE_COLLECTION_DETAIL` | 13 | 类「喜欢」集合详情 | `music_collection_detail_page.xml` |
-| `PAGE_PLAYLIST_LIST` | 14 | 全部歌单 | `music_playlist_list_page.xml` |
+| `PAGE_PLAYLIST_LIST` | 14 | 宝藏歌单（平台列表 / 平台歌单两级） | `music_playlist_list_page.xml` |
 | `PAGE_PLAY_SETTINGS` | 15 | 播放设置 | `music_play_settings_page.xml` |
 | `PAGE_DESKTOP_LYRIC` | 16 | 桌面歌词 | `music_desktop_lyric_page.xml` |
 | `PAGE_MUSIC_STATS` | 17 | 听歌画像 | `music_stats_page.xml` |
 | `PAGE_QUALITY` | 18 | 音质选择 | `music_quality_settings_page.xml` |
 | `PAGE_EFFECT` | 19 | 音效 | `music_effect_page.xml` |
 
-返回键在 `onBackPressed()` 里按页面层级逐层退；全部歌单页的搜索框展开时先收搜索框再退出。
+返回键在 `onBackPressed()` 里按页面层级逐层退；宝藏歌单页（`PAGE_PLAYLIST_LIST`）内依次判断：搜索框展开先收搜索框 → 平台歌单级退回平台级（`exitPlPlatform()`）→ 退回进入来源页。从歌单详情（`PAGE_COLLECTION_DETAIL`）返回 `PAGE_PLAYLIST_LIST` 时不重走路由入口，保留当前平台层级与滚动位置。
 
 ## 二、界面与功能设计
 
@@ -81,7 +81,7 @@
    这一行用 `SnapHorizontalScrollView`：松手 140ms 后把 `scrollX` 吸附到最近一张卡的左边缘，
    卡片不会停在两张之间。
 2. **偶遇心动单曲**：5 张横向小卡，每块 3 首；刷新键重新抽 5 组。
-3. **宝藏歌单**：各平台歌单随机汇总，点卡片进歌单详情；右侧箭头进「全部歌单」页。
+3. **宝藏歌单**：各平台歌单随机汇总，点卡片进歌单详情；右侧箭头进宝藏歌单页（平台列表 → 平台歌单两级）。
 
 内容由 `loadHomeFeed()` 从五个平台各取一个榜单后随机汇总，不再只取第一个平台的 8 首；
 网络失败时用各平台榜单兜底。
@@ -99,8 +99,13 @@
 - **封面与环境色背景**：`MusicCoverView` 解码封面后取主色（12 个色相桶按「饱和度 × 明度」加权投票，
   跳过近黑/近白/无彩色）→ 降饱和提亮 → 与 `ui_bg` 混 58% → 以 `(w/2, 0.30h)` 画径向渐变，
   底部再叠一层回到底色的线性遮罩。没有封面时用标题哈希出的占位色。
-- **信息区**：歌名、歌手、音质 chip、音源 chip。
-- **控制区**：收藏（空心/实心心形）、队列、更多（竖排三点）、进度条与时间、上一首/播放暂停/下一首。
+- **信息区**：歌名、歌手、音质 chip、音源 chip 同排展示，位于 `coverBlock` 内、封面下方。
+  - 封面尺寸 `music_player_cover=220dp`（由 300dp 缩下）：300dp 会把歌词 `tvLyric` 与引擎状态 `tvEngineStatus` 挤出 `coverBlock`，导致作者/音质/来源标签行贴底、下半部分看似被遮挡；缩为 220dp 并收紧 `tvSongTitle` marginTop 12dp、`tvLyric` marginTop 14dp 后全部行完整落在 `coverBlock` 内。
+  - `tvSongArtist` 改 `wrap_content` + `maxWidth=200dp`（不再 `layout_weight=1` 把标签推远）；`tvQualityChip` / `tvSourceChip` 为 22dp 高胶囊（`bg_music_ch_label_chip`：`glass_row_fill` 底 + `1dp ?attr/uiAccentIndicatorStroke` + 12dp 圆角 + 顶部高光层），无上下 padding、`center_vertical`。
+  - **向上抽屉统一新玻璃 UI**（22:45 统一轮）：全部 17 个 `music_*_sheet.xml` 面板底统一为「半透明玻璃 + `1dp ?attr/uiAccentIndicatorStroke` 主题色薄描边 + 顶部 28dp 圆角 + `glass_card_highlight` 高光」，填充用专用 `music_sheet_glass_bg`（日 #F2F6F9FB≈95% / 夜 #E31D202A≈88%，比 `dialog_panel_bg` 更实、有通透质感又不透出背后文字）；`bg_music_sheet` 与 `bg_music_glass_sheet` 两者定义一致。
+    - **圆角缺口透色修复**：抽屉原本是「上半 scrim `#66000000` (weight=1) + 下半 panel」，scrim 不覆盖 panel 背后，panel 顶部两个圆角缺口直接透出未压暗的播放页内容（浅青环境色 + 黑色歌名），看起来像圆角被填了奇怪颜色。改为**根 LinearLayout 铺满全屏 `#66000000` 暗底、scrim View 背景改 `@android:color/transparent`**（仍可点击 dismiss），圆角缺口透出的是统一压暗后的背景，上下一致无色差。播放页歌单面板 `music_playlist_panel.xml` 同为「上半 `panelScrim` + 下半 `panelContainer`」，但它是常驻 include 进主布局、靠 `showPanel()`/`hidePanel()` 切换显隐，故给根加 `playlistPanelRoot`，`panelScrim` 背景改透明，`showPanel()` 设根 `0x66000000` 全屏暗底、`hidePanel()` 清回 `Color.TRANSPARENT`（暗底随显隐，避免关闭后遮住播放页）。
+    - **主题色勾选圈**：`item_music_quality_option.xml`、`music_timer_sheet.xml` 及 `AudioPlayerActivity`（歌词来源/定时抽屉）原有 `bg_music_sheet_check_on/off` 全部替换为 `bg_check_circle_on/off`（`?attr/uiAccent` 主题色实心 + 白勾 / `ui_text_tertiary` 描边空心）；旧 `bg_music_sheet_check_*` drawable 内容也同步为主题色作兜底。
+- **控制区**：收藏（空心/实心心形）、队列、更多（竖排三点）、进度条与时间、上一首/播放暂停/下一首。三个点图标 `ic_music_more_vertical_new`（与 `ic_music_more_vert` 同步）圆点半径 1.8→2.1、纵向拉开到 2.8~21.2，视觉高度与心形/队列图标对齐。
 - **上下滑切歌**：`SwipeCardLayout` 在纵向位移超过 `touchSlop` 且大于横向 1.2 倍时接管手势，
   内容跟手平移 + 透明度渐变；超过 `max(72dp, 屏高 15%)` 或速度 900px/s 滑出后切歌，
   新卡片从反方向滑回；落点在进度条上时不接管，歌词展开时关闭滑切。
@@ -160,11 +165,34 @@
 | 最近播放歌单 | `music_recent_playlists`（上限 50，按 platform+id 去重） | 播放歌单时自动写入 |
 | 平台歌单 | `PlatformApi.playlists()` / `playlistsAll()` | 首页宝藏歌单、全部歌单页 |
 
-- **自建歌单详情**：模板对齐「喜欢」页，ID 前缀 `plt*`；菜单抽屉支持从最近添加、排序、重命名、删除歌单。
+- **自建歌单详情**：模板对齐「喜欢」页，ID 前缀 `plt*`；菜单抽屉支持设置歌单封面、从最近添加、排序、重命名、删除歌单。
+  - **自定义封面**：`CustomPlaylist.cover` 复用 `PREF_CUSTOM_PLAYLISTS` JSON 持久化。入口有两处：详情页大封面 `ivPltBigCover` 点击、右上三点菜单 `btnPltMenuCover`「设置歌单封面」（`ic_music_image`），都打开 `music_playlist_cover_sheet.xml` 抽屉（`REQUEST_PICK_PLAYLIST_COVER = 0x63`）。
+    - 「从相册选图」走 `ACTION_GET_CONTENT` (`image/*`)，`saveAlbumCoverToLocal(Uri, String)` 按 `inJustDecodeBounds` 采样、居中裁剪正方形、缩放为 `512×512` JPEG（质量 90）保存到 `FileUtils.getRootPath()/playlist_covers/<playlistId>_<timestamp>.jpg`，并删除同歌单旧文件；`onActivityResult` 回写路径。
+    - 「选用歌曲封面」用 `gvPltCoverSongs`（3 列 `item_music_cover_pick`）列出歌单内 `track.cover` 非空的歌曲，点某首即把该曲封面写入 `target.cover`。
+    - 「恢复默认封面」写空串 `""`；`setCustomPlaylistCover(String)` 统一 `saveCustomPlaylists` + `buildMinePage()` + `buildPlaylistDetailPage()`，详情页大封面与我的页行封面（`addMinePlaylistRow` 优先 `playlistCover`，否则回退 `firstCoveredTrackCover`）同步刷新。
 - **类「喜欢」集合详情**（`PAGE_COLLECTION_DETAIL`）：大封面 + 副标题 + 标题 + 播放全部/搜索/批量
   （分享按钮为占位 toast），首页推荐卡与平台歌单共用。首页推荐卡没有平台歌单 id 时自动隐藏收藏按钮。
-- **全部歌单页**：按平台分组两列网格，分组可折叠；每平台拉 3 页（实测共 500+ 歌单）。
-  右上角放大镜展开为本页过滤搜索，按歌单名 / 歌手 / 平台名匹配，不重新请求网络。
+- **宝藏歌单页**（`PAGE_PLAYLIST_LIST`）：改为两级结构，不再一次性全平台拉 3 页混排。
+  - 第一级「平台列表」：展示 `browsePlatforms()` 五个平台，网格两列（`item_music_platform_grid`）或列表行（`item_music_platform_row`）切换，图标用自绘魔改 Vector（`ic_music_pf_kg/kw/tx/wy/mg.xml`：蓝底狗头、黄底声波、绿底音符、红底黑胶唱臂、品红 M 声波）。无需网络请求，秒开。
+  - 第二级「平台歌单」：点平台进 `plSelectedPlatform`，`PlatformApi.playlists(platform, page, 36, cb)` 按需分页拉取 + 底部「加载更多」，按 `id` 去重；网格两列（`item_music_playlist_grid` + `GlassSurface.card`）或列表行（`item_music_playlist_row` + `GlassSurface.listRow`）切换。会话内用 `plListCache` / `plPageCache` 缓存各平台已拉页，来回切平台不重拉。
+  - 两级切换状态分别持久化到 `PREF_SETTINGS` 的 `music_pl_platform_grid` / `music_pl_song_grid`（默认 true 网格），顶栏 `btnPlViewToggle` 为玻璃圆钮（`GlassSurface.circle`）。切换请求用 `plPageLoadToken` + `plSelectedPlatform` 双重校验防串数据。
+  - 右上角放大镜展开本页过滤：平台级匹配平台中文/英文名，歌单级匹配歌单名 / 作者 / 平台名，均不重新请求网络。
+  - 搜索栏动画与去重：`plSearchBox` 在 XML 固定 `0dp + weight=1` 占据标题区，开/关只做 `alpha` + `translationX` 属性动画（不再逐帧改 `layoutParams.width`），键盘延后 90ms 弹出避开首段动画；展开时放大镜 GONE，最右端显示 `btnPlSearchCancel`「取消」（调 `closePlaylistSearch()`）。`applyPlaylistFilter()` 用 `plLastRenderKey`（层级+平台+网格模式+关键词）去重，数据回调/切层/切视图时置 null 失效，避免 `setText("")` 与手动调用造成两次全量 `removeAllViews` + inflate。
+- **音乐封面高清与缓存（`MusicCoverView`）**：
+  - 原缺陷：`startCoverLoad()` 硬编码 `min(200px)` 上限，且在 attach 未测量（宽高为 0）时用 `32px` 发请求；32px 小图命中缓存先回调后 `cover != null`，`onSizeChanged` 便不再重试大图 → 网格/列表互切、重启后磁盘缓存命中时封面模糊锁死。
+  - 修复：宽高未测量（`<=0`）不发请求；目标像素按 View 尺寸向上对齐 64px 桶（`128~768px`），取消 200px 上限；记录 `requestedSize/requestedUrl` 与 `loadedSize/loadedUrl`，尺寸变大或源图档位升级时自动重新请求替换小 Bitmap。
+  - URL 源规格归一化 `MusicCoverView.resolveCoverUrl(url, targetPx)`：按小档 300 / 大档 500~600 映射（KG `/120|240/` 等目录段或 `{size}` → 300/500；KW `_数字.jpg` 统一 `_500.jpg`（服务端上限实测 300px），列表/网格共享同一源图缓存；TX `imageView2` `w/h` 或路径尾尺寸 → 300/600；WY `music.126.net` 升 https 并加 `?param=300y300/500y500`，避免拉 1080px 原图）。档位 URL 不同，Glide 内存/磁盘缓存 key 天然隔离，无需清用户缓存。同时修复 `PlatformApi` 酷狗歌单封面读取 `img` 字段（原 `imgurl` 为空）并升级 `/240/`→`/500/`。
+  - 性能与默认占位补充（17:25 反馈后）：`targetSizePx` 改 16px 步进桶（`128~640px`，紧贴实际显示像素避免超采大图）；圆角裁剪改 `ViewOutlineProvider` + `setClipToOutline(true)`，硬件加速下不再每帧 `canvas.clipPath`（仅软件渲染 fallback）。`resolveCoverUrl` 改三档源图：KG/WY 为 300 / 400（`targetPx<=380`）/ 500，TX 严格官方 300（`<=240`）/ 600（qpic 路径档不支持 400 会 400 Bad Request），KW 统一 `_500.jpg`。无封面音乐在 `MusicCoverView` 内按 label hash 稳定绘制 4 张内置扁平插画占位（`ic_music_art_default_1~4.xml`），不再画首字母；无封面歌单由 `firstCoveredTrackCover(tracks)` 取「第一个 cover 非空的歌曲封面」（跳过首曲也无封面的情况），接入 `openPlatformCollection` / `reloadCollection`（回填本地收藏/最近歌单空 cover）、自建歌单详情/我的页行/添加到歌单/批量行及推荐汇总歌单。
+  - **可视窗口门控与离屏释放（18:00 首页越滚越卡根因治理）**：根因是首页 `playlistContainer` 用单个横向 `LinearLayout` 一次性塞入 `playlistsAll` 约 180 个歌单卡（加上推荐/单曲卡首屏约 200+ 个 attached 且 `isShown()==true` 的 `MusicCoverView`），而 `onSizeChanged` 与页面可见回调会对所有 `isShown()` 视图调 `startCoverLoad()`，把横向几十屏外的封面也全部下载/解码。HWUI 的 `prepareTree → pinImages` 遍历 `HorizontalScrollView` 全部子 RenderNode 不做屏幕裁剪，导致首屏未滚动 GPU 纹理就达 264 张 / 155.9MB，超过 Skia 99.53MB 纹理预算后帧末清空、每帧重新 `createTexture + memcpy + glTexSubImage2D` 再删纹理（RenderThread 占 97.5% CPU、59% 在 `memcpy`、帧中位 150ms、100% 慢位图上传）。修复要点：
+    - `startCoverLoad()` 统一以 `isInVisibleViewport(0.25f)` 为门槛：`isShown()` + `getWindowVisibility()==VISIBLE` + `getGlobalVisibleRect(visibleRect)` 且横纵可见尺寸均达到 View 自身宽高的 25%（能感知父容器裁剪），横向屏幕外或只露一条边的卡片绝不发请求；移除 `onSizeChanged` 里的直接加载，只在布局后 `scheduleViewportCheck(0)`。
+    - 监听 `ViewTreeObserver.OnScrollChangedListener`（`onAttachedToWindow` 注册、`onDetachedFromWindow` 移除并 `removeCallbacks`），限频约 80ms 做一次 `syncViewportCover()`：达到 25% 可见才加载、完全滑出父容器可视区（0% 门槛）才 `releaseHiddenCover()` 释放位图与 Glide target 并 `invalidate()`。加载/释放门槛留出 25% 缓冲带避免边缘来回抖动反复解码；也不能仅靠 `onDraw` 懒加载，因为纯滚动只偏移父容器 RenderNode、不一定重调子 View 的 `onDraw`。实测首屏静止 5s 进程 IO 增量 0KB，屏外不下载/解码。
+  - **首页横向宝藏歌单先半量预加载 + 滑近末尾按批追加**（20:20 反馈后）：`AudioPlayerActivity` 的 `buildPlaylistSection()` 不再把 `homePlaylistSource` 全部 inflate，首次只渲染 `source.size()/2`（`appendHomePlaylistCards`）；`playlistScroll` 的 `OnScrollChangeListener` + `playlistContainer` 的 `OnLayoutChangeListener`（监听后者因其 `wrap_content` 宽度随追加真实变化）触发 `maybeAppendHomePlaylistCards()`，当距末尾剩余内容 ≤ 2 屏宽时按 `HOME_PL_APPEND_BATCH = 24` 追加一批卡片，用 `homePlaylistMutating` 防重入。追加卡片 inflate 与封面下载解耦：卡片只建视图，封面仍由上面的可视窗口门控按需加载。
+    - `releaseHiddenCover()` 保留 `coverUrl`，滑回屏幕内或回到可见页时从 Glide 缓存重新绑定。高清 URL 分档与 `targetSizePx` 桶未变（不牺牲清晰度）。实测 `emulator-5554`：纹理稳定在 6~10MB（43 张内）、慢位图上传≈0、5 轮滚动+进出页面累计掉帧 2.0%、中位帧耗时 17ms、停手 CPU 0.0~0.9%。
+- **音乐图标 / 播放按钮 / 首页玻璃化统一规范**（21:45 视觉统一轮）：
+  - **图标线性与配色规范**：音乐模块功能性图标统一为 `24×24` 视口、`strokeWidth="1.8"`、`strokeLineCap/Join="round"` 的线性风格，drawable 默认 `strokeColor="@color/ui_text_secondary"`（不要写死 `#FF1F1F1F` / `@android:color/black` / `#FFFFFFFF`），布局按层级用 `android:tint` 指定：主玻璃圆钮（返回/顶栏主钮/播放页主钮）用 `@color/ui_text_primary`；普通功能钮（搜索/刷新/分享/排序/多选/更多/心形未选/歌单内搜索）统一 `@color/ui_text_secondary`；列表末尾弱化箭头 `@color/ui_text_tertiary`；强调态（选中 tab、播放三角、主播放胶囊图标）`?attr/uiAccent`；已收藏心形保留 `music_favorite_red`（代码 `setColorFilter`）。固定浅底抽屉（`music_sheet_*` 系）的图标继续用 `music_sheet_text_*`，不可改 `ui_text_*`。
+  - **24vp 圆润实心图标**：播放/暂停/下一首统一用音乐专属 `ic_music_play_fill` / `ic_music_pause` / `ic_music_next`（不再直接引用视频共享的 `ic_player_play/pause/next`）。心形 `ic_music_heart`（1.8 描边）与 `ic_music_heart_filled`（实心）使用同一条 `pathData`，切换选中态不跳动；`ic_music_favorite_page` 保留「播放页选中只换色不换图形」约定（Java `applyFavoriteIcon` 染色）。底栏右侧与播放页右下跳 `PAGE_MINE` 的按钮统一改用人形线性 `ic_music_user`（原 `ic_music_settings` 是笑脸 path，现 `ic_music_settings` / `ic_music_settings_new` 已统一为标准 1.8 线性齿轮）。`ic_music_refresh` 与 `ic_music_refresh_note` 统一为同一循环刷新线性图标（原唱片音符刷新混用已消除）。`ic_audio_back` 改为 1.8 线性左箭头（13 处返回钮 padding 统一 `9dp`）。
+  - **柔和播放按钮**：`bg_music_play_round.xml` 改为 `?attr/uiAccentSoft` 主题色浅雾填充 + `1dp ?attr/uiAccentIndicatorStroke` 薄描边（原实色 `ui_surface` + 1.5dp 强描边已废弃）；播放三角用 `?attr/uiAccent`，旁边「播放全部」文字统一 `@color/ui_text_primary`（不再用主题色文字）。辅助功能圆钮（分享/搜索/多选/心形/排序/刷新）统一 40dp 圆 + `10dp` padding（图标可视 20dp）+ `@drawable/bg_music_action_circle`（`glass_row_fill` 玻璃底 + 1dp `uiAccentIndicatorStroke`）+ 相邻按钮 `10dp` 间距；首页推荐卡 `btnCardPlay` 去掉 `setBackgroundTintList(tone)` 高饱和染色，改 `GlassSurface.circle` 玻璃圆 + 18dp 主题色小三角。
+  - **首页与乐库玻璃模块**：首页推荐卡（`buildRecommendCard`）、偶遇心动单曲三连卡（`buildTrioCard`）、宝藏歌单小卡（`buildPlaylistCoverCard`）、乐库分组大卡与分组内小格统一 `GlassSurface.card(this)`（内格用 `GlassSurface.listRow(this, false)`），替换原近实白 `bg_music_card`；顶栏刷新键、各分区头右侧刷新/更多钮（`btnSectionAction` 32dp 玻璃圆 + `ui_text_secondary`）、顶栏右侧菜单/批量/设置等辅助钮统一 `GlassSurface.circle`（`applyMusicGlassChrome` 的 `auxCircleIds` 列表统一维护）。分区标题旁的小三角 `ivSectionMark` 缩至 14dp 并用 `?attr/uiAccent` 柔和点缀。
 - 歌单排序按歌单 id 存 `music_playlist_sort`（0 添加顺序 / 1 名称），收藏歌单另有 `music_collection_sort`。
 
 ### 2.9 我的（`PAGE_MINE`）
@@ -196,6 +224,19 @@
 
 **缓存管理**：封面缓存（Glide `cacheDir/glide_cache`，兼容旧 `image_manager_disk_cache`）、
 歌曲缓存（`music_cache` / `music_downloads`）、全部缓存，异步计算大小，清理全部前二次确认。
+
+**备份与同步**（`MusicBackupUtil`，设置页「备份与同步」分组）：音乐数据全部落在独立 SharedPreferences，
+按 SP 文件粒度导出成一份 JSON（`format:1`、`app:"tvboxos_music"`、`prefs:{<spName>:{<key>:{t,v}}}`），
+与视频板块 `BackupUtil` 的 JSON 文本 + 文件选择器方案一致、但不碰全局 Hawk / 视频 DB。
+白名单 `PREF_NAMES` 覆盖音乐源（`lx_music_sources`）、听歌数据（`music_play_history` / `music_recent` /
+`music_last_play`）、自建歌单（`music_custom_playlists`）、收藏歌单（`music_collect_playlists` /
+`music_recent_playlists`）、喜欢（`music_favorites`）、搜索历史、歌词配置/偏移/来源、排序、
+宝藏歌单网格模式、桌面歌词、音效预设与参数、响度、缓存上限、音频兼容等 25 个 SP。
+值类型支持 bool/int/long/float/string/stringset；`preview()` 校验 `app` 标签并统计音乐源、
+听歌记录、自建/收藏歌单、喜欢、配置项数；`restore()` 对白名单内每个 SP 先 `clear()` 再逐条写回
+（覆盖式同步），恢复后调 `loadSources()` 重载音源并提示部分设置重启后生效。
+导出 `ACTION_CREATE_DOCUMENT`（默认名 `mbox_music_backup_yyyyMMdd_HHmm.json`）、
+导入 `ACTION_OPEN_DOCUMENT`（读上限 16MB + 二次确认弹窗）。
 
 ### 2.11 桌面歌词与通知栏
 
@@ -383,6 +424,9 @@
 | 12-20 | 桌面歌词两项调整：① 字体颜色取消 7 个预置色块（删除 `DesktopLyricWindow.COLORS` 与 `dlColorRow` 色块行），设置页改为可点的「字体颜色」行（`rowDlColor` + 圆形色样 `viewDlColorSwatch`），点击弹出调色板抽屉 `music_desktop_lyric_color_sheet.xml`（自绘 `ColorPickerView`：饱和度/明度色块 + 色相条 + 实时预览文字 + 确定/取消），确定后写入 `KEY_COLOR` 并刷新窗口样式；② 桌面歌词显隐改为跟随前后台：`appInForeground` 在 `onStart`/`onStop` 维护，`applyDesktopLyricSetting` 仅在「非前台」或「当前页为 `PAGE_DESKTOP_LYRIC`」时显示，`showPage` 切页时同步显隐——在音乐模块其它页面一律隐藏，退到桌面/其他应用才浮出，进入桌面歌词设置页作为预览显示 |
 | 12-21 | 播放页上下滑切歌动画：环境背景拆成卡片/底层两层，卡片滑开时露出相邻曲目背景色。`music_now_playing_page.xml` 内容 LinearLayout 加 `playerCard` id；`SwipeCardLayout` 新增 `OnSwipeStartListener`（方向确定时回调上滑=-1/下滑=1）；`AudioPlayerActivity` 绑定 `playerCard`，`applyAmbientBackground()` 给卡片与容器各放一份当前环境色，`applyNeighborAmbient(direction)` 按队列相邻项标题算占位色刷到容器底层；`MusicCoverView` 新增静态 `placeholderColorFor(String)`。切歌完成两层复位成新曲当前色，避免新卡滑入串色 |
 | 12-21 | 搜索结果按来源分组改横排 tab：`music_search_page.xml` 在顶栏与结果区之间加固定 `searchResultTabScroll`/`searchResultTabs`（默认 gone）；`renderSearchInto()` 加 `tabHost` 重载，全局搜索把「本地 + 各平台」拆成 `SearchGroup`，tab 文案「来源 · 首数」（新增 `music_search_group_tab`），点 tab 只渲染该组并 `smoothScrollTo` 居中；新搜索/切作用域时 `clearSearchGroups()` 清旧标签，范围搜索仍单列表，首页旧列表面板仍用可折叠分组。`item_music_song_row.xml` 在收藏心右侧加 `btnTrackAddQueue`（`ic_audio_playlist`），点击把曲目追加到当前 `queue` 并提示（`music_panel_added`），不打断正在播放的曲目（新增 `music_add_to_queue` 文案） |
+| 12-24 | 图标/播放按钮/玻璃化视觉统一 + 自定义歌单封面 + 播放页标签行修复：① 音乐功能图标统一 24vp / 1.8dp / round-cap 线性风格并按层级用 `ui_text_primary/secondary/tertiary` 与 `?attr/uiAccent` 着色，播放/暂停/下一首改音乐专属 `ic_music_play_fill/pause/next`，跳 Mine 改人形 `ic_music_user`，`bg_music_play_round` 改 `uiAccentSoft` 柔和浅雾底、辅助圆钮统一 `bg_music_action_circle`，首页推荐/三连/宝藏小卡与乐库分组统一 `GlassSurface.card/listRow`。② 自建歌单支持自定义封面（相册上传裁剪 512×512 存 `FileUtils.getRootPath()/playlist_covers/`、选用歌单内歌曲封面、恢复默认），详情页大封面与我的页行同步，复用 `CustomPlaylist.cover`。③ 播放页封面 `music_player_cover` 300dp→220dp，作者/音质/来源/歌词/引擎行完整显示不遮挡；音质/来源弹窗与标签芯片改 `bg_music_glass_sheet`（不透明 `@color/ui_surface` 防透字）+ `bg_music_ch_label_chip` + 主题色勾选圈 `bg_check_circle_on/off` |
+| 12-24 | 向上抽屉玻璃质感统一与圆角修复：全部 17 个 `music_*_sheet.xml` 面板统一为半透明玻璃（`music_sheet_glass_bg` 日 95%/夜 88% + 1dp `?attr/uiAccentIndicatorStroke` + 顶部高光 + 28dp 顶圆角，`bg_music_sheet`/`bg_music_glass_sheet` 定义一致）；新增全屏暗底（根 LinearLayout `#66000000`、scrim 透明）消除顶部两圆角缺口透出未压暗播放页内容的「奇怪填充色」，播放页歌单面板 `music_playlist_panel.xml` 同理以 `playlistPanelRoot` 随 `showPanel`/`hidePanel` 切换暗底；勾选圈统一 `bg_check_circle_on/off` 主题色；`bg_music_ch_label_chip` 加顶部高光；播放页 `btnDetail` 三点图标 `ic_music_more_vertical_new`/`ic_music_more_vert` 圆点放大拉开与相邻图标等高 |
+| 12-24 | 音乐板块备份与同步：新增 `MusicBackupUtil` 按白名单导出/导入音乐全部 SharedPreferences（音乐源、听歌数据、自建/收藏歌单、喜欢、最近、歌词/音效/播放等 25 个 SP）为 JSON，覆盖式恢复 + 语义统计 + 格式校验；设置页新增「备份与同步」分组（备份音乐数据 / 从备份恢复），走 `ACTION_CREATE_DOCUMENT`/`ACTION_OPEN_DOCUMENT` 与二次确认，恢复后 `loadSources()` 重载音源 |
 
 ## 十一、构建验证
 
@@ -393,3 +437,8 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14"
 
 必须使用 JDK 17（JDK 25 会导致 D8/R8 崩溃）。每次改动后编译通过即可，
 不要求为音乐模块补单元测试；布局改动另用 XML 解析确认 `ScrollView` 只有一个直接子元素。
+| 12-24 | 四项细节修复：① 首页搜索 `etMusicSearch` 设 `clickable/focusable/focusableInTouchMode=false`、`btnClearSearch` 设 `clickable/focusable=false`、`musicSearchBox` 显式 `clickable/focusable=true`，点搜索图标或框即进 `PAGE_SEARCH`；`showKeyboard` 改 `requestFocus()` + `showSoftInput(input,0)` 替代 `SHOW_IMPLICIT`，`openSearchPage` 先收起旧键盘并在切页后 120ms 兜底再弹一次输入法；② `AudioPlayerActivity.toast()` 从系统 `Toast.makeText` 改 `GlassTip.show(this, message)` 并加主线程判断，覆盖全部约 115 处调用；③ 设置页缓存管理/备份与同步/音源三个分组标题 `layout_marginTop` 20dp→12dp；④ 列表面板 `ScrollView` 加 `listScroll` id 与 `saveEnabled=false`，`showListPanel()`/`hideListPanel()` 均 `scrollTo(0,0)`，修复「潮趣日推」→「新歌大赏」继承滚动位置 |
+| 12-24 | 修复「潮趣日推→新歌大赏」滚动位置复用：上次误改 `musicListPanel` 的 `listScroll`，真正入口是首页推荐卡 `buildRecommendCard`→`openCuratedCollection`→`PAGE_COLLECTION_DETAIL`（`music_collection_detail_page.xml` 内无 id 的 ScrollView 包 `colTrackList`），单 Activity 多页面常驻使 `mScrollY` 跨入口继承。给该 ScrollView 加 `colScroll` id + `saveEnabled=false`，`showPage` 切进 `PAGE_COLLECTION_DETAIL` 且 `changed` 时 `colScroll.scrollTo(0,0)`。另修结构残留开销：`MusicCoverView` 原在 `onAttachedToWindow` 无条件注册窗口级 `OnScrollChangedListener`，GONE 页不 detach 导致首页每次滚动广播回调所有隐藏页封面（O(N) 限频与 postDelayed 调度）；改为 `attachScrollListener`/`detachScrollListener` 在 `syncVisibilityLoad` 按可见性动态注册/反注册，隐藏页不再参与滚动广播 |
+| 12-25 | 「我的」页喜欢/最近/本地封面改斜堆叠：原单张 `MusicCoverView` 为 `match_parent` 宽 × 52dp 高扁条且 `buildMinePage` 只 `setLabel` 未设真实封面，默认插画被拉伸变形；改为每个入口 3 张 52dp 正方形 `MusicCoverView`（Front/Mid/Back，旋转 0/±12°、translationX 0/±14dp、translationY -2/+3dp，容器 `mine_stat_stack_h=72dp`、`clipChildren=false`），`bindMineStatStack` 取对应列表前 3 首有封面歌曲铺满、不足用不同 label 默认插画补齐；播放三角换圆润圆角三角 `ic_mine_play_round.xml` + 稍灰 token `mine_stat_play`（日 #7A000000 / 夜 #99FFFFFF，比 `ui_text_secondary` 淡），不再用 `tint` |
+| 12-25 | 乐库平台榜单改两级独立新界面：原 `showBoardList`/`openBoard` 复用首页内嵌 `showListPanel`（左对齐标题），新增 `PAGE_PLATFORM_BOARDS`（`music_platform_boards_page.xml`，居中平台名 + 左返回 + 榜单列表）与 `PAGE_BOARD_TRACKS`（`music_board_tracks_page.xml`，居中榜单名 + 左返回 + 带编号歌曲列表），均整屏隐藏底栏并纳入 `showPage` 路由与返回回调（榜单页→平台榜单页→乐库，平台榜单页返回 `showTab(true)` 回乐库）；新增 `item_music_ranked_track.xml`（左编号 `tvRankIndex` + 封面 + 歌名/歌手 + 收藏 + 更多）与 `inflateRankedTrackRow()`/`renderRankedTrackList()`（编号 1..N，最多 50 首，点行 `playCollection`，更多走 `showTrackActionSheet(..., PAGE_BOARD_TRACKS, "")`）；两页 ScrollView `saveEnabled=false` + 进入时 `scrollTo(0,0)` |
+| 12-25 | 榜单歌曲页收紧左侧间距 + 标题旁数量 + 右上角「播放全部」：`music_board_tracks_page.xml` 顶栏改三段式（左 `btnBoardTracksBack` / 中 `tvBoardTracksTitle` + 括号数量 `tvBoardTracksCount` / 右 `btnBoardTracksPlayAll` 玻璃胶囊，`GlassSurface.chip(this, true)` + `ic_music_play_fill` + `@string/music_play_all_short`），容器左 padding 12→6dp；`item_music_ranked_track.xml` 行 `paddingStart/Left` 6→3dp、`tvRankIndex` 宽 32→22dp；`AudioPlayerActivity` 新增字段 `boardTracksSongs`，`openBoard()` 进入清空、回调成功后 `addAll(songs)` 并设 `tvBoardTracksCount` 为「（N 首）」（`music_playlist_track_count`），`btnBoardTracksPlayAll` 点击 `playCollection(boardTracksSongs, 0)`；实测点击「播放全部」正常跳转播放页并起播 |

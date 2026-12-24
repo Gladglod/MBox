@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/music_sheet_check" />
+            <solid android:color="?attr/uiAccent" />
         </shape>
     </item>
     <item

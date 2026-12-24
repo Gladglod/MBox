@@ -24,7 +24,7 @@
             android:clickable="true"
             android:contentDescription="@string/audio_back"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="9dp"
             android:src="@drawable/ic_audio_back"
             android:tint="@color/ui_text_primary" />
 
@@ -61,15 +61,15 @@
 
         <ImageView
             android:id="@+id/btnLocalRefresh"
-            android:layout_width="@dimen/vs_100"
-            android:layout_height="@dimen/vs_100"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_music_action_circle"
             android:clickable="true"
             android:contentDescription="@string/audio_reload"
             android:focusable="true"
             android:padding="10dp"
             android:src="@drawable/ic_music_refresh"
-            android:tint="@color/ui_text_primary" />
+            android:tint="@color/ui_text_secondary" />
     </LinearLayout>
 
     <LinearLayout
@@ -86,13 +86,13 @@
 
         <ImageView
             android:id="@+id/btnLocalPlayAll"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_music_play_round"
             android:clickable="true"
             android:contentDescription="@string/audio_play"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="10dp"
             android:src="@drawable/ic_music_play_fill"
             android:tint="?attr/uiAccent" />
 
@@ -103,20 +103,20 @@
             android:layout_marginStart="10dp"
             android:layout_marginLeft="10dp"
             android:layout_weight="1"
-            android:textColor="?attr/uiAccent"
+            android:textColor="@color/ui_text_primary"
             android:textSize="@dimen/ts_22" />
 
         <ImageView
             android:id="@+id/btnLocalSort"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_music_action_circle"
             android:clickable="true"
             android:contentDescription="@string/mine_sort"
             android:focusable="true"
-            android:padding="6dp"
+            android:padding="10dp"
             android:src="@drawable/ic_music_sort"
-            android:tint="@color/ui_text_tertiary" />
+            android:tint="@color/ui_text_secondary" />
     </LinearLayout>
 
     <ScrollView

@@ -4,6 +4,7 @@
   上半部分是半透明遮罩，点一下收起；抽屉顶部右边是「添加歌曲」和「播放模式」。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/playlistPanelRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -13,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="#66000000"
+        android:background="@android:color/transparent"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone" />
@@ -86,7 +87,7 @@
                 android:contentDescription="@string/audio_close"
                 android:focusable="true"
                 android:padding="@dimen/vs_14"
-                android:src="@drawable/ic_player_close"
+                android:src="@drawable/ic_music_close"
                 android:tint="@color/music_sheet_text_primary" />
         </LinearLayout>
 

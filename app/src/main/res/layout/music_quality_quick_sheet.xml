@@ -3,6 +3,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#66000000"
     android:orientation="vertical">
 
     <View
@@ -10,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="#66000000"
+        android:background="@android:color/transparent"
         android:clickable="true"
         android:focusable="true" />
 
@@ -18,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@drawable/bg_music_sheet"
+        android:background="@drawable/bg_music_glass_sheet"
         android:clickable="true"
         android:elevation="@dimen/vs_8"
         android:focusable="true"
@@ -35,7 +36,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/music_quality_title"
-            android:textColor="@color/music_sheet_text_primary"
+            android:textColor="@color/ui_text_primary"
             android:textSize="@dimen/ts_24" />
 
         <TextView
@@ -43,7 +44,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/music_quality_temp_hint"
-            android:textColor="@color/music_sheet_text_tertiary"
+            android:textColor="@color/ui_text_secondary"
             android:textSize="@dimen/ts_14" />
 
         <ScrollView

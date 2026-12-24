@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 内置封面占位插画 4：薰衣草色星球与环带 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path android:fillColor="#B8A9D6" android:pathData="M0,0 H200 V200 H0 Z" />
+    <path android:fillColor="#F4E4C6" android:pathData="M54,44 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 Z M158,148 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z M166,48 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
+    <path android:fillColor="#8C6BAE" android:pathData="M150,104 A50,50 0 1,0 50,104 A50,50 0 1,0 150,104 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#F4E4C6" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M26,126 C48,154 152,98 176,74" />
+    <path android:fillColor="#8C6BAE" android:pathData="M150,104 A50,50 0 0,1 55,72 C76,96 118,102 146,92 Z" />
+</vector>

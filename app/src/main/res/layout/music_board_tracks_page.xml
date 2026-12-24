@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  乐库榜单歌曲页（PAGE_BOARD_TRACKS）：点榜单进入。
+  顶部居中显示榜单名，左侧返回按钮；下面歌曲列表每行左侧带编号。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/vs_140"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingLeft="12dp"
+        android:paddingEnd="12dp"
+        android:paddingRight="12dp">
+
+        <ImageView
+            android:id="@+id/btnBoardTracksBack"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/audio_back"
+            android:focusable="true"
+            android:padding="9dp"
+            android:src="@drawable/ic_audio_back"
+            android:tint="@color/ui_text_primary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvBoardTracksTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/type_body" />
+
+            <TextView
+                android:id="@+id/tvBoardTracksCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginLeft="6dp"
+                android:textColor="@color/ui_text_tertiary"
+                android:textSize="@dimen/type_label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnBoardTracksPlayAll"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/vs_100"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingLeft="10dp"
+            android:paddingEnd="12dp"
+            android:paddingRight="12dp">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_music_play_fill"
+                android:tint="?attr/uiAccent" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginLeft="4dp"
+                android:text="@string/music_play_all_short"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="@dimen/type_label" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/boardTracksScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:saveEnabled="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/boardTracksContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="6dp"
+            android:paddingLeft="6dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="@dimen/music_page_bottom_pad" />
+    </ScrollView>
+</LinearLayout>

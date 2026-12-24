@@ -98,7 +98,7 @@
                     android:id="@+id/tvSongTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="12dp"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/audio_now_playing"
@@ -118,50 +118,54 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
+                    android:maxWidth="200dp"
                         android:text="@string/audio_unknown_artist"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/type_body" />
+                        android:textSize="@dimen/type_body"
+                    android:layout_marginTop="0dp" />
 
                     <TextView
                         android:id="@+id/tvQualityChip"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="22dp"
                         android:layout_marginStart="8dp"
                         android:layout_marginLeft="8dp"
-                        android:background="@drawable/bg_chip"
+                        android:background="@drawable/bg_music_ch_label_chip"
                         android:paddingStart="8dp"
                         android:paddingLeft="8dp"
-                        android:paddingTop="2dp"
+                        android:paddingTop="0dp"
                         android:paddingEnd="8dp"
                         android:paddingRight="8dp"
-                        android:paddingBottom="2dp"
+                        android:paddingBottom="0dp"
                         android:text="@string/music_quality_chip"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/ts_10" />
+                        android:textSize="@dimen/ts_10"
+                    android:gravity="center_vertical" />
 
                     <TextView
                         android:id="@+id/tvSourceChip"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="22dp"
                         android:layout_marginStart="6dp"
                         android:layout_marginLeft="6dp"
-                        android:background="@drawable/bg_chip"
+                        android:background="@drawable/bg_music_ch_label_chip"
                         android:paddingStart="8dp"
                         android:paddingLeft="8dp"
-                        android:paddingTop="2dp"
+                        android:paddingTop="0dp"
                         android:paddingEnd="8dp"
                         android:paddingRight="8dp"
-                        android:paddingBottom="2dp"
+                        android:paddingBottom="0dp"
                         android:text="@string/music_source_chip"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/ts_10" />
+                        android:textSize="@dimen/ts_10"
+                    android:gravity="center_vertical" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvLyric"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="14dp"
                     android:clickable="true"
                     android:ellipsize="end"
                     android:focusable="true"
@@ -238,7 +242,8 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_music_favorite_page" />
+                        android:src="@drawable/ic_music_favorite_page"
+    android:tint="@color/ui_text_secondary" />
                 </LinearLayout>
 
                 <View
@@ -344,8 +349,8 @@
                     android:contentDescription="@string/audio_play"
                     android:focusable="true"
                     android:padding="12dp"
-                    android:src="@drawable/ic_player_play"
-                    android:tint="@color/ui_text_primary" />
+                    android:src="@drawable/ic_music_play_fill"
+                    android:tint="?attr/uiAccent" />
 
                 <ImageView
                     android:id="@+id/btnOpenSettings"
@@ -356,7 +361,7 @@
                     android:contentDescription="@string/audio_settings"
                     android:focusable="true"
                     android:padding="15dp"
-                    android:src="@drawable/ic_music_settings"
+                    android:src="@drawable/ic_music_user"
                     android:tint="@color/ui_text_primary" />
             </LinearLayout>
         </LinearLayout>

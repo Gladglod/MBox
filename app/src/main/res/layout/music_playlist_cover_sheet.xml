@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自建歌单封面设置抽屉：相册上传 / 选用歌单内歌曲封面 / 恢复默认 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#66000000"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/pltCoverScrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <LinearLayout
+        android:id="@+id/pltCoverContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2"
+        android:background="@drawable/bg_music_glass_sheet"
+        android:clickable="true"
+        android:elevation="@dimen/vs_8"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingLeft="20dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="20dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/music_playlist_cover"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_24" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnPltCoverUpload"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_music_play_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/music_playlist_cover_upload"
+                android:textColor="?attr/uiAccent"
+                android:textSize="@dimen/type_body" />
+
+            <TextView
+                android:id="@+id/btnPltCoverFromSongs"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_music_play_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/music_playlist_cover_from_song"
+                android:textColor="?attr/uiAccent"
+                android:textSize="@dimen/type_body" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvPltCoverEmptyHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="@string/music_playlist_cover_no_songs"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_14"
+            android:visibility="gone" />
+
+        <GridView
+            android:id="@+id/gvPltCoverSongs"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:horizontalSpacing="10dp"
+            android:numColumns="3"
+            android:scrollbars="none"
+            android:verticalSpacing="10dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnPltCoverReset"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_music_action_circle"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/music_playlist_cover_reset"
+                android:textColor="@color/ui_text_secondary"
+                android:textSize="@dimen/ts_16" />
+
+            <TextView
+                android:id="@+id/btnPltCoverClose"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_music_action_circle"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/music_cancel"
+                android:textColor="@color/ui_text_secondary"
+                android:textSize="@dimen/ts_16" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  乐库平台榜单页（PAGE_PLATFORM_BOARDS）：点乐库某平台右侧箭头进入。
+  顶部居中显示平台名，左侧返回按钮；下面列出该平台的全部榜单。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/vs_140"
+        android:paddingStart="12dp"
+        android:paddingLeft="12dp"
+        android:paddingEnd="12dp"
+        android:paddingRight="12dp">
+
+        <ImageView
+            android:id="@+id/btnPlatformBoardsBack"
+            android:layout_width="@dimen/vs_100"
+            android:layout_height="@dimen/vs_100"
+            android:layout_gravity="start|center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/audio_back"
+            android:focusable="true"
+            android:padding="9dp"
+            android:src="@drawable/ic_audio_back"
+            android:tint="@color/ui_text_primary" />
+
+        <TextView
+            android:id="@+id/tvPlatformBoardsTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="720dp"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/type_body" />
+    </FrameLayout>
+
+    <ScrollView
+        android:id="@+id/platformBoardsScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:saveEnabled="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/platformBoardsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingLeft="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="@dimen/music_page_bottom_pad" />
+    </ScrollView>
+</LinearLayout>

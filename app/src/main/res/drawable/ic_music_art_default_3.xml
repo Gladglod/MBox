@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 内置封面占位插画 3：鼠尾草绿与黑胶唱片 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path android:fillColor="#A3B18A" android:pathData="M0,0 H200 V200 H0 Z" />
+    <path android:fillColor="#FAEDCD" android:pathData="M0,0 H120 A120,120 0 0 1 0,120 Z" />
+    <path android:fillColor="#344E41" android:pathData="M168,102 A66,66 0 1,0 36,102 A66,66 0 1,0 168,102 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#588157" android:strokeWidth="2" android:pathData="M156,102 A54,54 0 1,0 48,102 A54,54 0 1,0 156,102 Z M144,102 A42,42 0 1,0 60,102 A42,42 0 1,0 144,102 Z" />
+    <path android:fillColor="#DAD7CD" android:pathData="M120,102 A18,18 0 1,0 84,102 A18,18 0 1,0 120,102 Z" />
+    <path android:fillColor="#344E41" android:pathData="M106,102 A4,4 0 1,0 98,102 A4,4 0 1,0 106,102 Z" />
+</vector>

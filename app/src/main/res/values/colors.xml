@@ -80,6 +80,8 @@
     <color name="ui_text_primary">#FF17181D</color>
     <!-- 次要文字（说明、副标题） -->
     <color name="ui_text_secondary">#99000000</color>
+    <!-- 「我的」页统计卡播放三角：比 ui_text_secondary 稍灰柔和 -->
+    <color name="mine_stat_play">#7A000000</color>
     <!-- 底部导航未选中文字：日间加深到接近主文字色，夜间保持柔和白 -->
     <color name="nav_label_idle">#FF17181D</color>
     <!-- 三级文字（提示、禁用） -->
@@ -199,6 +201,8 @@
     <color name="ic_launcher_background">#FFE4F9E4</color>
     <!-- 播放页歌曲详情抽屉底色 -->
     <color name="music_track_sheet_bg">#EDECF2</color>
+    <!-- 音乐向上抽屉玻璃底：日间约 95% 不透明白玻璃，有通透质感又不透出背后文字 -->
+    <color name="music_sheet_glass_bg">#F2F6F9FB</color>
 
     <!--
       音乐模块向上抽屉专用配色：日间浅底深字，夜间深底浅字。

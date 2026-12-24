@@ -12,6 +12,7 @@
     <color name="ui_bar_bg">#FF17171C</color>
     <color name="ui_text_primary">#FFFFFFFF</color>
     <color name="ui_text_secondary">#BBFFFFFF</color>
+    <color name="mine_stat_play">#99FFFFFF</color>
     <color name="nav_label_idle">#BBFFFFFF</color>
     <color name="ui_text_tertiary">#6CFFFFFF</color>
     <color name="ui_text_hint">#66FFFFFF</color>
@@ -94,6 +95,8 @@
 
     <!-- 音乐向上抽屉：夜间改为深底浅字，与整体 UI 一致 -->
     <color name="music_track_sheet_bg">#FF14141A</color>
+    <!-- 音乐向上抽屉玻璃底：夜间约 88% 不透明深玻璃 -->
+    <color name="music_sheet_glass_bg">#E31D202A</color>
     <color name="music_sheet_text_primary">#FFFFFFFF</color>
     <color name="music_sheet_text_secondary">#BBFFFFFF</color>
     <color name="music_sheet_text_tertiary">#8CFFFFFF</color>

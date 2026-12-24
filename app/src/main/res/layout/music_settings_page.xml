@@ -25,7 +25,7 @@
             android:clickable="true"
             android:contentDescription="@string/audio_back"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="9dp"
             android:src="@drawable/ic_audio_back"
             android:tint="@color/ui_text_primary" />
 
@@ -349,7 +349,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_marginLeft="4dp"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="12dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/music_settings_cache"
                 android:textColor="@color/ui_text_tertiary"
@@ -528,7 +528,131 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_marginLeft="4dp"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/music_backup_section"
+                android:textColor="@color/ui_text_tertiary"
+                android:textSize="@dimen/type_body" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_settings_group"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/music_backup_scope"
+                    android:textColor="@color/ui_text_tertiary"
+                    android:textSize="@dimen/type_label" />
+
+                <LinearLayout
+                    android:id="@+id/rowBackupExport"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/music_backup_export"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="@dimen/type_body" />
+
+                        <TextView
+                            android:id="@+id/tvBackupLocal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/music_backup_export_desc"
+                            android:textColor="@color/ui_text_tertiary"
+                            android:textSize="@dimen/type_label" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowBackupImport"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/vs_120"
+                    android:background="@drawable/bg_settings_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingLeft="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingRight="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/music_backup_import"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="@dimen/type_body" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/music_backup_import_desc"
+                            android:textColor="@color/ui_text_tertiary"
+                            android:textSize="@dimen/type_label" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_music_arrow_right"
+                        android:tint="@color/ui_text_tertiary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginLeft="4dp"
+                android:layout_marginTop="12dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/music_section_source"
                 android:textColor="@color/ui_text_tertiary"

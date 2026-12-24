@@ -132,11 +132,14 @@
     <dimen name="music_search_h">42dp</dimen>
     <dimen name="music_refresh_btn">40dp</dimen>
     <!-- 播放页 -->
-    <dimen name="music_player_cover">300dp</dimen>
+    <dimen name="music_player_cover">220dp</dimen>
     <dimen name="music_player_control">56dp</dimen>
     <dimen name="music_action_icon">34dp</dimen>
     <!-- 我的页 -->
     <dimen name="mine_avatar">48dp</dimen>
     <dimen name="mine_stat_cover">52dp</dimen>
+    <!-- 「我的」页喜欢/最近/本地：斜堆叠封面容器高与单张正方形边长 -->
+    <dimen name="mine_stat_stack_h">72dp</dimen>
+    <dimen name="mine_stat_stack_size">52dp</dimen>
     <dimen name="mine_banner_h">78dp</dimen>
 </resources>

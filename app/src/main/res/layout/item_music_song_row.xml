@@ -57,9 +57,9 @@
         android:clickable="true"
         android:contentDescription="@string/music_favorite"
         android:focusable="true"
-        android:padding="9dp"
+        android:padding="10dp"
         android:src="@drawable/ic_music_heart"
-        android:tint="@color/ui_text_tertiary" />
+        android:tint="@color/ui_text_secondary" />
 
     <ImageView
         android:id="@+id/btnTrackAddQueue"
@@ -70,7 +70,7 @@
         android:clickable="true"
         android:contentDescription="@string/music_add_to_queue"
         android:focusable="true"
-        android:padding="9dp"
+        android:padding="10dp"
         android:src="@drawable/ic_audio_playlist"
-        android:tint="@color/ui_text_tertiary" />
+        android:tint="@color/ui_text_secondary" />
 </LinearLayout>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 柔和播放圆钮：主题色浅雾底（?attr/uiAccentSoft）+ 1dp 主题色薄描边，与玻璃卡片自然相融 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="@color/ui_surface" />
-    <stroke android:width="1.5dp" android:color="?attr/uiAccent" />
+    <solid android:color="?attr/uiAccentSoft" />
+    <stroke android:width="1dp" android:color="?attr/uiAccentIndicatorStroke" />
 </shape>

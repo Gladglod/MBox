@@ -27,7 +27,7 @@
             android:clickable="true"
             android:contentDescription="@string/audio_back"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="9dp"
             android:src="@drawable/ic_audio_back"
             android:tint="@color/ui_text_primary" />
 

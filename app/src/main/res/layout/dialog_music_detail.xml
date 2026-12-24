@@ -34,7 +34,7 @@
             android:contentDescription="@string/audio_close"
             android:focusable="true"
             android:padding="@dimen/vs_10"
-            android:src="@drawable/ic_player_close"
+            android:src="@drawable/ic_music_close"
             android:tint="@color/ui_text_primary" />
     </LinearLayout>
 

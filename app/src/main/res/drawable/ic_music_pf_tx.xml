@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Q音乐魔改图标：Q音绿圆角方底 + 白色连梁双音符 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#31C27C"
+        android:pathData="M24,0 H72 A24,24 0 0 1 96,24 V72 A24,24 0 0 1 72,96 H24 A24,24 0 0 1 0,72 V24 A24,24 0 0 1 24,0 Z" />
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M24,0 H72 A24,24 0 0 1 96,24 C70,46 26,46 0,24 A24,24 0 0 1 24,0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35,24 L72,16 V28 L35,36 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M35,31 V59 M70,23 V51" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,59 A10,7.5 0 1,0 19,59 A10,7.5 0 1,0 39,59 Z M73,52 A10,7.5 0 1,0 53,52 A10,7.5 0 1,0 73,52 Z" />
+</vector>

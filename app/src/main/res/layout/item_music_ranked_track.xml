@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 榜单歌曲行：左侧编号 + 封面 + 歌名/歌手 + 收藏 + 更多。供乐库榜单歌曲页使用 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_music_row"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:paddingStart="3dp"
+    android:paddingLeft="3dp"
+    android:paddingEnd="8dp"
+    android:paddingRight="8dp">
+
+    <TextView
+        android:id="@+id/tvRankIndex"
+        android:layout_width="22dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/ui_text_tertiary"
+        android:textSize="@dimen/type_body" />
+
+    <com.github.tvbox.osc.ui.widget.MusicCoverView
+        android:id="@+id/ivRankCover"
+        android:layout_width="52dp"
+        android:layout_height="52dp" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginLeft="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvRankTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/ts_20" />
+
+        <TextView
+            android:id="@+id/tvRankArtist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ui_text_tertiary"
+            android:textSize="@dimen/ts_16" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/btnRankFav"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/music_favorite"
+        android:focusable="true"
+        android:padding="10dp"
+        android:src="@drawable/ic_music_heart"
+        android:tint="@color/ui_text_secondary" />
+
+    <ImageView
+        android:id="@+id/btnRankMore"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/music_detail"
+        android:focusable="true"
+        android:padding="8dp"
+        android:src="@drawable/ic_music_more_vert"
+        android:tint="@color/ui_text_secondary" />
+</LinearLayout>

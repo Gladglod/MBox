@@ -27,7 +27,7 @@
             android:clickable="true"
             android:contentDescription="@string/audio_back"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="9dp"
             android:src="@drawable/ic_audio_back"
             android:tint="@color/ui_text_primary" />
 
@@ -40,13 +40,13 @@
             android:id="@+id/btnPltMenu"
             android:layout_width="@dimen/vs_100"
             android:layout_height="@dimen/vs_100"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/bg_music_action_circle"
             android:clickable="true"
             android:contentDescription="@string/music_detail"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="10dp"
             android:src="@drawable/ic_music_more_vert"
-            android:tint="@color/ui_text_primary" />
+            android:tint="@color/ui_text_secondary" />
     </LinearLayout>
 
     <ScrollView
@@ -102,8 +102,8 @@
 
                 <ImageView
                     android:id="@+id/btnPltPlay"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="@drawable/bg_music_play_round"
                     android:clickable="true"
                     android:contentDescription="@string/audio_play"
@@ -114,11 +114,11 @@
 
                 <ImageView
                     android:id="@+id/btnPltShare"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:layout_marginStart="12dp"
                     android:layout_marginLeft="12dp"
-                    android:background="@drawable/bg_music_play_round"
+                    android:background="@drawable/bg_music_action_circle"
                     android:clickable="true"
                     android:contentDescription="@string/music_detail"
                     android:focusable="true"
@@ -133,27 +133,29 @@
 
                 <ImageView
                     android:id="@+id/btnPltSearch"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_music_action_circle"
                     android:clickable="true"
                     android:contentDescription="@string/music_search"
                     android:focusable="true"
-                    android:padding="7dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_music_search"
-                    android:tint="@android:color/black" />
+                    android:tint="@color/ui_text_secondary" android:layout_marginStart="10dp"
+                    android:layout_marginLeft="10dp" />
 
                 <ImageView
                     android:id="@+id/btnPltBatch"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_music_action_circle"
                     android:clickable="true"
                     android:contentDescription="@string/music_batch"
                     android:focusable="true"
-                    android:padding="7dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_music_multi_select"
-                    android:tint="@color/ui_text_tertiary" />
+                    android:tint="@color/ui_text_secondary" android:layout_marginStart="10dp"
+                    android:layout_marginLeft="10dp" />
             </LinearLayout>
 
             <LinearLayout

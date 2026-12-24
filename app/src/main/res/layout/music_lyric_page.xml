@@ -32,7 +32,7 @@
             android:contentDescription="@string/audio_close"
             android:focusable="true"
             android:padding="8dp"
-            android:src="@drawable/ic_player_close"
+            android:src="@drawable/ic_music_close"
             android:tint="@color/ui_text_primary" />
 
         <com.github.tvbox.osc.ui.widget.MusicCoverView
@@ -81,7 +81,7 @@
             android:focusable="true"
             android:padding="10dp"
             android:src="@drawable/ic_music_heart"
-            android:tint="@color/ui_text_primary" />
+            android:tint="@color/ui_text_secondary" />
     </LinearLayout>
 
     <FrameLayout
@@ -209,8 +209,8 @@
                 android:clickable="true"
                 android:contentDescription="@string/audio_play"
                 android:focusable="true"
-                android:src="@drawable/ic_player_play"
-                android:tint="@color/ui_text_primary" />
+                android:src="@drawable/ic_music_play_fill"
+                android:tint="?attr/uiAccent" />
 
             <ImageView
                 android:id="@+id/btnLyricNext"
@@ -222,7 +222,7 @@
                 android:clickable="true"
                 android:contentDescription="@string/audio_next"
                 android:focusable="true"
-                android:src="@drawable/ic_player_next"
+                android:src="@drawable/ic_music_next"
                 android:tint="@color/ui_text_primary" />
         </LinearLayout>
 
