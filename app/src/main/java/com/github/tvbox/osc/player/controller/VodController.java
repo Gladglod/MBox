@@ -530,8 +530,7 @@ public class VodController extends BaseController {
 
     private void showDoubleTapSeekTip(boolean forward, int seekMs, int target, int duration) {
         if (mProgressIcon != null) {
-            mProgressIcon.setVisibility(VISIBLE);
-            mProgressIcon.setImageResource(forward ? R.drawable.exo_icon_fastforward : R.drawable.exo_icon_rewind);
+            mProgressIcon.setVisibility(GONE);
         }
         if (mProgressText != null) {
             mProgressText.setText((forward ? "快进 " : "快退 ") + (seekMs / 1000) + " 秒"
@@ -3737,11 +3736,7 @@ public class VodController extends BaseController {
     @Override
     protected void updateSeekUI(int curr, int seekTo, int duration) {
         super.updateSeekUI(curr, seekTo, duration);
-        if (seekTo > curr) {
-            mProgressIcon.setImageResource(R.drawable.exo_icon_fastforward);
-        } else {
-            mProgressIcon.setImageResource(R.drawable.exo_icon_rewind);
-        }
+        if (mProgressIcon != null) mProgressIcon.setVisibility(GONE);
         mProgressText.setText(stringForTime(seekTo) + " / " + stringForTime(duration));
         mHandler.sendEmptyMessage(1000);
         mHandler.removeMessages(1001);

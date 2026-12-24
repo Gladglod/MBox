@@ -1,7 +1,9 @@
 package com.github.tvbox.osc.ui.adapter;
 
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
@@ -9,6 +11,7 @@ import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.bean.Movie;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.util.ImgUtil;
 
 import java.util.ArrayList;
@@ -37,6 +40,14 @@ public class SearchResultCardAdapter extends BaseQuickAdapter<Movie.Video, BaseV
     @Override
     protected void convert(BaseViewHolder helper, Movie.Video item) {
         if (item == null) return;
+        TextView tvNote = helper.getView(R.id.tvNote);
+        if (tvNote != null) {
+            // 列表行布局：根容器套玻璃行背景，并展示备注（网格/横滑卡片无 tvNote，不受影响）
+            helper.itemView.setBackground(GlassSurface.listRow(mContext, false));
+            String noteText = item.note == null ? "" : item.note.trim();
+            tvNote.setVisibility(TextUtils.isEmpty(noteText) ? View.GONE : View.VISIBLE);
+            tvNote.setText(noteText);
+        }
         helper.setText(R.id.tvName, item.name);
         if (item.year > 0) {
             helper.setVisible(R.id.tvYear, true);

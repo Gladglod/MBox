@@ -30,6 +30,8 @@
     <string name="search_source_current">当前</string>
     <string name="search_source_more">更多 ›</string>
     <string name="source_result_back">返回搜索结果</string>
+    <string name="source_result_toggle_view">切换列表 / 网格显示</string>
+    <string name="search_source_selected_count">已选 %1$d / %2$d</string>
     <string name="search_empty_title">没有找到「%1$s」相关的内容</string>
     <string name="search_empty_desc">换个关键词试试，或者返回热榜看看</string>
     <string name="search_empty_action">返回热榜</string>

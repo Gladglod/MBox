@@ -1396,45 +1396,42 @@
         android:visibility="gone"
         tools:text="100" />
 
+    <!-- 快进快退 / 滑动进度提示：去掉外框与图标，仅保留原文字（加轻阴影保证亮画面可读） -->
     <LinearLayout
         android:id="@+id/tv_progress_container"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
         android:layout_marginTop="64dp"
-        android:background="@drawable/bg_player_toast"
+        android:background="@null"
         android:focusable="false"
         android:focusableInTouchMode="false"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingLeft="14dp"
-        android:paddingTop="8dp"
-        android:paddingRight="14dp"
-        android:paddingBottom="8dp"
         android:visibility="gone"
         tools:visibility="visible">
 
         <ImageView
             android:id="@+id/tv_progress_icon"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginRight="8dp"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:focusable="false"
             android:focusableInTouchMode="false"
-            tools:src="@drawable/exo_icon_rewind"
-            tools:ignore="ContentDescription" />
+            android:visibility="gone"
+            tools:src="@drawable/exo_icon_rewind" />
 
         <TextView
             android:id="@+id/tv_progress_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
             android:focusable="false"
             android:focusableInTouchMode="false"
+            android:shadowColor="#66000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp"
-            tools:text="100" />
+            android:textSize="14sp"
+            tools:text="快进 15 秒" />
     </LinearLayout>
 
     <!-- 长按加速提示：悬浮在画面顶部（留出系统栏 / 刘海距离），无底框纯文字（带轻阴影保证可读），

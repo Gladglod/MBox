@@ -663,6 +663,9 @@ public class FastSearchActivity extends BaseActivity {
                     return;
                 }
                 showSuccess();
+                // 网盘目录（tag==folder，如聚剧|四盘）复用 llLayout 下的网格：
+                // 必须隐藏按源分组列表 mResultGroups，否则两个 RecyclerView 在同一 FrameLayout 内叠盖
+                if (mResultGroups != null) mResultGroups.setVisibility(View.GONE);
                 if (folderFilterMode) {
                     mGridView.setVisibility(View.GONE);
                     mGridViewFilter.setVisibility(View.VISIBLE);

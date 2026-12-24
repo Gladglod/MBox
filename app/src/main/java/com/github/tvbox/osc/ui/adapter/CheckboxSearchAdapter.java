@@ -1,11 +1,11 @@
 package com.github.tvbox.osc.ui.adapter;
 
-
-import com.github.tvbox.osc.util.ThemeUtil;
 import android.annotation.SuppressLint;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -15,7 +15,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.bean.SourceBean;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
+import com.github.tvbox.osc.util.MotionCompat;
 import com.github.tvbox.osc.util.SearchHelper;
+import com.github.tvbox.osc.util.ThemeUtil;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -25,8 +28,18 @@ import java.util.List;
 
 public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearchAdapter.ViewHolder> {
 
+    public interface OnCheckedCountListener {
+        void onCheckedCountChanged(int checkedCount, int totalCount);
+    }
+
+    private OnCheckedCountListener checkedCountListener;
+
     public CheckboxSearchAdapter(DiffUtil.ItemCallback<SourceBean> diffCallback) {
         super(diffCallback);
+    }
+
+    public void setOnCheckedCountListener(OnCheckedCountListener listener) {
+        this.checkedCountListener = listener;
     }
 
     @Override
@@ -38,7 +51,7 @@ public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearc
         mCheckedSources = checkedSources;
     }
 
-    private ArrayList<SourceBean> data = new ArrayList<>();
+    private final ArrayList<SourceBean> data = new ArrayList<>();
     public HashMap<String, String> mCheckedSources = new HashMap<>();
 
     @SuppressLint("NotifyDataSetChanged")
@@ -47,6 +60,7 @@ public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearc
         data.addAll(newData);
         setCheckedSource(checkedSources);
         notifyDataSetChanged();
+        dispatchCheckedCount();
     }
 
     public void setMCheckedSources() {
@@ -56,6 +70,12 @@ public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearc
     @Override
     public int getItemCount() {
         return data.size();
+    }
+
+    private void dispatchCheckedCount() {
+        if (checkedCountListener != null) {
+            checkedCountListener.onCheckedCountChanged(mCheckedSources == null ? 0 : mCheckedSources.size(), data.size());
+        }
     }
 
     @Override
@@ -80,28 +100,35 @@ public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearc
                     mCheckedSources.put(bean.getKey(), "1");
                 }
                 notifyItemChanged(adapterPosition);
+                dispatchCheckedCount();
             }
         });
     }
 
     private void applyCheckedStyle(ViewHolder holder, boolean checked) {
-        holder.itemRoot.setBackgroundResource(checked ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
-        holder.tvSourceName.setTextColor(checked
-                ? ThemeUtil.resolveColor(holder.itemRoot.getContext(), R.color.ui_accent)
-                : holder.itemRoot.getContext().getResources().getColor(R.color.dialog_text_primary));
-        holder.tvSourceCheck.setVisibility(checked ? View.VISIBLE : View.INVISIBLE);
+        holder.itemRoot.setBackground(GlassSurface.chip(holder.itemRoot.getContext(), checked));
+        holder.tvSourceName.setTextColor(holder.itemRoot.getContext().getResources().getColor(R.color.dialog_text_primary));
+        if (checked) {
+            holder.ivCheck.setImageTintList(null);
+            holder.ivCheck.setImageResource(R.drawable.ic_source_check_badge);
+        } else {
+            int ringColor = ThemeUtil.resolveColor(holder.itemRoot.getContext(), R.color.ui_text_tertiary);
+            holder.ivCheck.setImageTintList(ColorStateList.valueOf(ringColor));
+            holder.ivCheck.setImageResource(R.drawable.ic_source_check_ring);
+        }
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
         public View itemRoot;
         public TextView tvSourceName;
-        public TextView tvSourceCheck;
+        public ImageView ivCheck;
 
         public ViewHolder(View view) {
             super(view);
             itemRoot = view.findViewById(R.id.itemRoot);
-            tvSourceName = (TextView) view.findViewById(R.id.tvSourceName);
-            tvSourceCheck = (TextView) view.findViewById(R.id.tvSourceCheck);
+            tvSourceName = view.findViewById(R.id.tvSourceName);
+            ivCheck = view.findViewById(R.id.ivCheck);
+            MotionCompat.attachPressScale(itemRoot);
         }
     }
 

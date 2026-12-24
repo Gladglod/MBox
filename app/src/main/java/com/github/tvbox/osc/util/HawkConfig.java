@@ -43,6 +43,7 @@ public class HawkConfig {
     public static final String SUBTITLE_EXO_SCALE = "subtitle_exo_scale";
     public static final String SUBTITLE_EXO_POSITION = "subtitle_exo_position";
     public static final String SOURCES_FOR_SEARCH = "checked_sources_for_search";
+    public static final String SOURCE_RESULT_LIST_MODE = "source_result_list_mode";
     public static final String NOW_DATE = "now_date"; //当前日期
     public static final String REMOTE_TVBOX = "remote_tvbox_host";
     public static final String IJK_CACHE_PLAY = "ijk_cache_play";

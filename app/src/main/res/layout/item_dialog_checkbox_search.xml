@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 指定搜索源列表行：源名独占主宽度（最多两行），右侧独立圆形勾选徽标不遮挡文字 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/itemRoot"
     android:layout_width="match_parent"
-    android:layout_height="40dp"
-    android:layout_margin="4dp"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/vs_8"
     android:background="@drawable/bg_chip"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
+    android:minHeight="48dp"
     android:orientation="horizontal"
-    android:paddingStart="10dp"
-    android:paddingLeft="10dp"
-    android:paddingEnd="8dp"
-    android:paddingRight="8dp">
+    android:paddingStart="14dp"
+    android:paddingLeft="14dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
+    android:paddingEnd="14dp"
+    android:paddingRight="14dp">
 
     <TextView
         android:id="@+id/tvSourceName"
@@ -20,22 +24,16 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
-        android:singleLine="true"
-        android:text="1111"
+        android:maxLines="2"
         android:textColor="@color/dialog_text_primary"
-        android:textSize="12sp" />
+        android:textSize="@dimen/type_body" />
 
-    <TextView
-        android:id="@+id/tvSourceCheck"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:layout_marginLeft="4dp"
-        android:includeFontPadding="false"
-        android:text="✓"
-        android:textColor="?attr/uiAccent"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:visibility="invisible" />
+    <ImageView
+        android:id="@+id/ivCheck"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginLeft="12dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_source_check_ring" />
 </LinearLayout>
