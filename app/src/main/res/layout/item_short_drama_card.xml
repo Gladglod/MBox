@@ -34,7 +34,7 @@
             android:paddingTop="@dimen/vs_2"
             android:paddingBottom="@dimen/vs_2"
             android:textColor="@android:color/white"
-            android:textSize="@dimen/ts_14" />
+            android:textSize="@dimen/type_label" />
     </FrameLayout>
 
     <TextView
@@ -46,5 +46,5 @@
         android:gravity="left"
         android:maxLines="2"
         android:textColor="@color/ui_text_primary"
-        android:textSize="@dimen/ts_18" />
+        android:textSize="@dimen/type_body" />
 </LinearLayout>

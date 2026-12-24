@@ -80,7 +80,7 @@
                 android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
 
             <TextView
                 android:id="@+id/tvPltTitle"
@@ -187,7 +187,7 @@
                     android:paddingRight="14dp"
                     android:text="@string/music_delete_selected"
                     android:textColor="@color/ui_danger"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
             </LinearLayout>
 
             <LinearLayout

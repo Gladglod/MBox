@@ -67,7 +67,7 @@
             android:gravity="center"
             android:text="@string/music_search_group_track"
             android:textColor="?attr/uiAccent"
-            android:textSize="@dimen/ts_18" />
+            android:textSize="@dimen/type_body" />
 
         <TextView
             android:id="@+id/tvRecentTabPlaylist"
@@ -77,7 +77,7 @@
             android:gravity="center"
             android:text="@string/audio_playlist"
             android:textColor="@color/ui_text_tertiary"
-            android:textSize="@dimen/ts_18" />
+            android:textSize="@dimen/type_body" />
 
         <TextView
             android:id="@+id/tvRecentTabAlbum"
@@ -87,7 +87,7 @@
             android:gravity="center"
             android:text="@string/music_album"
             android:textColor="@color/ui_text_tertiary"
-            android:textSize="@dimen/ts_18" />
+            android:textSize="@dimen/type_body" />
     </LinearLayout>
 
     <LinearLayout
@@ -106,14 +106,13 @@
             android:id="@+id/btnRecentPlayAll"
             android:layout_width="34dp"
             android:layout_height="34dp"
-            android:background="@drawable/bg_music_circle"
-            android:backgroundTint="@color/ui_text_primary"
+            android:background="@drawable/bg_music_play_round"
             android:clickable="true"
             android:contentDescription="@string/audio_play"
             android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_music_play_fill"
-            android:tint="@color/ui_bg" />
+            android:tint="?attr/uiAccent" />
 
         <TextView
             android:id="@+id/tvRecentPlayAll"
@@ -122,8 +121,8 @@
             android:layout_marginStart="10dp"
             android:layout_marginLeft="10dp"
             android:layout_weight="1"
-            android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_22" />
+            android:textColor="?attr/uiAccent"
+            android:textSize="@dimen/type_body" />
 
         <ImageView
             android:id="@+id/btnRecentSort"

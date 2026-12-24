@@ -37,7 +37,7 @@
             android:layout_gravity="center"
             android:text="@string/music_settings_desktop_lyric"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_20" />
+            android:textSize="@dimen/type_body" />
     </FrameLayout>
 
     <ScrollView
@@ -83,7 +83,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_dl_enable"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/swDlEnable"
@@ -114,14 +114,14 @@
                             android:layout_weight="1"
                             android:text="@string/music_dl_size"
                             android:textColor="@color/ui_text_primary"
-                            android:textSize="@dimen/ts_18" />
+                            android:textSize="@dimen/type_body" />
 
                         <TextView
                             android:id="@+id/tvDlSize"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_18" />
+                            android:textSize="@dimen/type_body" />
                     </LinearLayout>
 
                     <SeekBar
@@ -157,14 +157,14 @@
                             android:layout_weight="1"
                             android:text="@string/music_dl_alpha"
                             android:textColor="@color/ui_text_primary"
-                            android:textSize="@dimen/ts_18" />
+                            android:textSize="@dimen/type_body" />
 
                         <TextView
                             android:id="@+id/tvDlAlpha"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_18" />
+                            android:textSize="@dimen/type_body" />
                     </LinearLayout>
 
                     <SeekBar
@@ -200,14 +200,14 @@
                             android:layout_weight="1"
                             android:text="@string/music_dl_max_lines"
                             android:textColor="@color/ui_text_primary"
-                            android:textSize="@dimen/ts_18" />
+                            android:textSize="@dimen/type_body" />
 
                         <TextView
                             android:id="@+id/tvDlMaxLines"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_18" />
+                            android:textSize="@dimen/type_body" />
                     </LinearLayout>
 
                     <SeekBar
@@ -242,7 +242,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_dl_color"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <View
                         android:id="@+id/viewDlColorSwatch"
@@ -277,7 +277,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_dl_h_align"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <LinearLayout
                         android:id="@+id/dlHAlignRow"
@@ -304,7 +304,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_dl_v_align"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <LinearLayout
                         android:id="@+id/dlVAlignRow"
@@ -329,7 +329,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_dl_lock"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/swDlLock"
@@ -357,7 +357,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_dl_reset"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -403,7 +403,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_dl_background"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/swDlBackground"
@@ -421,7 +421,7 @@
                 android:lineSpacingExtra="2dp"
                 android:text="@string/music_dl_hint"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

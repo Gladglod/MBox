@@ -51,7 +51,7 @@
             android:paddingRight="8dp"
             android:text="@string/home_filter_done"
             android:textColor="?attr/uiAccent"
-            android:textSize="@dimen/ts_18" />
+            android:textSize="@dimen/type_body" />
     </LinearLayout>
 
     <EditText

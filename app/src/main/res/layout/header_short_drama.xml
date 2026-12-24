@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/short_drama_rank_title"
                 android:textColor="@color/ui_text_primary"
-                android:textSize="@dimen/ts_24"
+                android:textSize="@dimen/type_title"
                 android:textStyle="bold" />
 
             <Space
@@ -63,7 +63,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/short_drama_rank_sub"
                 android:textColor="@color/ui_muted"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -97,7 +97,7 @@
             android:layout_height="wrap_content"
             android:text="@string/short_drama_section_all"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_24"
+            android:textSize="@dimen/type_title"
             android:textStyle="bold" />
 
         <Space
@@ -110,7 +110,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/ui_muted"
-            android:textSize="@dimen/ts_14"
+            android:textSize="@dimen/type_label"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

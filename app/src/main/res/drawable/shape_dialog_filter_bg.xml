@@ -1,25 +1,22 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-  筛选页（GridFilterDialog）底部玻璃面板：
-  原版写死 color_99FFFFFF 半透明白；改为 dialog_panel_* 主题玻璃 +
-  顶部高光渐变，与剧集选集抽屉（bg_drawer_sheet）同一套观感。
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S1d 筛选页底部玻璃面板：统一弹窗玻璃材质（顶部大圆角）。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <corners
-                android:topLeftRadius="18dp"
-                android:topRightRadius="18dp" />
+                android:topLeftRadius="@dimen/shape_expressive_large"
+                android:topRightRadius="@dimen/shape_expressive_large" />
             <solid android:color="@color/dialog_panel_bg" />
             <stroke
                 android:width="1dp"
-                android:color="@color/dialog_panel_stroke" />
+                android:color="?attr/uiAccentIndicatorStroke" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners
-                android:topLeftRadius="18dp"
-                android:topRightRadius="18dp" />
+                android:topLeftRadius="@dimen/shape_expressive_large"
+                android:topRightRadius="@dimen/shape_expressive_large" />
             <gradient
                 android:angle="270"
                 android:startColor="@color/glass_card_highlight"

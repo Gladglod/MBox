@@ -73,7 +73,7 @@
                     android:singleLine="true"
                     android:text="@string/music_effect_tab_galaxy"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <View
                     android:id="@+id/indEffectTabGalaxy"
@@ -109,7 +109,7 @@
                     android:singleLine="true"
                     android:text="@string/music_effect_tab_viper"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <View
                     android:id="@+id/indEffectTabViper"
@@ -146,7 +146,7 @@
                     android:singleLine="true"
                     android:text="@string/music_effect_tab_ambient"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <View
                     android:id="@+id/indEffectTabAmbient"
@@ -183,7 +183,7 @@
                     android:singleLine="true"
                     android:text="@string/music_effect_tab_config"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <View
                     android:id="@+id/indEffectTabConfig"
@@ -240,7 +240,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <TextView
                     android:id="@+id/btnEffectTakeBack"
@@ -257,7 +257,7 @@
                     android:paddingBottom="4dp"
                     android:text="@string/music_effect_take_back"
                     android:textColor="?attr/uiAccent"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
             </LinearLayout>
 
             <!-- ============================ 乾坤音效 ============================ -->
@@ -320,7 +320,7 @@
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:textColor="@color/ui_text_primary"
-                                android:textSize="@dimen/ts_20" />
+                                android:textSize="@dimen/type_body" />
 
                             <TextView
                                 android:id="@+id/tvHeroDesc"
@@ -330,7 +330,7 @@
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:textColor="@color/ui_text_tertiary"
-                                android:textSize="@dimen/ts_14" />
+                                android:textSize="@dimen/type_label" />
                         </LinearLayout>
 
                         <TextView
@@ -350,7 +350,7 @@
                             android:paddingBottom="7dp"
                             android:text="@string/music_effect_use"
                             android:textColor="?attr/uiAccent"
-                            android:textSize="@dimen/ts_14" />
+                            android:textSize="@dimen/type_label" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -376,7 +376,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_effect_section_recommend"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_20" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/rowEffectManage"
@@ -393,7 +393,7 @@
                         android:paddingBottom="4dp"
                         android:text="@string/music_effect_manage"
                         android:textColor="?attr/uiAccent"
-                        android:textSize="@dimen/ts_14" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -417,7 +417,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/music_effect_section_custom"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_20" />
+                        android:textSize="@dimen/type_body" />
 
                     <HorizontalScrollView
                         android:layout_width="match_parent"
@@ -458,7 +458,7 @@
                     android:gravity="center"
                     android:text="@string/music_effect_viper_subtitle"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <LinearLayout
                     android:id="@+id/effectViperGrid"
@@ -481,7 +481,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/music_effect_section_scene"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -489,7 +489,7 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/music_effect_scene_hint"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <LinearLayout
                     android:id="@+id/effectAmbientList"
@@ -513,7 +513,7 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/music_effect_config_hint"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <!-- 快速调节 -->
                 <TextView
@@ -522,7 +522,7 @@
                     android:layout_marginTop="16dp"
                     android:text="@string/music_effect_section_quick"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -553,7 +553,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/music_effect_bass"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <SeekBar
                         android:id="@+id/sbEffectQuickBass"
@@ -569,7 +569,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="end"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/ts_14" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -588,7 +588,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/music_effect_treble"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <SeekBar
                         android:id="@+id/sbEffectQuickTreble"
@@ -604,7 +604,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="end"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/ts_14" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -623,7 +623,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/music_effect_quick_vocal"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <SeekBar
                         android:id="@+id/sbEffectQuickVocal"
@@ -639,7 +639,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="end"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/ts_14" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -695,7 +695,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/ui_text_primary"
-                android:textSize="@dimen/ts_18" />
+                android:textSize="@dimen/type_body" />
 
             <TextView
                 android:id="@+id/tvEffectEnabledSub"
@@ -703,7 +703,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
         </LinearLayout>
 
         <androidx.appcompat.widget.SwitchCompat

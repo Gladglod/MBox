@@ -15,6 +15,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 
 /**
  * iOS 玻璃质感的轻提示（Toast 替身）。
@@ -45,6 +46,8 @@ public final class GlassTip {
         final TextView tip = (TextView) LayoutInflater.from(activity)
                 .inflate(R.layout.view_glass_tip, content, false);
         tip.setText(text);
+        // 底层材质统一为 GlassSurface.toast（日/夜半透明玻璃 + 主题色薄描边 + 顶部高光）
+        tip.setBackground(GlassSurface.toast(activity));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
@@ -71,6 +74,7 @@ public final class GlassTip {
 
         final View rich = LayoutInflater.from(activity)
                 .inflate(R.layout.view_glass_tip_rich, content, false);
+        rich.setBackground(GlassSurface.toast(activity));
         ImageView icon = rich.findViewById(R.id.ivGlassTipIcon);
         if (icon != null) {
             if (iconRes == 0) {
@@ -117,7 +121,8 @@ public final class GlassTip {
         tip.setScaleX(0.9f);
         tip.setScaleY(0.9f);
         tip.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-                .setDuration(220).setInterpolator(new OvershootInterpolator(1.4f)).start();
+                .setDuration(MotionTokens.durationMedium(tip.getContext()))
+                .setInterpolator(new OvershootInterpolator(1.4f)).start();
 
         // 延迟淡出后移除
         sHideRun = new Runnable() {
@@ -125,7 +130,8 @@ public final class GlassTip {
             public void run() {
                 if (tip.getParent() == null) return;
                 tip.animate().cancel();
-                tip.animate().alpha(0f).translationY(dp(tip.getContext(), -8)).setDuration(160)
+                tip.animate().alpha(0f).translationY(dp(tip.getContext(), -8))
+                        .setDuration(MotionTokens.durationShort(tip.getContext()))
                         .setInterpolator(new DecelerateInterpolator())
                         .withEndAction(new Runnable() {
                             @Override

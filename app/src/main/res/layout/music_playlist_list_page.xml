@@ -42,7 +42,7 @@
             android:maxLines="1"
             android:text="@string/music_playlist_all"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_20" />
+            android:textSize="@dimen/type_body" />
 
         <!-- 点右侧放大镜后从右向左展开，宽度由代码做动画 -->
         <LinearLayout
@@ -138,7 +138,7 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="8dp"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
 
             <LinearLayout
                 android:id="@+id/plPageContainer"

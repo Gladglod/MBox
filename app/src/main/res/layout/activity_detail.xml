@@ -92,13 +92,12 @@
                             android:textColor="@color/ui_muted"
                             android:textSize="20sp" />
 
-                        <TextView
+                        <com.github.tvbox.osc.ui.widget.GlassChip
                             android:id="@+id/tvChangeSource"
                             android:layout_width="wrap_content"
                             android:layout_height="30dp"
                             android:layout_marginLeft="6dp"
-                            android:background="@drawable/bg_chip"
-                            android:clickable="true"
+                                    android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:minWidth="44dp"
@@ -107,15 +106,14 @@
                             android:singleLine="true"
                             android:text="换源"
                             android:textColor="@color/ui_text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/type_label" />
 
-                        <TextView
+                        <com.github.tvbox.osc.ui.widget.GlassChip
                             android:id="@+id/tvCache"
                             android:layout_width="wrap_content"
                             android:layout_height="30dp"
                             android:layout_marginLeft="6dp"
-                            android:background="@drawable/bg_chip"
-                            android:clickable="true"
+                                    android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:minWidth="44dp"
@@ -124,7 +122,7 @@
                             android:singleLine="true"
                             android:text="缓存"
                             android:textColor="@color/ui_text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/type_label" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -182,16 +180,15 @@
                     android:layout_height="wrap_content"
                     android:text="选集"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/type_body"
                     android:textStyle="bold" />
 
-                <TextView
+                <com.github.tvbox.osc.ui.widget.GlassChip
                     android:id="@+id/mSeriesSortTv"
                     android:layout_width="wrap_content"
                     android:layout_height="30dp"
                     android:layout_marginStart="@dimen/vs_8"
                     android:layout_marginLeft="@dimen/vs_8"
-                    android:background="@drawable/bg_chip"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -201,7 +198,7 @@
                     android:singleLine="true"
                     android:text="正序"
                     android:textColor="?attr/uiAccent"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/type_label" />
 
                 <View
                     android:layout_width="0dp"
@@ -209,11 +206,10 @@
                     android:layout_weight="1" />
 
                 <!-- 展开全部选集（列表/表格），方便长剧集查找 -->
-                <TextView
+                <com.github.tvbox.osc.ui.widget.GlassChip
                     android:id="@+id/tvSeriesExpand"
                     android:layout_width="wrap_content"
                     android:layout_height="30dp"
-                    android:background="@drawable/bg_chip"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -223,7 +219,7 @@
                     android:singleLine="true"
                     android:text="列表"
                     android:textColor="?attr/uiAccent"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/type_label" />
             </LinearLayout>
 
             <!-- 选集：单行横滑 -->
@@ -256,7 +252,7 @@
                     android:maxLines="2"
                     android:singleLine="false"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/type_label" />
 
                 <TextView
                     android:id="@+id/tvYear"
@@ -267,7 +263,7 @@
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/type_label" />
 
                 <LinearLayout
                     android:id="@+id/infoMoreBlock"
@@ -284,7 +280,7 @@
                         android:maxLines="1"
                         android:singleLine="true"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/type_label" />
 
                     <TextView
                         android:id="@+id/tvLang"
@@ -295,7 +291,7 @@
                         android:maxLines="1"
                         android:singleLine="true"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/type_label" />
 
                     <TextView
                         android:id="@+id/tvActor"
@@ -305,7 +301,7 @@
                         android:ellipsize="end"
                         android:maxLines="3"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/type_label" />
 
                     <TextView
                         android:id="@+id/tvDirector"
@@ -315,7 +311,7 @@
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/type_label" />
 
                     <TextView
                         android:id="@+id/tvPlayUrl"
@@ -325,7 +321,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/type_label"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
@@ -349,7 +345,7 @@
                     android:layout_height="wrap_content"
                     android:text="详情"
                     android:textColor="@color/ui_muted"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/type_label" />
 
                 <TextView
                     android:id="@+id/infoArrowIcon"
@@ -358,7 +354,7 @@
                     android:layout_marginLeft="4dp"
                     android:text="▾"
                     android:textColor="@color/ui_muted"
-                    android:textSize="14sp" />
+                    android:textSize="@dimen/type_body" />
             </LinearLayout>
 
             <!-- 容器 B：内容简介（独立容器，自带折叠开关） -->
@@ -378,7 +374,7 @@
                     android:lineSpacingMultiplier="1.25"
                     android:maxLines="3"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="13sp" />
+                    android:textSize="@dimen/type_body" />
 
                 <!-- 简介折叠开关：小箭头 + 「详情」，点开展开全文，箭头旋转 180° -->
                 <LinearLayout
@@ -399,7 +395,7 @@
                         android:layout_height="wrap_content"
                         android:text="详情"
                         android:textColor="@color/ui_muted"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/type_label" />
 
                     <TextView
                         android:id="@+id/desArrowIcon"
@@ -408,7 +404,7 @@
                         android:layout_marginLeft="4dp"
                         android:text="▾"
                         android:textColor="@color/ui_muted"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/type_body" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

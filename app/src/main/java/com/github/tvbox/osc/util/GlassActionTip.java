@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 
 /**
  * iOS 玻璃质感的动作胶囊：常驻在内容右下角偏上处，持续数秒自动消失，
@@ -62,14 +63,16 @@ public final class GlassActionTip {
         final TextView tip = (TextView) LayoutInflater.from(activity)
                 .inflate(R.layout.view_glass_tip, content, false);
         tip.setText(text);
+        // 底层材质统一为 GlassSurface.toast（日/夜半透明玻璃 + 主题色薄描边 + 顶部高光）
+        tip.setBackground(GlassSurface.toast(activity));
         // 压住内容、可点按
         tip.setClickable(true);
         tip.setFocusable(true);
         try {
-            // 玻璃胶囊自带一层白色按压高光
+            // 按压涟漪跟随日夜间：夜间浅白、日间浅灰
             Drawable bg = tip.getBackground();
             tip.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(0x33FFFFFF), bg, bg));
+                    ColorStateList.valueOf(ThemeUtil.isNight(activity) ? 0x1AFFFFFF : 0x14000000), bg, bg));
         } catch (Throwable ignored) {
         }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
@@ -112,7 +115,8 @@ public final class GlassActionTip {
         tip.setScaleX(0.9f);
         tip.setScaleY(0.9f);
         tip.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
-                .setDuration(220).setInterpolator(new OvershootInterpolator(1.4f)).start();
+                .setDuration(MotionTokens.durationMedium(tip.getContext()))
+                .setInterpolator(new OvershootInterpolator(1.4f)).start();
 
         // 延迟淡出后移除
         sHideRun = new Runnable() {
@@ -120,7 +124,8 @@ public final class GlassActionTip {
             public void run() {
                 if (tip.getParent() == null) return;
                 tip.animate().cancel();
-                tip.animate().alpha(0f).translationX(dp(tip.getContext(), 24)).setDuration(180)
+                tip.animate().alpha(0f).translationX(dp(tip.getContext(), 24))
+                        .setDuration(MotionTokens.durationShort(tip.getContext()))
                         .setInterpolator(new DecelerateInterpolator())
                         .withEndAction(new Runnable() {
                             @Override

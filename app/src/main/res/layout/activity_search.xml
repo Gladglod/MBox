@@ -66,7 +66,7 @@
                 android:singleLine="true"
                 android:textColor="@color/ui_text_primary"
                 android:textColorHint="@color/ui_text_hint"
-                android:textSize="@dimen/ts_20" />
+                android:textSize="@dimen/type_body" />
 
             <ImageView
                 android:id="@+id/ivClearInput"
@@ -99,7 +99,7 @@
             android:paddingRight="@dimen/vs_8"
             android:text="@string/search_cancel"
             android:textColor="@color/ui_text_secondary"
-            android:textSize="@dimen/ts_20" />
+            android:textSize="@dimen/type_body" />
     </LinearLayout>
 
     <!-- 工具行：指定搜索源 + 搜索 -->
@@ -114,22 +114,21 @@
         android:paddingRight="@dimen/vs_12"
         android:paddingBottom="@dimen/vs_6">
 
-        <TextView
+        <com.github.tvbox.osc.ui.widget.GlassChip
             android:id="@+id/tvSearchCheckboxBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card_pill"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:minHeight="@dimen/vs_80"
-            android:paddingStart="@dimen/vs_14"
-            android:paddingLeft="@dimen/vs_14"
-            android:paddingEnd="@dimen/vs_14"
-            android:paddingRight="@dimen/vs_14"
+            android:paddingStart="@dimen/space_4"
+            android:paddingLeft="@dimen/space_4"
+            android:paddingEnd="@dimen/space_4"
+            android:paddingRight="@dimen/space_4"
             android:text="指定搜索源"
-            android:textColor="@color/ui_text_secondary"
-            android:textSize="@dimen/ts_16" />
+            android:textColor="@color/ui_text_primary"
+            android:textSize="@dimen/type_body" />
 
         <Space
             android:layout_width="0dp"
@@ -151,7 +150,7 @@
             android:paddingRight="@dimen/vs_18"
             android:text="搜索"
             android:textColor="?attr/uiOnAccent"
-            android:textSize="@dimen/ts_16"
+            android:textSize="@dimen/type_body"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -197,7 +196,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/search_history_title"
                             android:textColor="@color/ui_text_primary"
-                            android:textSize="@dimen/ts_24"
+                            android:textSize="@dimen/type_title"
                             android:textStyle="bold" />
 
                         <Space
@@ -220,7 +219,7 @@
                             android:paddingRight="@dimen/vs_8"
                             android:text="@string/search_history_clear"
                             android:textColor="@color/ui_text_secondary"
-                            android:textSize="@dimen/ts_16" />
+                            android:textSize="@dimen/type_body" />
                     </LinearLayout>
 
                     <GridLayout
@@ -250,7 +249,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/search_hot_title"
                             android:textColor="@color/ui_text_primary"
-                            android:textSize="@dimen/ts_24"
+                            android:textSize="@dimen/type_title"
                             android:textStyle="bold" />
 
                         <TextView
@@ -260,7 +259,7 @@
                             android:layout_marginLeft="@dimen/vs_8"
                             android:text="@string/search_hot_sub"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_14" />
+                            android:textSize="@dimen/type_label" />
                     </LinearLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
@@ -280,7 +279,7 @@
                     android:gravity="center"
                     android:text="@string/search_tip"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_16" />
+                    android:textSize="@dimen/type_body" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
@@ -304,7 +303,7 @@
                 android:paddingRight="@dimen/vs_12"
                 android:paddingBottom="@dimen/vs_4"
                 android:textColor="@color/ui_text_secondary"
-                android:textSize="@dimen/ts_16"
+                android:textSize="@dimen/type_body"
                 android:visibility="gone" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -359,7 +358,7 @@
                 android:layout_marginTop="@dimen/vs_20"
                 android:gravity="center"
                 android:textColor="@color/ui_text_primary"
-                android:textSize="@dimen/ts_24"
+                android:textSize="@dimen/type_title"
                 android:textStyle="bold" />
 
             <TextView
@@ -370,7 +369,7 @@
                 android:lineSpacingExtra="3dp"
                 android:text="@string/search_empty_desc"
                 android:textColor="@color/ui_text_secondary"
-                android:textSize="@dimen/ts_18" />
+                android:textSize="@dimen/type_body" />
 
             <TextView
                 android:id="@+id/btnSearchEmptyAction"
@@ -388,7 +387,7 @@
                 android:paddingRight="@dimen/vs_24"
                 android:text="@string/search_empty_action"
                 android:textColor="?attr/uiAccent"
-                android:textSize="@dimen/ts_18"
+                android:textSize="@dimen/type_body"
                 android:textStyle="bold" />
         </LinearLayout>
     </FrameLayout>

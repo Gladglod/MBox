@@ -2,7 +2,7 @@
 <!--
   富版玻璃轻提示（GlassTip.showRich）：图标 + 主标题 + 副标题。
   用于「弹幕已加载」这类需要交代上下文的成功反馈；
-  bg_glass_pill 深玻璃胶囊，深浅内容上都保持可读。-->
+  GlassSurface.toast 胶囊，日间浅玻璃深字、夜间深玻璃浅字。-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/tvGlassTipRich"
@@ -22,7 +22,7 @@
         android:layout_height="20dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_mine_danmu"
-        app:tint="#F2FFFFFF" />
+        app:tint="?attr/uiAccent" />
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -38,7 +38,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:singleLine="true"
-            android:textColor="#F2FFFFFF"
+            android:textColor="@color/ui_text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -50,7 +50,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:singleLine="true"
-            android:textColor="#99FFFFFF"
+            android:textColor="@color/ui_text_secondary"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

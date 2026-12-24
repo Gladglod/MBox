@@ -99,7 +99,7 @@
                 android:gravity="end"
                 android:text="@string/mine_listen_zero"
                 android:textColor="@color/ui_text_secondary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
 
             <ImageView
                 android:layout_width="18dp"
@@ -152,7 +152,7 @@
                         android:maxLines="1"
                         android:text="@string/mine_fav"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="18dp"
@@ -197,7 +197,7 @@
                         android:maxLines="1"
                         android:text="@string/mine_recent"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="18dp"
@@ -240,7 +240,7 @@
                         android:maxLines="1"
                         android:text="@string/mine_local"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="18dp"
@@ -282,7 +282,7 @@
                 android:focusable="true"
                 android:text="@string/mine_collect_playlists"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_18" />
+                android:textSize="@dimen/type_body" />
 
             <View
                 android:layout_width="0dp"

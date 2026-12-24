@@ -1941,7 +1941,7 @@ public class MineSettingActivity extends BaseActivity {
         // 分组标题：小号、中等字重、灰色，浮在玻璃容器外部上方（iOS 设置页分组感）
         tv.setTextColor(getResources().getColor(R.color.ui_muted));
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen.ts_14));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen.type_label));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(16); // 与玻璃卡片内行的左内边距（14dp）+ 一点边际对齐

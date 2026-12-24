@@ -1,5 +1,17 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/ui_surface" />
-    <corners android:radius="@dimen/radius_20" />
-</shape>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 音乐模块玻璃卡片：半透明填充 + 主题色薄描边 + 顶部高光 + 28dp 对称圆角。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/shape_expressive_large" />
+            <solid android:color="@color/glass_card_fill" />
+            <stroke android:width="1dp" android:color="?attr/uiAccentIndicatorStroke" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/shape_expressive_large" />
+            <gradient android:angle="270" android:startColor="@color/glass_card_highlight" android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

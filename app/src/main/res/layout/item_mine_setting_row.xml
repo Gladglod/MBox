@@ -32,7 +32,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_24" />
+            android:textSize="@dimen/type_title" />
 
         <TextView
             android:id="@+id/tvRowSub"
@@ -42,7 +42,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/ui_text_secondary"
-            android:textSize="@dimen/ts_16"
+            android:textSize="@dimen/type_body"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -55,7 +55,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/ui_text_tertiary"
-        android:textSize="@dimen/ts_16" />
+        android:textSize="@dimen/type_body" />
 
     <TextView
         android:id="@+id/tvRowArrow"
@@ -64,5 +64,5 @@
         android:layout_marginStart="@dimen/vs_6"
         android:text="›"
         android:textColor="@color/ui_text_tertiary"
-        android:textSize="@dimen/ts_26" />
+        android:textSize="@dimen/type_title" />
 </LinearLayout>

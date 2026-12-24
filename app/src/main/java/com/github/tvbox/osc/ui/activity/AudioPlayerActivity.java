@@ -100,6 +100,8 @@ import com.github.tvbox.osc.ui.dialog.SourceUrlDialog;
 import com.github.tvbox.osc.ui.dialog.StartupSectionDialog;
 import com.github.tvbox.osc.ui.adapter.MusicPlaylistAdapter;
 import com.github.tvbox.osc.ui.widget.ColorPickerView;
+import com.github.tvbox.osc.ui.widget.GlassChip;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.ui.widget.EffectEqView;
 import com.github.tvbox.osc.ui.widget.MusicCoverView;
 import com.github.tvbox.osc.ui.widget.MusicMiniPlayerView;
@@ -993,6 +995,7 @@ public class AudioPlayerActivity extends BaseActivity {
         tvMiniTitle = findViewById(R.id.tvMiniTitle);
         tvMiniArtist = findViewById(R.id.tvMiniArtist);
         btnMusicSettings = findViewById(R.id.btnMusicSettings);
+        applyMusicGlassChrome();
         ivCoverArt = findViewById(R.id.ivCoverArt);
         // 封面解码完再按真图推一次背景色（刚进页面时只有标题算出来的占位色）
         ivCoverArt.setOnCoverLoadedListener(bitmap -> applyAmbientBackground());
@@ -1339,6 +1342,29 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------------ 首页
+
+    /**
+     * S3 音乐模块视觉统一（只改视觉层，不动任何点击/长按/路由/insets 监听）：
+     * 13 个二级页 ic_audio_back 返回钮换 GlassSurface 圆形玻璃；底栏圆钮加按压形变
+     * （MotionCompat 的 onTouch 返回 false，不影响点击与 btnMusicHome 长按退出）。
+     */
+    private void applyMusicGlassChrome() {
+        int[] backIds = {
+                R.id.btnSettingsBack, R.id.btnPlaySettingsBack, R.id.btnQualityBack,
+                R.id.btnEffectBack, R.id.btnDlBack, R.id.btnStatsBack,
+                R.id.btnFavBack, R.id.btnRecentBack, R.id.btnLocalBack,
+                R.id.btnAddRecentBack, R.id.btnPlBack, R.id.btnColBack, R.id.btnPltBack
+        };
+        for (int id : backIds) {
+            View back = findViewById(id);
+            if (back != null) {
+                back.setBackground(GlassSurface.circle(this));
+                com.github.tvbox.osc.util.MotionCompat.attachPressScale(back);
+            }
+        }
+        com.github.tvbox.osc.util.MotionCompat.attachPressScale(btnMusicHome);
+        com.github.tvbox.osc.util.MotionCompat.attachPressScale(btnMusicSettings);
+    }
 
     private void initHome() {
         buildRecommendCards();
@@ -2026,13 +2052,13 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private View buildSearchGroupTab(final int index, SearchGroup group) {
-        TextView tab = new TextView(this);
+        GlassChip tab = new GlassChip(this);
         tab.setText(getString(R.string.music_search_group_tab, group.title, group.songs.size()));
-        tab.setBackgroundResource(R.drawable.bg_filter_chip);
+        tab.setSelected(index == searchGroupIndex);
         tab.setSingleLine(true);
         tab.setEllipsize(TextUtils.TruncateAt.END);
         tab.setGravity(Gravity.CENTER);
-        tab.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_18));
+        tab.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.type_body));
         tab.setPadding(dp(14), dp(7), dp(14), dp(7));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -2395,11 +2421,10 @@ public class AudioPlayerActivity extends BaseActivity {
     }
 
     private TextView buildHistoryChip(final String word, boolean editMode) {
-        TextView chip = new TextView(this);
+        GlassChip chip = new GlassChip(this);
         chip.setText(word);
-        chip.setBackgroundResource(R.drawable.bg_chip);
         chip.setTextColor(ThemeUtil.resolveColor(this, R.color.ui_text_primary));
-        chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.type_body));
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setSingleLine(true);
         chip.setEllipsize(TextUtils.TruncateAt.END);

@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.util.ShapeTokens;
 import com.github.tvbox.osc.util.ThemeUtil;
+import com.google.android.material.shape.CornerFamily;
 import com.google.android.material.shape.ShapeAppearanceModel;
 import com.google.android.material.shape.ShapeAppearancePathProvider;
 
@@ -108,6 +109,73 @@ public class GlassSurface extends Drawable {
         s.strokeWidthPx = context.getResources().getDimension(R.dimen.shape_stroke_glass);
         s.innerShadowEnabled = true;
         s.innerShadowColor = ThemeUtil.isNight(context) ? 0x33000000 : 0x14000000;
+        s.innerShadowHeightPx = 10f * context.getResources().getDisplayMetrics().density;
+        return s;
+    }
+
+    /**
+     * S1c 通用 Chip 玻璃：全胶囊形。
+     * 选中态 = 主题色浅底 + 主题色描边 + 顶部高光；未选中 = glass_row_* 玻璃底 + 细描边。
+     */
+    public static GlassSurface chip(Context context, boolean selected) {
+        GlassSurface s = new GlassSurface();
+        s.shapeModel = ShapeTokens.pill(context);
+        s.strokeWidthPx = context.getResources().getDimension(R.dimen.shape_stroke_glass);
+        s.highlightColor = ContextCompat.getColor(context, R.color.glass_card_highlight);
+        if (selected) {
+            s.fillColor = ThemeUtil.resolveColor(context, R.color.ui_accent_soft);
+            s.strokeColor = ThemeUtil.accentColor(context);
+        } else {
+            s.fillColor = ContextCompat.getColor(context, R.color.glass_row_fill);
+            s.strokeColor = ContextCompat.getColor(context, R.color.glass_row_stroke);
+        }
+        return s;
+    }
+
+    /** 列表行玻璃（直播频道行 / 歌曲行等）：对称圆角，未选中玻璃底 + 细描边，选中主题色浅底 + 主题色描边。 */
+    public static GlassSurface listRow(Context context, boolean selected) {
+        GlassSurface s = new GlassSurface();
+        float radius = context.getResources().getDimension(R.dimen.shape_radius_lg);
+        s.shapeModel = ShapeAppearanceModel.builder()
+                .setAllCorners(CornerFamily.ROUNDED, radius)
+                .build();
+        s.strokeWidthPx = context.getResources().getDimension(R.dimen.shape_stroke_glass);
+        s.highlightColor = ContextCompat.getColor(context, R.color.glass_card_highlight);
+        if (selected) {
+            s.fillColor = ThemeUtil.resolveColor(context, R.color.ui_accent_soft);
+            s.strokeColor = ThemeUtil.accentColor(context);
+        } else {
+            s.fillColor = ContextCompat.getColor(context, R.color.glass_card_fill);
+            s.strokeColor = ContextCompat.getColor(context, R.color.glass_card_stroke);
+        }
+        return s;
+    }
+
+    /** 轻提示胶囊：日/夜半透明玻璃（跟随 dialog_panel_bg）+ 主题色薄描边 + 顶部高光，配 ui_text_* 文字。 */
+    public static GlassSurface toast(Context context) {
+        GlassSurface s = new GlassSurface();
+        s.shapeModel = ShapeTokens.pill(context);
+        s.fillColor = ContextCompat.getColor(context, R.color.dialog_panel_bg);
+        s.strokeColor = ThemeUtil.resolveColor(context, R.color.glass_indicator_stroke);
+        s.highlightColor = ContextCompat.getColor(context, R.color.glass_card_highlight);
+        s.strokeWidthPx = context.getResources().getDimension(R.dimen.shape_stroke_glass);
+        return s;
+    }
+
+    /**
+     * S1d 弹窗面板：原本的半透明玻璃（日/夜由 dialog_panel_bg 切换）+
+     * 主题色薄描边 + 顶部高光 + 内阴影，圆角统一为 28dp 对称圆角。
+     */
+    public static GlassSurface dialog(Context context) {
+        GlassSurface s = new GlassSurface();
+        s.shapeModel = ShapeTokens.card(context);
+        boolean night = ThemeUtil.isNight(context);
+        s.fillColor = ContextCompat.getColor(context, R.color.dialog_panel_bg);
+        s.strokeColor = ThemeUtil.resolveColor(context, R.color.glass_indicator_stroke);
+        s.highlightColor = ContextCompat.getColor(context, R.color.glass_card_highlight);
+        s.strokeWidthPx = context.getResources().getDimension(R.dimen.shape_stroke_glass);
+        s.innerShadowEnabled = true;
+        s.innerShadowColor = night ? 0x33000000 : 0x12000000;
         s.innerShadowHeightPx = 10f * context.getResources().getDisplayMetrics().density;
         return s;
     }

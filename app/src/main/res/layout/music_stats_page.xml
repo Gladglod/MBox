@@ -37,7 +37,7 @@
             android:layout_gravity="center"
             android:text="@string/stats_title"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_20" />
+            android:textSize="@dimen/type_body" />
     </FrameLayout>
 
     <ScrollView
@@ -78,7 +78,7 @@
                     android:gravity="center"
                     android:text="@string/stats_period_year"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_18" />
+                    android:textSize="@dimen/type_body" />
 
                 <TextView
                     android:id="@+id/btnStatsMonth"
@@ -93,7 +93,7 @@
                     android:gravity="center"
                     android:text="@string/stats_period_month"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_18" />
+                    android:textSize="@dimen/type_body" />
 
                 <TextView
                     android:id="@+id/btnStatsWeek"
@@ -106,7 +106,7 @@
                     android:gravity="center"
                     android:text="@string/stats_period_week"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_18" />
+                    android:textSize="@dimen/type_body" />
             </LinearLayout>
 
             <!-- 总览 -->
@@ -124,7 +124,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/stats_period_year"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <TextView
                     android:id="@+id/tvStatsDuration"
@@ -141,7 +141,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -168,7 +168,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/stats_plays"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_14" />
+                            android:textSize="@dimen/type_label" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -190,7 +190,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/stats_songs"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_14" />
+                            android:textSize="@dimen/type_label" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -212,7 +212,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/stats_active_days"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_14" />
+                            android:textSize="@dimen/type_label" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -231,7 +231,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/stats_trend"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_24" />
+                    android:textSize="@dimen/type_title" />
 
                 <TextView
                     android:id="@+id/tvStatsTrendHint"
@@ -239,7 +239,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <com.github.tvbox.osc.ui.widget.StatsTrendView
                     android:id="@+id/trendView"
@@ -269,7 +269,7 @@
                         android:layout_weight="1"
                         android:text="@string/stats_top10"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_24" />
+                        android:textSize="@dimen/type_title" />
 
                     <TextView
                         android:id="@+id/btnTopByCount"
@@ -286,7 +286,7 @@
                         android:paddingBottom="3dp"
                         android:text="@string/stats_sort_count"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_14" />
+                        android:textSize="@dimen/type_label" />
 
                     <TextView
                         android:id="@+id/btnTopByDuration"
@@ -305,7 +305,7 @@
                         android:paddingBottom="3dp"
                         android:text="@string/stats_sort_duration"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_14" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -330,7 +330,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/stats_hours"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_24" />
+                    android:textSize="@dimen/type_title" />
 
                 <TextView
                     android:id="@+id/tvStatsHourHint"
@@ -338,7 +338,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <com.github.tvbox.osc.ui.widget.StatsHourBarView
                     android:id="@+id/hourView"
@@ -361,7 +361,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/stats_genres"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_24" />
+                    android:textSize="@dimen/type_title" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -391,7 +391,7 @@
                     android:layout_marginTop="8dp"
                     android:text="@string/stats_genre_hint"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
             </LinearLayout>
 
             <!-- 画像文案 -->
@@ -408,7 +408,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/stats_tags"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_24" />
+                    android:textSize="@dimen/type_title" />
 
                 <TextView
                     android:id="@+id/tvStatsTag1"

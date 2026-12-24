@@ -93,6 +93,14 @@ public class DiscoverActivity extends BaseActivity {
         discoverGrid = findViewById(R.id.discoverGrid);
         mediaTabs = findViewById(R.id.mediaTabs);
         genreChips = findViewById(R.id.genreChips);
+        int[] headerIcons = {R.id.ivBack, R.id.ivSearch, R.id.ivSettings};
+        for (int id : headerIcons) {
+            View iv = findViewById(id);
+            if (iv != null) {
+                iv.setBackground(com.github.tvbox.osc.ui.widget.GlassSurface.circle(this));
+                com.github.tvbox.osc.util.MotionCompat.attachPressScale(iv);
+            }
+        }
         genreScroll = findViewById(R.id.genreScroll);
         tvScope = findViewById(R.id.tvScope);
         stateLoading = findViewById(R.id.stateLoading);
@@ -335,7 +343,8 @@ public class DiscoverActivity extends BaseActivity {
     }
 
     private void applyChipState(TextView chip, boolean selected) {
-        chip.setBackgroundResource(selected ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
+        chip.setSelected(selected);
+        chip.setBackground(com.github.tvbox.osc.ui.widget.GlassSurface.chip(this, selected));
         chip.setTextColor(ThemeUtil.resolveColor(this,
                 selected ? R.color.ui_accent : R.color.ui_text_secondary));
         chip.setTypeface(null, selected ? android.graphics.Typeface.BOLD

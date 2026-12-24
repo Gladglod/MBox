@@ -5,11 +5,11 @@
     android:layout_height="wrap_content"
     android:layout_marginEnd="12dp"
     android:layout_marginRight="12dp"
-    android:background="@drawable/bg_music_row"
+    android:background="@drawable/bg_music_card"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:padding="@dimen/space_2">
 
     <com.github.tvbox.osc.ui.widget.MusicCoverView
         android:id="@+id/ivCoverCard"
@@ -24,5 +24,5 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/ui_text_primary"
-        android:textSize="@dimen/ts_18" />
+        android:textSize="@dimen/type_body" />
 </LinearLayout>

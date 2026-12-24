@@ -56,7 +56,7 @@
                 android:singleLine="true"
                 android:textColor="@color/ui_text_primary"
                 android:textColorHint="@color/ui_text_hint"
-                android:textSize="@dimen/ts_20" />
+                android:textSize="@dimen/type_body" />
         </LinearLayout>
 
         <TextView
@@ -71,7 +71,7 @@
             android:padding="6dp"
             android:text="@string/music_cancel"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_24" />
+            android:textSize="@dimen/type_title" />
     </LinearLayout>
 
     <!-- 全局搜索按来源分组的横排 tab；范围搜索与历史态隐藏 -->
@@ -133,7 +133,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/music_search_history"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_24" />
+                        android:textSize="@dimen/type_title" />
 
                     <View
                         android:layout_width="0dp"
@@ -162,7 +162,7 @@
                         android:padding="4dp"
                         android:text="@string/music_search_history_clear"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_20"
+                        android:textSize="@dimen/type_body"
                         android:visibility="gone" />
 
                     <TextView
@@ -177,7 +177,7 @@
                         android:padding="4dp"
                         android:text="@string/music_search_history_done"
                         android:textColor="?attr/uiAccent"
-                        android:textSize="@dimen/ts_20"
+                        android:textSize="@dimen/type_body"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -196,7 +196,7 @@
                         android:gravity="center"
                         android:text="⌄"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_24"
+                        android:textSize="@dimen/type_title"
                         android:visibility="gone" />
                 </LinearLayout>
 

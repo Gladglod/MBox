@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.bean.LiveChannelItem;
 
 import java.util.ArrayList;
@@ -64,6 +65,7 @@ public class LiveChannelItemAdapter extends BaseQuickAdapter<LiveChannelItem, Ba
         int channelIndex = item.getChannelIndex();
         boolean selected = channelIndex == selectedChannelIndex;
         holder.itemView.setSelected(selected);
+        holder.itemView.setBackground(GlassSurface.listRow(mContext, selected));
         int nameColor = selected ? R.color.ui_accent : R.color.ui_text_primary;
         String program = programMap.get(item.getChannelName());
         if (TextUtils.isEmpty(program)) {

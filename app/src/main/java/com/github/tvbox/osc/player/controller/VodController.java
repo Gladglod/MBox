@@ -188,7 +188,7 @@ public class VodController extends BaseController {
                         if (mTopBar != null) mTopBar.setVisibility(VISIBLE);
                         mTopRoot1.setVisibility(VISIBLE);
                         mTopRoot2.setVisibility(VISIBLE);
-                        mPlayLoadNetSpeedRightTop.setVisibility(VISIBLE);
+                        mPlayLoadNetSpeedRightTop.setVisibility(GONE);
                         if(Hawk.get(HawkConfig.SCREEN_DISPLAY,GONE)==GONE){
                             mPlayPauseTime.setVisibility(VISIBLE);
                         }else {
@@ -223,7 +223,7 @@ public class VodController extends BaseController {
                         backBtn.setVisibility(ScreenUtils.isTv(context) ? INVISIBLE : VISIBLE);
                         mHandler.removeCallbacks(lockRunnable);
                         if (mLockView != null) {
-                            mLockView.setVisibility(INVISIBLE);
+                            setLockButtonsVisibility(INVISIBLE);
                         }
                         if (mPipBtn != null && mPipBtn.getVisibility() != GONE) {
                             // 小窗键与锁键成对：控制条一起隐藏
@@ -426,7 +426,7 @@ public class VodController extends BaseController {
         try {
             if (mPlayerConfig != null) mPlayerConfig.put("sp", speed);
         } catch (JSONException ignore) { }
-        mPlayerSpeedBtn.setText(fmtSpeed(speed) + "x");
+        mPlayerSpeedBtn.setText(fmtSpeed(speed) + "×");
         mPlayerSpeedBtn.setTextColor(locked ? getSpeedLockColor() : SPEED_BTN_COLOR_NORMAL);
         if (persist && listener != null) listener.updatePlayerCfg();
     }
@@ -606,6 +606,13 @@ public class VodController extends BaseController {
     TextView mProgressText;
     ImageView mProgressIcon;
     ImageView mLockView;
+    ImageView mLockViewRight;
+    View mLockWrapLeft;
+    View mLockWrapRight;
+    private View mEpisodeListBtn;
+    private TextView mEpisodeSub;
+    private TextView mLeftNetSpeed;
+    private TextView mQualityBadge;
     /** 小窗播放（画中画）入口，位于锁定键对侧 */
     ImageView mPipBtn;
     LinearLayout mBottomRoot;
@@ -619,7 +626,7 @@ public class VodController extends BaseController {
     TextView mPlayLabel;
     TextView mPlayLoadNetSpeedRightTop;
     View mNextBtn;
-    TextView mPlayerScaleBtn;
+    View mPlayerScaleBtn;
     public TextView mPlayerSpeedBtn;
     TextView mPlayerBtn;
     TextView mPlayerIJKBtn;
@@ -699,36 +706,83 @@ public class VodController extends BaseController {
             mPlayLoadNetSpeedRightTop.setText(speedBps);
             mPlayLoadNetSpeed.setText(speed);
             net_play_speed.setText(speedBps);
+            if (mLeftNetSpeed != null) mLeftNetSpeed.setText(speedBps);
             int[] mVideoSizes = mControlWrapper.getVideoSize();
-            String width = Integer.toString(mVideoSizes[0]);
-            String height = Integer.toString(mVideoSizes[1]);
-            mVideoSize.setText(width + " X " + height);
+            int vw = mVideoSizes[0];
+            int vh = mVideoSizes[1];
+            mVideoSize.setText(vw > 0 && vh > 0 ? vw + "×" + vh : "");
+            updateQualityBadge(vw, vh);
 
             mHandler.postDelayed(this, 1000);
         }
     };
     
+    private void setLockButtonsVisibility(int visibility) {
+        if (mLockWrapLeft != null) mLockWrapLeft.setVisibility(visibility);
+        if (mLockWrapRight != null) mLockWrapRight.setVisibility(visibility);
+    }
+
+    private void updateLockIcons() {
+        int icon = isLock ? R.drawable.icon_lock : R.drawable.icon_unlock;
+        if (mLockView != null) mLockView.setImageResource(icon);
+        if (mLockViewRight != null) mLockViewRight.setImageResource(icon);
+    }
+
+    /** 左中 / 右中任一锁钮点击：统一走原锁定切换逻辑，并同步两侧图标 */
+    private void toggleScreenLock() {
+        isLock = !isLock;
+        updateLockIcons();
+        if (isLock) {
+            Message obtain = Message.obtain();
+            obtain.what = 1003;//隐藏底部菜单
+            mHandler.sendMessage(obtain);
+        }
+        showLockView();
+    }
+
     private void showLockView() {
         // 详情页内嵌预览区域很小，锁定没有意义，也会挡住控制条
         if (previewMode) {
             mHandler.removeCallbacks(lockRunnable);
-            if (mLockView != null) {
-                mLockView.setVisibility(INVISIBLE);
-            }
+            setLockButtonsVisibility(INVISIBLE);
             if (mPipBtn != null) {
                 mPipBtn.setVisibility(INVISIBLE);
             }
             return;
         }
-        mLockView.setVisibility(ScreenUtils.isTv(getContext()) ? INVISIBLE : VISIBLE);
+        int lockVis = ScreenUtils.isTv(getContext()) ? INVISIBLE : VISIBLE;
+        setLockButtonsVisibility(lockVis);
         if (mPipBtn != null && mPipBtn.getVisibility() != GONE) {
-            // 小窗键跟随锁定键的节奏；仅系统不支持 PiP 的设备整组隐藏
-            mPipBtn.setVisibility(ScreenUtils.isTv(getContext()) ? INVISIBLE : VISIBLE);
+            // 小窗键跟随控制条显隐；仅系统不支持 PiP 的设备整组隐藏
+            mPipBtn.setVisibility(lockVis);
         }
         mHandler.removeCallbacks(lockRunnable);
         if (isLock) {
             mHandler.postDelayed(lockRunnable, 3000);
         }
+    }
+
+    /** 按真实解码分辨率更新左上角清晰度小徽章（无真实分辨率时不显示假徽章） */
+    private void updateQualityBadge(int width, int height) {
+        if (mQualityBadge == null) return;
+        if (width <= 0 || height <= 0) {
+            mQualityBadge.setVisibility(GONE);
+            return;
+        }
+        String label;
+        if (height >= 2160 || width >= 3800) {
+            label = "4K";
+        } else if (height >= 1440 || width >= 2560) {
+            label = "2K";
+        } else if (height >= 1080 || width >= 1920) {
+            label = "1080P";
+        } else if (height >= 720 || width >= 1280) {
+            label = "720P";
+        } else {
+            label = "标清";
+        }
+        mQualityBadge.setText(label);
+        mQualityBadge.setVisibility(VISIBLE);
     }
 
     /* ==================== 小窗播放（悬浮窗） ==================== */
@@ -835,7 +889,7 @@ public class VodController extends BaseController {
         this.previewMode = previewMode;
         mHandler.removeCallbacks(lockRunnable);
         if (mLockView != null) {
-            mLockView.setVisibility(INVISIBLE);
+            setLockButtonsVisibility(INVISIBLE);
         }
         if (mPipBtn != null && mPipBtn.getVisibility() != GONE) {
             mPipBtn.setVisibility(INVISIBLE);
@@ -907,6 +961,10 @@ public class VodController extends BaseController {
         mPlayPauseIcon = findViewById(R.id.iv_play_pause);
         mDanmuBtn = findViewById(R.id.btn_danmu);
         mDanmuCfgBtn = findViewById(R.id.btn_danmu_cfg);
+        mEpisodeListBtn = findViewById(R.id.btn_episode_list);
+        mEpisodeSub = findViewById(R.id.tv_episode_sub);
+        mLeftNetSpeed = findViewById(R.id.tv_net_speed_left);
+        mQualityBadge = findViewById(R.id.tv_quality_badge);
         mRowPrimary = findViewById(R.id.bottom_row_primary);
         mProgressRow = findViewById(R.id.bottom_progress_row);
         mBottomSpacer = findViewById(R.id.bottom_spacer);
@@ -948,19 +1006,18 @@ public class VodController extends BaseController {
             }
         });
         mLockView = findViewById(R.id.tv_lock);
-        mLockView.setOnClickListener(new OnClickListener() {
+        mLockViewRight = findViewById(R.id.tv_lock_right);
+        mLockWrapLeft = findViewById(R.id.lock_wrap_left);
+        mLockWrapRight = findViewById(R.id.lock_wrap_right);
+        OnClickListener lockClick = new OnClickListener() {
             @Override
             public void onClick(View v) {
-                isLock = !isLock;
-                mLockView.setImageResource(isLock ? R.drawable.icon_lock : R.drawable.icon_unlock);
-                if (isLock) {
-                    Message obtain = Message.obtain();
-                    obtain.what = 1003;//隐藏底部菜单
-                    mHandler.sendMessage(obtain);
-                }
-                showLockView();
+                if (!allowGlassClick(v)) return;
+                toggleScreenLock();
             }
-        });
+        };
+        if (mLockView != null) mLockView.setOnClickListener(lockClick);
+        if (mLockViewRight != null) mLockViewRight.setOnClickListener(lockClick);
         mPipBtn = findViewById(R.id.tv_pip);
         if (mPipBtn != null) {
             if (ScreenUtils.isTv(getContext())) {
@@ -981,8 +1038,8 @@ public class VodController extends BaseController {
         BaseActivity.applyCutoutAwareInsets(mTopBar, true, true, false, false);
         BaseActivity.applyCutoutAwareInsets(mBottomRoot, true, true, false, false);
         BaseActivity.applyCutoutAwareInsets(mMorePanel, true, true, false, false);
-        BaseActivity.applyCutoutAwareInsets(mLockView, true, true, false, false);
-        BaseActivity.applyCutoutAwareInsets(mPipBtn, true, true, false, false);
+        BaseActivity.applyCutoutAwareInsets(mLockWrapLeft, true, false, false, false);
+        BaseActivity.applyCutoutAwareInsets(mLockWrapRight, false, true, false, false);
 
         View rootView = findViewById(R.id.rootView);
         rootView.setOnTouchListener(new OnTouchListener() {
@@ -2075,6 +2132,14 @@ public class VodController extends BaseController {
                 }
             });
             bindGlassPressEffect(mDanmuBtn);
+            mDanmuBtn.setOnLongClickListener(new OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    if (!allowGlassClick(v)) return true;
+                    showDanmuSettingPanel(v);
+                    return true;
+                }
+            });
             updateDanmuSwitch(DanmuHelper.isOpen());
         }
         if (mDanmuCfgBtn != null) {
@@ -2095,6 +2160,17 @@ public class VodController extends BaseController {
                 }
             });
             bindGlassPressEffect(mDanmuCfgBtn);
+        }
+        if (mEpisodeListBtn != null) {
+            mEpisodeListBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (!allowGlassClick(v)) return;
+                    if (listener != null) listener.showEpisodeDialog();
+                    hideBottom();
+                }
+            });
+            bindGlassPressEffect(mEpisodeListBtn);
         }
         if (mFullScreenBtn != null) {
             mFullScreenBtn.setOnClickListener(new OnClickListener() {
@@ -2166,7 +2242,7 @@ public class VodController extends BaseController {
     /**
      * 按当前屏幕方向重排底部控制条（只有一套控件，避免两份 seekBar 各记一套状态）：
      * 竖屏 → [播放] [进度条] [竖屏] [全屏] 单行；
-     * 横屏 → 进度条独立成行，按钮行 = 左组[播放 下一集 弹] + 中缝空白 + 右组[倍速]。
+     * 横屏 → 进度条独立成行；按钮行 = 左组[播放 下一集 倍速 弹] + 中缝空白 + 右组[画面比例 选集]。
      */
     private void applyControlBarMode() {
         if (mBottomRoot == null || mRowPrimary == null || mProgressRow == null) return;
@@ -2189,22 +2265,29 @@ public class VodController extends BaseController {
                 ViewGroup parent = (ViewGroup) mProgressRow.getParent();
                 if (parent != null) parent.removeView(mProgressRow);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(26));
                 lp.bottomMargin = dp(2);
                 mBottomRoot.addView(mProgressRow, 0, lp);
             }
         }
 
-        // 竖屏只留「播放 / 进度条 / 竖屏 / 全屏」；横屏留「播放 / 下一集 / 弹幕 / 画面比例 / 倍速」
+        // 竖屏只留「播放 / 进度条 / 竖屏 / 全屏」；横屏留左组「播放 下一集 倍速 弹」与右组「画面比例 选集」
         if (mNextBtn != null) mNextBtn.setVisibility(portrait ? GONE : VISIBLE);
         if (mDanmuBtn != null) mDanmuBtn.setVisibility(portrait ? GONE : VISIBLE);
-        if (mDanmuCfgBtn != null) mDanmuCfgBtn.setVisibility(portrait ? GONE : VISIBLE);
+        // 弹幕参数面板改由长按「弹」胶囊打开（原小齿轮不再占用底部位置）
+        if (mDanmuCfgBtn != null) mDanmuCfgBtn.setVisibility(GONE);
         if (mBottomSpacer != null) mBottomSpacer.setVisibility(portrait ? GONE : VISIBLE);
         if (mPlayerScaleBtn != null) mPlayerScaleBtn.setVisibility(portrait ? GONE : VISIBLE);
         if (mPlayerSpeedBtn != null) mPlayerSpeedBtn.setVisibility(portrait ? GONE : VISIBLE);
+        if (mEpisodeListBtn != null) {
+            boolean hasEp = listener == null || listener.hasEpisodeList();
+            mEpisodeListBtn.setVisibility(!portrait && hasEp ? VISIBLE : GONE);
+        }
         if (mPortraitBtn != null) mPortraitBtn.setVisibility(portrait ? VISIBLE : GONE);
         // 横屏全屏下退出全屏靠左上角返回键；TV 的返回键是隐藏的，必须保留全屏键
         if (mFullScreenBtn != null) mFullScreenBtn.setVisibility(portrait || tv ? VISIBLE : GONE);
+        // 左上角集数旁的实时网速：仅全屏（非内嵌预览）显示，随顶栏一起显隐
+        if (mLeftNetSpeed != null) mLeftNetSpeed.setVisibility(isPlayerFullScreen() ? VISIBLE : GONE);
     }
 
     /** 当前是否处于「竖屏满屏」状态（短剧播放模式） */
@@ -2268,8 +2351,8 @@ public class VodController extends BaseController {
         if (mFullScreenIcon == null) return;
         boolean landscape = getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT;
         mFullScreenIcon.setImageResource(fullscreen && landscape
-                ? R.drawable.ic_player_exit_fullscreen
-                : R.drawable.ic_player_fullscreen);
+                ? R.drawable.ic_player_exit_fullscreen_line
+                : R.drawable.ic_player_fullscreen_line);
     }
 
     /* ==================== 设置抽屉 ==================== */
@@ -2884,7 +2967,7 @@ public class VodController extends BaseController {
         mDanmuBtn.setBackgroundResource(opened
                 ? R.drawable.bg_player_switch_on
                 : R.drawable.bg_player_switch_off);
-        mDanmuBtn.setTextColor(opened ? getResources().getColor(R.color.color_02F8E1) : 0x99FFFFFF);
+        mDanmuBtn.setTextColor(opened ? 0xFFFFFFFF : 0xB3FFFFFF);
     }
 
     /* ==================== 抽屉内的定时暂停 / 后台音频 ==================== */
@@ -3232,12 +3315,12 @@ public class VodController extends BaseController {
         try {
             int playerType = mPlayerConfig.getInt("pl");
             mPlayerBtn.setText(getPlayerShortName(playerType));
-            mPlayerScaleBtn.setText(PlayerHelper.getScaleName(mPlayerConfig.getInt("sc")));
+            mPlayerScaleBtn.setContentDescription("画面比例 " + PlayerHelper.getScaleName(mPlayerConfig.getInt("sc")));
             mPlayerIJKBtn.setText(getCodecShortName(mPlayerConfig.getString("ijk")));
             View codecRow = findViewById(R.id.row_codec);
             if (codecRow != null) codecRow.setVisibility(playerType == 1 ? VISIBLE : GONE);
-            mPlayerScaleBtn.setText(PlayerHelper.getScaleName(mPlayerConfig.getInt("sc")));
-            mPlayerSpeedBtn.setText(fmtSpeed(mPlayerConfig.getDouble("sp")) + "x");
+            mPlayerScaleBtn.setContentDescription("画面比例 " + PlayerHelper.getScaleName(mPlayerConfig.getInt("sc")));
+            mPlayerSpeedBtn.setText(fmtSpeed(mPlayerConfig.getDouble("sp")) + "×");
             if (mPlayerSpeedBtn != null) mPlayerSpeedBtn.setTextColor(SPEED_BTN_COLOR_NORMAL);
             int start = mPlayerConfig.getInt("st");
             int end = mPlayerConfig.getInt("et");
@@ -3266,8 +3349,21 @@ public class VodController extends BaseController {
     }
 
     public void setTitle(String playTitleInfo) {
-        mPlayTitle.setText(playTitleInfo);
-        mPlayTitle1.setText(playTitleInfo);
+        setTitle(playTitleInfo, null);
+    }
+
+    /** 顶部分两行展示：主标题 + 当前集名（集名为空时收起副标题行） */
+    public void setTitle(String title, String episodeSub) {
+        if (mPlayTitle != null) mPlayTitle.setText(title);
+        if (mPlayTitle1 != null) mPlayTitle1.setText(title);
+        if (mEpisodeSub != null) {
+            if (episodeSub == null || episodeSub.length() == 0) {
+                mEpisodeSub.setVisibility(GONE);
+            } else {
+                mEpisodeSub.setText(episodeSub);
+                mEpisodeSub.setVisibility(VISIBLE);
+            }
+        }
     }
 
     public void resetSpeed() {
@@ -3292,6 +3388,11 @@ public class VodController extends BaseController {
         void playPre();
 
         void showEpisodeDialog();
+
+        /** 是否提供选集列表入口（在线剧集为 true；本地文件播放可覆写为 false 隐藏「选集」按钮） */
+        default boolean hasEpisodeList() {
+            return true;
+        }
 
         void prepared();
 
@@ -3359,6 +3460,7 @@ public class VodController extends BaseController {
 
     public void setListener(VodControlListener listener) {
         this.listener = listener;
+        applyControlBarMode();
     }
 
     private VodControlListener listener;
@@ -4024,7 +4126,7 @@ public class VodController extends BaseController {
     private class LockRunnable implements Runnable {
         @Override
         public void run() {
-            mLockView.setVisibility(INVISIBLE);
+            setLockButtonsVisibility(INVISIBLE);
             if (mPipBtn != null && mPipBtn.getVisibility() != GONE) {
                 mPipBtn.setVisibility(INVISIBLE);
             }
@@ -4308,7 +4410,7 @@ public class VodController extends BaseController {
             fillPaint.setColor(Color.WHITE);
             strokePaint.setStyle(Paint.Style.STROKE);
             strokePaint.setStrokeWidth(strokeWidth);
-            strokePaint.setColor(Color.parseColor("#FF4081"));
+            strokePaint.setColor(Color.parseColor("#40FFFFFF"));
         }
 
         @Override

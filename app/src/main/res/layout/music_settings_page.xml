@@ -35,7 +35,7 @@
             android:layout_gravity="center"
             android:text="@string/music_settings_title"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_20" />
+            android:textSize="@dimen/type_body" />
     </FrameLayout>
 
     <ScrollView
@@ -85,7 +85,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_settings_play"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -120,7 +120,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/music_settings_effect"
                             android:textColor="@color/ui_text_primary"
-                            android:textSize="@dimen/ts_18" />
+                            android:textSize="@dimen/type_body" />
 
                         <TextView
                             android:id="@+id/tvEffectSettingsSummary"
@@ -128,7 +128,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:textColor="@color/ui_text_tertiary"
-                            android:textSize="@dimen/ts_14" />
+                            android:textSize="@dimen/type_label" />
                     </LinearLayout>
 
                     <ImageView
@@ -159,7 +159,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_settings_download"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -189,7 +189,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_settings_blacklist"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -219,7 +219,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_settings_desktop_lyric"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvSettingDesktopLyric"
@@ -229,7 +229,7 @@
                         android:layout_marginRight="6dp"
                         android:text="@string/music_settings_off"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -255,7 +255,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_settings_lock_lyric"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/swSettingLockLyric"
@@ -283,7 +283,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_quality_title"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvSettingQuality"
@@ -293,7 +293,7 @@
                         android:layout_marginRight="6dp"
                         android:text="@string/audio_quality_128"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -323,7 +323,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_settings_timer"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvTimerValue"
@@ -333,7 +333,7 @@
                         android:layout_marginRight="6dp"
                         android:text="@string/music_settings_timer_off"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -353,7 +353,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="@string/music_settings_cache"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_18" />
+                android:textSize="@dimen/type_body" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -383,7 +383,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_cache_limit"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvCacheLimit"
@@ -392,7 +392,7 @@
                         android:layout_marginEnd="6dp"
                         android:layout_marginRight="6dp"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -422,7 +422,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_cache_cover"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvCacheCoverSize"
@@ -432,7 +432,7 @@
                         android:layout_marginRight="6dp"
                         android:text="@string/music_cache_calculating"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -462,7 +462,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_cache_song"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvCacheSongSize"
@@ -472,7 +472,7 @@
                         android:layout_marginRight="6dp"
                         android:text="@string/music_cache_calculating"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -502,7 +502,7 @@
                         android:layout_weight="1"
                         android:text="@string/music_cache_all"
                         android:textColor="@color/ui_text_primary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvCacheTotalSize"
@@ -512,7 +512,7 @@
                         android:layout_marginRight="6dp"
                         android:text="@string/music_cache_calculating"
                         android:textColor="@color/ui_text_tertiary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <ImageView
                         android:layout_width="20dp"
@@ -532,7 +532,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="@string/music_section_source"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_18" />
+                android:textSize="@dimen/type_body" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -556,7 +556,7 @@
                     android:paddingRight="16dp"
                     android:text="@string/music_settings_add_remote"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_18" />
+                    android:textSize="@dimen/type_body" />
 
                 <TextView
                     android:id="@+id/btnAddLocal"
@@ -572,7 +572,7 @@
                     android:paddingRight="16dp"
                     android:text="@string/music_settings_add_local"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_18" />
+                    android:textSize="@dimen/type_body" />
 
                 <TextView
                     android:id="@+id/btnReload"
@@ -588,7 +588,7 @@
                     android:paddingRight="16dp"
                     android:text="@string/music_settings_reload_source"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_18" />
+                    android:textSize="@dimen/type_body" />
 
                 <TextView
                     android:id="@+id/btnManualResolve"
@@ -604,7 +604,7 @@
                     android:paddingRight="16dp"
                     android:text="@string/music_settings_manual_resolve"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_18" />
+                    android:textSize="@dimen/type_body" />
 
                 <LinearLayout
                     android:id="@+id/sourceListContainer"
@@ -623,7 +623,7 @@
                 android:lineSpacingExtra="2dp"
                 android:text="@string/audio_setting_engine_hint"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

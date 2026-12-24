@@ -50,6 +50,9 @@ public class SourceResultActivity extends BaseActivity {
         }
 
         ((android.widget.TextView) findViewById(R.id.tvSourceTitle)).setText(sourceName);
+        View srcBack = findViewById(R.id.ivSourceBack);
+        srcBack.setBackground(com.github.tvbox.osc.ui.widget.GlassSurface.circle(this));
+        com.github.tvbox.osc.util.MotionCompat.attachPressScale(srcBack);
         findViewById(R.id.ivSourceBack).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

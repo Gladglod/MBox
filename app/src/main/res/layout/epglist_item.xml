@@ -41,7 +41,7 @@
             android:marqueeRepeatLimit="marquee_forever"
             android:singleLine="true"
             android:textColor="@color/ui_text_primary"
-            android:textSize="12sp" />
+            android:textSize="@dimen/type_label" />
     </LinearLayout>
 
     <LinearLayout

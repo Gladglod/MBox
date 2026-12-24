@@ -50,8 +50,9 @@
     </declare-styleable>
 
     <!--
-      S1b 主题强调色属性：由 ThemeOverlay.MBox.Accent.* 覆盖，
-      colors.xml 里的 ui_accent 系列改为引用这些属性，实现用户可调整整体主题色。
+      S1b 主题强调色属性：由 ThemeOverlay.MBox.Accent.* 覆盖，实现用户可调整整体主题色。
+      注意：colors.xml 的 <color> 不能写 ?attr，强调色实际取值放在这些属性上，
+      布局/drawable 直接写 ?attr/uiAccent*，Java 统一走 ThemeUtil.resolveColor(...)。
     -->
     <attr name="uiAccent" format="color" />
     <attr name="uiAccentPressed" format="color" />
@@ -60,4 +61,19 @@
     <attr name="uiAccentSoft" format="color" />
     <attr name="uiAccentIndicatorFill" format="color" />
     <attr name="uiAccentIndicatorStroke" format="color" />
+
+    <!--
+      S1c 通用组件属性：
+      - GlassTopBar：标题 / 右侧操作文案 / 右侧操作 id（保留各页面原有 findViewById id）
+      - SkeletonView：骨架块圆角
+    -->
+    <declare-styleable name="GlassTopBar">
+        <attr name="tbTitle" format="string" />
+        <attr name="tbActionText" format="string" />
+        <attr name="tbActionId" format="reference" />
+        <attr name="tbShowBack" format="boolean" />
+    </declare-styleable>
+    <declare-styleable name="SkeletonView">
+        <attr name="skeletonRadius" format="dimension" />
+    </declare-styleable>
 </resources>

@@ -1,20 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 骨架屏的单个海报位：尺寸与 item_grid 一致，数据回来时位置不跳 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <View
+    <com.github.tvbox.osc.ui.widget.SkeletonView
         android:layout_width="match_parent"
         android:layout_height="@dimen/vs_410"
-        android:background="@drawable/bg_skeleton_poster" />
+        app:skeletonRadius="@dimen/radius_10" />
 
-    <View
+    <com.github.tvbox.osc.ui.widget.SkeletonView
         android:layout_width="match_parent"
         android:layout_height="@dimen/ts_14"
         android:layout_marginTop="@dimen/vs_6"
-        android:background="@drawable/bg_skeleton_line" />
+        app:skeletonRadius="@dimen/radius_5" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -22,11 +23,11 @@
         android:layout_marginTop="@dimen/vs_4"
         android:orientation="horizontal">
 
-        <View
+        <com.github.tvbox.osc.ui.widget.SkeletonView
             android:layout_width="0dp"
             android:layout_height="@dimen/ts_10"
             android:layout_weight="0.55"
-            android:background="@drawable/bg_skeleton_line" />
+            app:skeletonRadius="@dimen/radius_5" />
 
         <View
             android:layout_width="0dp"

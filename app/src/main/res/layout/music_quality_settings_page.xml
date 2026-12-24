@@ -31,7 +31,7 @@
             android:layout_gravity="center"
             android:text="@string/music_quality_title"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_20" />
+            android:textSize="@dimen/type_body" />
     </FrameLayout>
 
     <ScrollView
@@ -57,7 +57,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/music_quality_priority"
                 android:textColor="@color/ui_text_primary"
-                android:textSize="@dimen/ts_24" />
+                android:textSize="@dimen/type_title" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -65,7 +65,7 @@
                 android:layout_marginTop="4dp"
                 android:text="@string/music_quality_hint"
                 android:textColor="@color/ui_text_tertiary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -88,7 +88,7 @@
                     android:layout_marginBottom="6dp"
                     android:text="@string/music_quality_wifi"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <LinearLayout
                     android:id="@+id/wifiQualityList"
@@ -118,7 +118,7 @@
                     android:layout_marginBottom="6dp"
                     android:text="@string/music_quality_mobile"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <LinearLayout
                     android:id="@+id/mobileQualityList"

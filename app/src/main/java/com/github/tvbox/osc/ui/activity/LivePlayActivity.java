@@ -1847,6 +1847,9 @@ public class LivePlayActivity extends BaseActivity {
         tvLivePanelProgram = findViewById(R.id.tvLivePanelProgram);
         ivLiveBottomSetting = findViewById(R.id.ivLiveBottomSetting);
         ivLiveBottomFullscreen = findViewById(R.id.ivLiveBottomFullscreen);
+        com.github.tvbox.osc.util.MotionCompat.attachPressScale(ivLiveBottomSetting);
+        com.github.tvbox.osc.util.MotionCompat.attachPressScale(ivLiveBottomFullscreen);
+        if (divLoadEpg != null) com.github.tvbox.osc.util.MotionCompat.attachPressScale(divLoadEpg);
         ivLiveBottomFullscreenIcon = findViewById(R.id.ivLiveBottomFullscreenIcon);
         tvLiveBottomFullscreenLabel = findViewById(R.id.tvLiveBottomFullscreenLabel);
 

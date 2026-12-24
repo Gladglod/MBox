@@ -8,6 +8,7 @@ import android.widget.TextView;
 import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.bean.LiveEpgDate;
 
 import java.util.ArrayList;
@@ -26,10 +27,13 @@ public class LiveEpgDateAdapter extends BaseQuickAdapter<LiveEpgDate, BaseViewHo
         TextView tvGroupName = holder.getView(R.id.tvChannelGroupName);
         tvGroupName.setText(item.getDatePresented());
         tvGroupName.setBackgroundColor(Color.TRANSPARENT);
-        if (item.getIndex() == selectedIndex && item.getIndex() != focusedIndex) {
+        boolean sel = item.getIndex() == selectedIndex;
+        holder.itemView.setSelected(sel);
+        holder.itemView.setBackground(GlassSurface.chip(mContext, sel));
+        if (sel && item.getIndex() != focusedIndex) {
             tvGroupName.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_accent));
-        }else {
-            tvGroupName.setTextColor(mContext.getResources().getColor(R.color.ui_text_secondary));
+        } else {
+            tvGroupName.setTextColor(ThemeUtil.resolveColor(mContext, R.color.ui_text_secondary));
         }
     }
 

@@ -835,7 +835,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@color/ui_surface"
+            android:background="@color/ui_bg"
             android:orientation="vertical">
 
             <!-- 头部：返回 + 频道名 + 当前节目（已上移到播放器顶部，见 livePlayerBox 里的 livePanelHeader） -->
@@ -922,7 +922,7 @@
                         android:paddingLeft="8dp"
                         android:text="暂无节目信息…"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/type_label"
                         android:visibility="gone" />
                 </LinearLayout>
             </FrameLayout>
@@ -962,7 +962,7 @@
                         android:layout_marginTop="2dp"
                         android:text="频道"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -989,7 +989,7 @@
                         android:layout_marginTop="2dp"
                         android:text="节目单"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
 
                 <View
@@ -1020,7 +1020,7 @@
                         android:layout_marginTop="2dp"
                         android:text="设置"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -1047,7 +1047,7 @@
                         android:layout_marginTop="2dp"
                         android:text="全屏"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="@dimen/type_label" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

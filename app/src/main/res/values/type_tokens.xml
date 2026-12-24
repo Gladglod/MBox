@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  S3 起使用的语义排印 token（单位 sp），替代历史散列 ts_*（ts_* 保留兼容不删）。
+  装文字处请配合 minHeight + wrap_content 使用，避免 AutoSize × fontScale 双层缩发放大字。
+-->
+<resources>
+    <!-- 音乐封面大字 / 启动大标题 -->
+    <dimen name="type_display">28sp</dimen>
+    <!-- 页面主标题 -->
+    <dimen name="type_headline">20sp</dimen>
+    <!-- 顶栏标题、卡片标题、弹窗标题 -->
+    <dimen name="type_title">16sp</dimen>
+    <!-- 正文、列表主文字 -->
+    <dimen name="type_body">14sp</dimen>
+    <!-- 副标题、标签、辅助说明 -->
+    <dimen name="type_label">12sp</dimen>
+</resources>

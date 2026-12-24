@@ -29,7 +29,7 @@
         android:maxLines="1"
         android:singleLine="true"
         android:textColor="@color/ui_text_primary"
-        android:textSize="15sp"
+        android:textSize="@dimen/type_body"
         android:textStyle="bold"
         tools:text="CCTV-1 综合" />
 
@@ -42,7 +42,7 @@
         android:maxLines="1"
         android:singleLine="true"
         android:textColor="@color/ui_text_secondary"
-        android:textSize="12sp"
+        android:textSize="@dimen/type_label"
         android:visibility="gone"
         tools:ignore="Overdraw"
         tools:text="20:00-21:00  新闻联播" />

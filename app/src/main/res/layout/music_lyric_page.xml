@@ -58,7 +58,7 @@
                 android:maxLines="1"
                 android:text="@string/audio_now_playing"
                 android:textColor="@color/ui_text_primary"
-                android:textSize="@dimen/ts_20" />
+                android:textSize="@dimen/type_body" />
 
             <TextView
                 android:id="@+id/tvLyricArtist"
@@ -68,7 +68,7 @@
                 android:maxLines="1"
                 android:text="@string/audio_unknown_artist"
                 android:textColor="@color/ui_text_secondary"
-                android:textSize="@dimen/ts_14" />
+                android:textSize="@dimen/type_label" />
         </LinearLayout>
 
         <ImageView
@@ -146,7 +146,7 @@
             android:paddingBottom="5dp"
             android:text="@string/music_lyric_calibrate_tip"
             android:textColor="@color/ui_text_secondary"
-            android:textSize="@dimen/ts_14"
+            android:textSize="@dimen/type_label"
             android:visibility="gone" />
 
         <TextView
@@ -162,7 +162,7 @@
             android:gravity="center"
             android:text="@string/music_lyric_calibrate"
             android:textColor="@color/ui_text_secondary"
-            android:textSize="@dimen/ts_14" />
+            android:textSize="@dimen/type_label" />
     </FrameLayout>
 
     <SeekBar
@@ -241,7 +241,7 @@
             android:gravity="center"
             android:text="@string/music_lyric_sing"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_14" />
+            android:textSize="@dimen/type_label" />
 
         <TextView
             android:id="@+id/btnLyricConfig"
@@ -255,6 +255,6 @@
             android:gravity="center"
             android:text="@string/music_lyric_config"
             android:textColor="@color/ui_text_primary"
-            android:textSize="@dimen/ts_14" />
+            android:textSize="@dimen/type_label" />
     </LinearLayout>
 </LinearLayout>

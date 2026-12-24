@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.ui.activity;
 
+import com.github.tvbox.osc.ui.widget.GlassSurface;
+
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -466,7 +468,7 @@ public class SearchActivity extends BaseActivity {
                     int pad = getResources().getDimensionPixelSize(R.dimen.vs_12);
                     availableWidth = getResources().getDisplayMetrics().widthPixels - pad * 2;
                 }
-                float textSize = getResources().getDimension(R.dimen.ts_22);
+                float textSize = getResources().getDimension(R.dimen.type_body);
                 int textColor = getResources().getColor(R.color.ui_text_primary);
                 int tintHint = getResources().getColor(R.color.ui_text_hint);
                 LinearLayout row = null;
@@ -479,7 +481,7 @@ public class SearchActivity extends BaseActivity {
                     chip.setGravity(Gravity.CENTER_VERTICAL);
                     chip.setPadding(paddingH, 0, paddingH, 0);
                     chip.setFocusable(true);
-                    chip.setBackgroundResource(R.drawable.bg_glass_card_chip);
+                    chip.setBackground(GlassSurface.chip(SearchActivity.this, false));
                     TextView label = new TextView(SearchActivity.this);
                     label.setText(word);
                     label.setSingleLine(true);

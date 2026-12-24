@@ -105,6 +105,11 @@ public class LocalPlayActivity extends BaseActivity {
             }
 
             @Override
+            public boolean hasEpisodeList() {
+                return false;
+            }
+
+            @Override
             public void prepared() {
                 errorRetry = 0;
                 rotateIfWideVideo();

@@ -43,6 +43,7 @@
     <color name="ui_material">#F50E0E12</color>
 
     <!-- 弹窗调色板：夜间保持深色面板（日间那套浅色在 values/colors.xml 里） -->
+    <!-- S1d：弹窗面板统一为约 90% 不透明的实玻璃（日间 #E6F8F9FB / 夜间 #E61A1D26） -->
     <color name="dialog_panel_bg">#C71D202A</color>
     <color name="dialog_panel_stroke">#33FFFFFF</color>
     <color name="dialog_control_bg">#73353744</color>

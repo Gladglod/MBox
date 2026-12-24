@@ -74,7 +74,7 @@
                     android:maxLines="1"
                     android:text="@string/music_idle_title"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_20" />
+                    android:textSize="@dimen/type_body" />
 
                 <TextView
                     android:id="@+id/tvMiniArtist"

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  S1c 通用玻璃顶栏（GlassTopBar 内部布局）：
+  圆形玻璃返回钮 + 标题 + 可选的右侧文字操作。
+  内部沿用各页面原有的 id（ivBack / tvTitle / 右侧操作 id 由 app:tbActionId 指定），
+  因此接入方 Activity 里的 findViewById 不需要改。
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageView
+        android:id="@+id/ivBack"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:contentDescription="@null"
+        android:padding="8dp"
+        android:src="@drawable/icon_back"
+        android:tint="@color/ui_icon" />
+
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_2"
+        android:layout_marginLeft="@dimen/space_2"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/ui_text_primary"
+        android:textSize="@dimen/type_title"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvTopBarAction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingLeft="@dimen/vs_12"
+        android:paddingTop="@dimen/vs_6"
+        android:paddingRight="@dimen/vs_12"
+        android:paddingBottom="@dimen/vs_6"
+        android:textColor="@color/ui_link"
+        android:textSize="@dimen/type_body"
+        android:textStyle="bold" />
+</merge>

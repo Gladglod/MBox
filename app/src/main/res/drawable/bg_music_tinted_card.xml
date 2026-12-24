@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 供 MusicPlaylistCardAdapter 用 backgroundTintList 整体染色的纯色圆角底（28dp 对称圆角，不做层叠高光以免 tint 后偏色）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/ui_surface" />
+    <corners android:radius="@dimen/shape_expressive_large" />
+</shape>

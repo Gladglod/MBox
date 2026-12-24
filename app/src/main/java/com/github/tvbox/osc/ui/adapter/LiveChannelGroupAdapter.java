@@ -7,6 +7,7 @@ import android.widget.TextView;
 import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.bean.LiveChannelGroup;
 
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ public class LiveChannelGroupAdapter extends BaseQuickAdapter<LiveChannelGroup, 
         int groupIndex = item.getGroupIndex();
         boolean selected = groupIndex == selectedGroupIndex;
         holder.itemView.setSelected(selected);
+        holder.itemView.setBackground(GlassSurface.chip(mContext, selected));
         tvGroupName.setTextColor(ThemeUtil.resolveColor(mContext, 
                 selected ? R.color.ui_accent : R.color.ui_text_primary));
     }

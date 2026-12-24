@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 弹幕面板卡片底：大圆角玻璃底 + 细描边 + 顶部高光，日/夜自动跟随 glass_card_* 主题色 -->
+<!-- S1d 弹幕面板卡片：统一弹窗玻璃材质。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/shape_expressive_large" />
             <solid android:color="@color/glass_card_fill" />
             <stroke
                 android:width="1dp"
-                android:color="@color/glass_card_stroke" />
+                android:color="?attr/uiAccentIndicatorStroke" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/shape_expressive_large" />
             <gradient
                 android:angle="270"
                 android:startColor="@color/glass_card_highlight"

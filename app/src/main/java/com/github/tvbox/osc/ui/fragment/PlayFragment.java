@@ -2163,33 +2163,18 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
 
     private void showEpisodeDialog() {
         if (!isAdded() || mVodInfo == null || mVodInfo.seriesMap == null || TextUtils.isEmpty(mVodInfo.playFlag)) return;
-        List<VodInfo.VodSeries> episodes = mVodInfo.seriesMap.get(mVodInfo.playFlag);
+        final List<VodInfo.VodSeries> episodes = mVodInfo.seriesMap.get(mVodInfo.playFlag);
         if (episodes == null || episodes.isEmpty()) return;
         final int episodeCount = episodes.size();
         final int currentPosition = Math.max(0, Math.min(mVodInfo.playIndex, episodeCount - 1));
-        final int groupStart;
-        final List<VodInfo.VodSeries> dialogEpisodes;
-        final int selectedPosition;
-        if (episodeCount > 200) {
-            int groupCount = episodeCount <= 400 ? 60 : 120;
-            groupStart = (currentPosition / groupCount) * groupCount;
-            int groupEnd = Math.min(groupStart + groupCount, episodeCount);
-            dialogEpisodes = new ArrayList<>(episodes.subList(groupStart, groupEnd));
-            selectedPosition = currentPosition - groupStart;
-        } else {
-            groupStart = 0;
-            dialogEpisodes = episodes;
-            selectedPosition = currentPosition;
-        }
         String title = TextUtils.isEmpty(mVodInfo.name) ? "选集" : mVodInfo.name + " 选集";
-        EpisodeDialog dialog = new EpisodeDialog(requireContext(), title, dialogEpisodes, selectedPosition, new EpisodeDialog.EpisodeSelectListener() {
+        // EpisodeDialog 内部按每 50 集分组 tab 并单列展示，回调直接返回完整列表的全局下标
+        EpisodeDialog dialog = new EpisodeDialog(requireContext(), title, episodes, currentPosition, new EpisodeDialog.EpisodeSelectListener() {
             @Override
             public void selectEpisode(int position) {
-                int actualPosition = groupStart + position;
-                if (position < 0 || position >= dialogEpisodes.size()
-                        || actualPosition >= episodes.size() || actualPosition == mVodInfo.playIndex) return;
+                if (position < 0 || position >= episodes.size() || position == mVodInfo.playIndex) return;
                 triedLineFlags.clear();
-                mVodInfo.playIndex = actualPosition;
+                mVodInfo.playIndex = position;
                 reusePlayerOnSwitch = true;
                 play(false);
             }
@@ -2470,11 +2455,11 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
     public void setPlayTitle(boolean show)
     {
         if(show){
-            String playTitleInfo= "";
-            if(mVodInfo!=null){
-                playTitleInfo = mVodInfo.name + " " + mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.playIndex).name;
+            if(mVodInfo != null){
+                mController.setTitle(mVodInfo.name, mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.playIndex).name);
+            } else {
+                mController.setTitle("", "");
             }
-            mController.setTitle(playTitleInfo);
         }else {
             mController.setTitle("");
         }
@@ -2498,8 +2483,7 @@ public class PlayFragment extends BaseLazyFragment implements FloatPlayWindow.Ow
         } else {
             setTip("正在获取播放信息", true, false);
         }
-        String playTitleInfo = mVodInfo.name + " " + vs.name;
-        mController.setTitle(playTitleInfo);
+        mController.setTitle(mVodInfo.name, vs.name);
 
         stopParse();
         playbackStarted = false;

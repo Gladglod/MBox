@@ -24,7 +24,7 @@
         android:singleLine="true"
         android:text="11111111111"
         android:textColor="@color/ui_text_primary"
-        android:textSize="13sp" />
+        android:textSize="@dimen/type_body" />
 
     <View
         android:id="@+id/tvSeriesFlagSelect"

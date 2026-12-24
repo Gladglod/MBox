@@ -4,6 +4,10 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
+
+import com.github.tvbox.osc.util.MotionCompat;
+import com.github.tvbox.osc.util.MotionTokens;
 
 /**
  * 筛选选项的流式排布容器。
@@ -25,6 +29,32 @@ public class FilterChipGroup extends ViewGroup {
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /**
+     * S1c：新加入的 chip 按 motion_duration_short / motion_stagger_ms token
+     * 轻微上浮淡入（错开上限 8 个，避免筛选维度多时等待过长）；
+     * 系统开启「移除动画」时直接显示。
+     */
+    @Override
+    public void onViewAdded(View child) {
+        super.onViewAdded(child);
+        if (child == null) return;
+        final Context context = getContext();
+        if (MotionCompat.reducedMotion(context)) return;
+        final int index = getChildCount() - 1;
+        child.setAlpha(0f);
+        child.setTranslationY(dp(6));
+        child.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (child.getParent() == null) return;
+                child.animate().alpha(1f).translationY(0f)
+                        .setDuration(MotionTokens.durationShort(context))
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
+            }
+        }, (long) Math.min(index, 8) * MotionTokens.staggerMs(context));
     }
 
     @Override

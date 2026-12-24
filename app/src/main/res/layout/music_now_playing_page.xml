@@ -55,7 +55,7 @@
                 android:maxLines="1"
                 android:text="@string/music_source_private"
                 android:textColor="@color/ui_text_primary"
-                android:textSize="@dimen/ts_20" />
+                android:textSize="@dimen/type_body" />
 
             <ImageView
                 android:id="@+id/btnPlayerSearch"
@@ -120,7 +120,7 @@
                         android:maxLines="1"
                         android:text="@string/audio_unknown_artist"
                         android:textColor="@color/ui_text_secondary"
-                        android:textSize="@dimen/ts_18" />
+                        android:textSize="@dimen/type_body" />
 
                     <TextView
                         android:id="@+id/tvQualityChip"
@@ -180,7 +180,7 @@
                     android:maxLines="2"
                     android:text="@string/audio_engine_loading"
                     android:textColor="@color/ui_text_tertiary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
             </LinearLayout>
 
             <ScrollView
@@ -295,7 +295,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/_00_00"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
 
                 <View
                     android:layout_width="0dp"
@@ -308,7 +308,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/_00_00"
                     android:textColor="@color/ui_text_secondary"
-                    android:textSize="@dimen/ts_14" />
+                    android:textSize="@dimen/type_label" />
             </LinearLayout>
 
             <LinearLayout

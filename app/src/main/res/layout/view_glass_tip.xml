@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   iOS 玻璃质感的轻提示（Toast 替身）：
-  bg_glass_pill 玻璃胶囊 + 白字，顶部居中滑入。
-  深玻璃在白天主题的内容上也保持可读（与直播「已暂停」胶囊同一套做法）。
+  GlassSurface.toast 胶囊，顶部居中滑入；日间浅玻璃深字、夜间深玻璃浅字。
 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tvGlassTipText"
@@ -16,5 +15,5 @@
     android:paddingRight="18dp"
     android:paddingBottom="10dp"
     android:singleLine="true"
-    android:textColor="#F2FFFFFF"
+    android:textColor="@color/ui_text_primary"
     android:textSize="13sp" />

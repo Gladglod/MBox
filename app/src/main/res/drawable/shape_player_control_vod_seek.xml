@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 背景轨道 -->
+    <!-- 背景轨道：未播段深灰（黑底下呈 #4A 灰） -->
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
-            <solid android:color="#33FFFFFF" />
+            <solid android:color="#4AFFFFFF" />
             <corners android:radius="2dp"/>
-            <size android:height="3dp"/>
+            <size android:height="4dp"/>
         </shape>
     </item>
     <!-- 缓冲进度 -->
     <item android:id="@android:id/secondaryProgress">
         <clip>
             <shape android:shape="rectangle">
-                <solid android:color="#66FFFFFF" />
+                <solid android:color="#5EFFFFFF" />
                 <corners android:radius="2dp"/>
-                <size android:height="3dp"/>
+                <size android:height="4dp"/>
             </shape>
         </clip>
     </item>
-    <!-- 当前进度：B 站粉 -->
+    <!-- 当前进度：纯白 -->
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
-                <solid android:color="#FB7299" />
+                <solid android:color="#FFFFFFFF" />
                 <corners android:radius="2dp"/>
-                <size android:height="3dp"/>
+                <size android:height="4dp"/>
             </shape>
         </clip>
     </item>

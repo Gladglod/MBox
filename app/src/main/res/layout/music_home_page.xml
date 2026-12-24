@@ -46,7 +46,7 @@
             android:focusable="true"
             android:text="@string/music_tab_library"
             android:textColor="@color/ui_text_tertiary"
-            android:textSize="@dimen/ts_24" />
+            android:textSize="@dimen/type_title" />
 
         <LinearLayout
             android:id="@+id/musicSearchBox"
@@ -87,7 +87,7 @@
                 android:singleLine="true"
                 android:textColor="@color/ui_text_primary"
                 android:textColorHint="@color/ui_text_hint"
-                android:textSize="@dimen/ts_18" />
+                android:textSize="@dimen/type_body" />
 
             <ImageView
                 android:id="@+id/btnClearSearch"
@@ -252,7 +252,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/ui_text_primary"
-                    android:textSize="@dimen/ts_24" />
+                    android:textSize="@dimen/type_title" />
 
                 <ImageView
                     android:id="@+id/btnListClose"
