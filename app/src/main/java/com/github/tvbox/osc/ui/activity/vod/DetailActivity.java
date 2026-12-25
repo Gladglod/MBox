@@ -1,4 +1,4 @@
-package com.github.tvbox.osc.ui.activity;
+package com.github.tvbox.osc.ui.activity.vod;
 
 import android.annotation.SuppressLint;
 import android.app.ActivityOptions;
@@ -89,6 +89,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import android.graphics.Paint;
+import com.github.tvbox.osc.ui.activity.HomeActivity;
 
 /**
  * @author pj567

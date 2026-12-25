@@ -8,6 +8,7 @@
 - 根目录 Gradle 工程 `MBox`，模块：`:app`（主应用）、`:player`（播放器封装）、`:quickjs`（LX 脚本运行时）。
 - `applicationId` 为 `com.github.mbox.osc.dong`；`namespace` **必须保持** `com.github.tvbox.osc`（源码包与 R/BuildConfig 依赖它）。
 - 视频端：单 Activity + Fragment（首页 / 搜索 / 短剧 / 详情 / 直播 / 我的 / 下载等）。
+- Activity 分包：`ui/activity/` 根目录只放跨模块共用 Activity（`HomeActivity`、`SettingActivity`、`MineSettingActivity`、`ApiSettingActivity`、`HomeTabSettingActivity`、`LocalFileActivity`）；`vod/` 放点播，`live/` 放直播，`music/` 放音乐宿主 `AudioPlayerActivity` 及其同包控制器。
 - 音乐端：独立模块 `com.github.tvbox.osc.music` + `AudioPlayerActivity`，**单 Activity 多页面**（`PAGE_*` 常量 + `setVisibility` 切页），播放器实例只有一份。
 - 界面风格：手机触摸 + 浅色/夜间双主题的玻璃质感（`ui_*` 语义色、玻璃卡片/胶囊/抽屉）。新 UI 必须同时适配日间与夜间。
 - 常用文档：`README.md`（产品定位/功能/限制）、`USER_GUIDE.md`（操作说明）、`docs/design-*.md`（实现细节）、`.workbuddy-ai/memory/`（工作日志与长期约定）。
@@ -85,7 +86,7 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14" && ./gradlew :app:assembleJavaD
 
 ### 4.1 音乐模块
 
-- **单 Activity 多页面**：`AudioPlayerActivity` 内用 `PAGE_*` 常量路由，页面布局 `setVisibility` 显隐；播放器实例只保留一份，切页不中断播放。新增页面必须登记：布局、`PAGE_*`、`showPage()`、`onBackPressed()` 返回层级、底栏显隐条件。
+- **单 Activity 多页面**：`ui/activity/music/AudioPlayerActivity.java`（包 `com.github.tvbox.osc.ui.activity.music`）内用 `PAGE_*` 常量路由，页面布局 `setVisibility` 显隐；播放器实例只保留一份，切页不中断播放。首页、搜索、歌词、收藏/歌单、设置、音效、评论分属同包 `MusicHomeController`、`MusicSearchController`、`MusicLyricController`、`MusicCollectionController`、`MusicSettingsController`、`MusicEffectController`、`MusicCommentController`（通过 `host` 访问主类共享状态并回调播放/路由）。新增页面必须登记：布局、`PAGE_*`、`showPage()`、`init()` 中 `addBackCallback` 返回层级、底栏显隐条件。
 - **平台接口与音源脚本解耦**：`PlatformApi` 直接调五平台（kg/kw/tx/wy/mg）公开接口负责搜索/榜单/歌单/歌词；`LxSourceEngine` 只负责按「平台 + 歌曲 id」解析播放地址。不要把列表/搜索逻辑塞进 LX 脚本。
 - **LX 运行时**：QuickJS 使用**单个 context**；多脚本通过 **IIFE 包裹脚本正文 + `handlers[scriptId][name]` 路由**隔离，`platformScripts` 记录平台→脚本列表并逐脚本回退。**不要再改成多 QuickJSContext**（wrapper 2.1.0 对多 context 敏感，会全量无源）。
 - 脚本请求回调 `resp.body` 已是解析后的对象；`handleRequest` 异常必须回一次 error；`send('inited')` 可能是异步的，加载完 sources 为空要有兜底通知。

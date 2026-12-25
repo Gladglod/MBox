@@ -7,7 +7,7 @@ import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.widget.ListView;
 
-import com.github.tvbox.osc.ui.activity.LivePlayActivity;
+import com.github.tvbox.osc.ui.activity.live.LivePlayActivity;
 
 public class ChannelListView extends ListView {
     DataChangedListener dataChangedListener;

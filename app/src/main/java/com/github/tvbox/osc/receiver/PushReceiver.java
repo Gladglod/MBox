@@ -7,7 +7,7 @@ import android.content.Intent;
 import android.text.TextUtils;
 
 import com.github.tvbox.osc.api.ApiConfig;
-import com.github.tvbox.osc.ui.activity.DetailActivity;
+import com.github.tvbox.osc.ui.activity.vod.DetailActivity;
 
 public class PushReceiver extends BroadcastReceiver {
     public static String action = "android.content.movie.push.Action";

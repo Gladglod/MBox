@@ -1,4 +1,4 @@
-package com.github.tvbox.osc.ui.activity;
+package com.github.tvbox.osc.ui.activity.vod;
 
 
 import com.github.tvbox.osc.util.ThemeUtil;

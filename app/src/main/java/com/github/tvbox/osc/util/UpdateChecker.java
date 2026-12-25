@@ -33,8 +33,8 @@ import java.util.Locale;
  * 基于 GitHub Releases 的版本更新检查 / 下载 / 安装。
  *
  * <p>网络策略：GitHub 在部分网络环境下被墙，检查与下载都是双通道 ——
- * 直连失败自动改走 {@link #GH_PROXY_PREFIX} 加速前缀；检查阶段走通的通道会被记住，
- * 下载时优先用它，避免被墙用户每次先白等一次直连超时。</p>
+ * 检查阶段先直连、失败再走 {@link #GH_PROXY_PREFIX} 加速前缀；
+ * 下载固定先试 gh-proxy.org 加速链接，失效后再回退源链接（GitHub 直连）。</p>
  *
  * <p>约定（发版时必须遵守）：</p>
  * <ul>
@@ -54,9 +54,6 @@ public final class UpdateChecker {
     private static final String TAG_DOWNLOAD = "app_update_download";
     /** GitHub 被墙时的加速通道：在原 GitHub 链接前拼上这个前缀即可（release 包、API 都支持） */
     public static final String GH_PROXY_PREFIX = "https://gh-proxy.org/";
-    /** 上次检查走通的通道：直连成功记 false，代理成功记 true。
-     *  下载时用它决定先试哪个通道，被墙用户就不用每次先白等一次直连超时 */
-    private static volatile boolean lastCheckViaProxy = false;
     /** 用户主动取消下载的标记：取消会以 onError 的形式回到回调里，别再傻乎乎切通道重试 */
     private static volatile boolean downloadCanceled = false;
     /** 自动检查的最小间隔：一天 */
@@ -104,8 +101,6 @@ public final class UpdateChecker {
                             if (callback != null) callback.onError("返回数据无法解析", manual);
                             return;
                         }
-                        // 记下这次走通的通道，下载时优先用它
-                        lastCheckViaProxy = attempt > 0;
                         if (isNewer(release.tagName, BuildConfig.VERSION_NAME)) {
                             if (callback != null) callback.onNewVersion(release, manual);
                         } else {
@@ -337,7 +332,7 @@ public final class UpdateChecker {
     }
 
     /**
-     * 双通道下载：直连 GitHub 与 gh-proxy.org 加速各试一次，先后顺序按检查阶段走通的通道来，
+     * 双通道下载：固定先走 gh-proxy.org 加速链接，失效后再回退 GitHub 源链接（直连），
      * 失败的通道会删掉半截文件再换下一条，全部失败才报错。
      */
     public static void download(Context context, GithubRelease release, GithubRelease.Asset asset,
@@ -358,14 +353,9 @@ public final class UpdateChecker {
 
         downloadCanceled = false;
         List<String> urls = new ArrayList<>();
-        if (lastCheckViaProxy) {
-            // 检查阶段直连 GitHub API 都不通，说明多半被墙了，先走加速通道
-            urls.add(proxied(asset.downloadUrl));
-            urls.add(asset.downloadUrl);
-        } else {
-            urls.add(asset.downloadUrl);
-            urls.add(proxied(asset.downloadUrl));
-        }
+        // 下载固定优先 gh-proxy.org 加速，失效后再试 GitHub 源链接
+        urls.add(proxied(asset.downloadUrl));
+        urls.add(asset.downloadUrl);
         attemptDownload(0, urls, dir, target.getName(), asset.size, callback);
     }
 

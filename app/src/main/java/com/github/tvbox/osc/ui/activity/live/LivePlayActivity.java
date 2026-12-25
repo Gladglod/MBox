@@ -1,4 +1,4 @@
-package com.github.tvbox.osc.ui.activity;
+package com.github.tvbox.osc.ui.activity.live;
 
 import static xyz.doikki.videoplayer.util.PlayerUtils.safeTimeMs;
 

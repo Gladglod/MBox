@@ -325,6 +325,24 @@ public class LxSourceEngine {
         });
     }
 
+    /** 配置变更（切日/夜重建）时复用引擎：旧页面先摘掉监听，新页面 reattach 后继续接收结果 */
+    public void detachListener() {
+        this.listener = null;
+    }
+
+    /** 复用引擎：绑定新页面监听；已有音源时立即补一次 onReady，加载中的等原加载回调即可 */
+    public void reattach(Listener newListener) {
+        this.listener = newListener;
+        if (destroyed) return;
+        if (newListener != null && !sources.isEmpty()) {
+            newListener.onReady(getSources());
+        }
+    }
+
+    public boolean isDestroyed() {
+        return destroyed;
+    }
+
     public void destroy() {
         if (destroyed) return;
         destroyed = true;

@@ -88,34 +88,34 @@
         </activity>
 
         <activity
-            android:name=".ui.activity.LivePlayActivity"
+            android:name=".ui.activity.live.LivePlayActivity"
             />
         <activity
-            android:name=".ui.activity.SourceResultActivity"
+            android:name=".ui.activity.vod.SourceResultActivity"
             />
         <activity
-            android:name=".ui.activity.AudioPlayerActivity"
+            android:name=".ui.activity.music.AudioPlayerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:launchMode="singleTop" />
         <activity
-            android:name=".ui.activity.DetailActivity"
+            android:name=".ui.activity.vod.DetailActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:supportsPictureInPicture="true"
             android:launchMode="singleTask"
             android:excludeFromRecents="true"
             />
         <activity
-            android:name=".ui.activity.PushActivity"
+            android:name=".ui.activity.vod.PushActivity"
             />
         <activity
-            android:name=".ui.activity.SearchActivity"
+            android:name=".ui.activity.vod.SearchActivity"
             android:windowSoftInputMode="stateHidden|adjustResize"
             />
         <activity
-            android:name=".ui.activity.FastSearchActivity"
+            android:name=".ui.activity.vod.FastSearchActivity"
             />
         <activity
-            android:name=".ui.activity.DiscoverActivity"
+            android:name=".ui.activity.vod.DiscoverActivity"
             />
         <activity
             android:name=".ui.activity.SettingActivity"
@@ -132,22 +132,22 @@
             android:name=".ui.activity.HomeTabSettingActivity"
             />
         <activity
-            android:name=".ui.activity.ShortDramaSourceActivity"
+            android:name=".ui.activity.vod.ShortDramaSourceActivity"
             />
         <activity
-            android:name=".ui.activity.HistoryActivity"
+            android:name=".ui.activity.vod.HistoryActivity"
             />
         <activity
-            android:name=".ui.activity.CollectActivity"
+            android:name=".ui.activity.vod.CollectActivity"
             />
         <activity
             android:name=".ui.activity.LocalFileActivity"
             />
         <activity
-            android:name=".ui.activity.DownloadActivity"
+            android:name=".ui.activity.vod.DownloadActivity"
             />
         <activity
-            android:name=".ui.activity.LocalPlayActivity"
+            android:name=".ui.activity.vod.LocalPlayActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             />
 

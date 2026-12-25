@@ -2,7 +2,7 @@ package com.github.tvbox.osc.util;
 
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.bean.SourceBean;
-import com.github.tvbox.osc.ui.activity.SearchActivity;
+import com.github.tvbox.osc.ui.activity.vod.SearchActivity;
 import com.orhanobut.hawk.Hawk;
 
 import java.util.ArrayList;

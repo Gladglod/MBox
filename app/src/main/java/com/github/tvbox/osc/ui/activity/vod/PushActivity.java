@@ -1,4 +1,4 @@
-package com.github.tvbox.osc.ui.activity;
+package com.github.tvbox.osc.ui.activity.vod;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;

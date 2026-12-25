@@ -324,7 +324,7 @@ AudioManager.getDevices(GET_DEVICES_OUTPUTS) 首次判定
 
 | 文件 | 改动 |
 | --- | --- |
-| `ui/activity/AudioPlayerActivity.java` | `initPlayer()` 换 `RenderersFactory`；`PAGE_EFFECT = 19` 与路由；抽屉音效按钮跳转；`fadeIn/fadeOutThen/resetVolume` 改走 DSP 增益；新增音效面板与音频处理状态条绑定 |
+| `ui/activity/music/AudioPlayerActivity.java`、同包 `MusicEffectController.java` | 主类 `initPlayer()` 换 `RenderersFactory`、保留 `PAGE_EFFECT = 19` 与路由、淡入淡出 DSP 增益；`MusicEffectController` 承载音效面板、滑杆/音效页绑定、预设与音效抽屉 |
 | `res/values/strings.xml` | 音效相关文案（含「效果因曲目而异」「系统音效已接管」「仍使用软件音效」） |
 | `res/values/colors.xml` / `dimens.xml` | EQ 推子与曲线色，沿用 `ui_accent` #4DC997 |
 | `docs/design-music.md` | 1.3 路由表加 `PAGE_EFFECT`、第七节持久化表、第九节移除「音效」占位、迭代记录 |

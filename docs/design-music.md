@@ -13,7 +13,9 @@
 
 | 层 | 文件 | 职责 |
 | --- | --- | --- |
-| 界面 | `ui/activity/AudioPlayerActivity.java`（约 7100 行） | 单 Activity 承载全部页面、播放器、歌词、歌单、统计 |
+| 音乐宿主界面 | `ui/activity/music/AudioPlayerActivity.java`（约 3.9k 行） | 单 Activity 多页面宿主：单实例 ExoPlayer、LX 解析与播放队列、`PAGE_*` 路由与返回分发、跨页共享状态、正在播放/播放面板/音源导入 |
+| 音乐页面域控制器 | 同目录 `MusicHomeController`、`MusicSearchController`、`MusicLyricController`、`MusicCollectionController`、`MusicSettingsController`、`MusicEffectController`、`MusicCommentController` | 分别承载首页/曲库、搜索、歌词、收藏与歌单、设置/缓存/桌面歌词/统计/定时、音效、评论抽屉的 UI 与业务逻辑；同包通过 `host` 共享主类状态 |
+| 音乐轻量模型/回调 | 同目录 `CustomPlaylist`、`SearchGroup`、`SimpleSeekListener`、`DlSeekChange`、`SourceFoundCallback` | 从原内部类平移出的包级顶层类型 |
 | 平台接口 | `music/api/PlatformApi.java`（约 1850 行） | 五平台的搜索 / 榜单 / 歌单 / 歌词，全部公开无签名接口 |
 | 音源运行时 | `music/LxSourceEngine.java` | 在 QuickJS 上实现 `lx.send / on / request / utils` 脚本契约 |
 | 音源仓库 | `music/LxSourceStore.java`、`LxSourceScript.java`、`assets/lx/lx-preload.js` | 脚本导入、元信息解析、本地持久化、JS 兼容垫片 |
@@ -29,8 +31,9 @@
 
 ### 1.2 两个基础约定
 
-1. **单 Activity 多页面**。`AudioPlayerActivity` 内部用 `PAGE_*` 常量切页，
-   页面布局用 `setVisibility` 显隐，播放器实例只有一份，切页不重建播放器。
+1. **单 Activity 多页面**。`AudioPlayerActivity`（包 `com.github.tvbox.osc.ui.activity.music`）内部用 `PAGE_*` 常量切页，
+   页面布局用 `setVisibility` 显隐，播放器实例只有一份，切页不重建播放器。各页面域代码拆到同包控制器，
+   控制器不持有播放器或生命周期，只通过 `host` 操作主类的视图、状态、播放与路由方法。
 2. **平台接口与音源脚本解耦**。`MusicTrack` 只存 `source`（平台）与平台歌曲 id；
    播放时才由 `LxSourceEngine.resolveMusicUrl()` 换出带时效的播放地址。
    所以音源脚本失效只影响「能不能播」，不影响列表和搜索。
@@ -60,7 +63,7 @@
 | `PAGE_QUALITY` | 18 | 音质选择 | `music_quality_settings_page.xml` |
 | `PAGE_EFFECT` | 19 | 音效 | `music_effect_page.xml` |
 
-返回键在 `onBackPressed()` 里按页面层级逐层退；宝藏歌单页（`PAGE_PLAYLIST_LIST`）内依次判断：搜索框展开先收搜索框 → 平台歌单级退回平台级（`exitPlPlatform()`）→ 退回进入来源页。从歌单详情（`PAGE_COLLECTION_DETAIL`）返回 `PAGE_PLAYLIST_LIST` 时不重走路由入口，保留当前平台层级与滚动位置。
+返回键在 `init()` 注册的 `addBackCallback` 里按页面层级逐层退；宝藏歌单页（`PAGE_PLAYLIST_LIST`）内依次判断：搜索框展开先收搜索框 → 平台歌单级退回平台级（`exitPlPlatform()`）→ 退回进入来源页。从歌单详情（`PAGE_COLLECTION_DETAIL`）返回 `PAGE_PLAYLIST_LIST` 时不重走路由入口，保留当前平台层级与滚动位置。
 
 ## 二、界面与功能设计
 
@@ -445,3 +448,6 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14"
 | 12-25 | 播放页新增歌曲评论：借鉴 lx-music-mobile `musicSdk/{kg,kw,tx,wy,mg}/comment.js` 新增 `music/api/MusicComment.java` + `music/api/MusicCommentApi.java`（酷狗参数排序 MD5 签名 newest/topliked；酷我 com.s get_comment/get_rec_comment；QQ 最新 fcg_global_comment_h5（songmid 先查 get_song_detail_yqq 缓存数字 songId）+ 最热 musicu GetHotCommentList；网易云 weapi 两次 AES-CBC + RSA/ECB/NoPadding 加密，最新 cursor 翻页；咪咕 MIGUM3.0 comment/stack 最新 commentId 游标 + 最热 hotCommentStart），统一返回 CommentPage{comments,total,page,limit,maxPage,hot} 并做防御式解析、表情/HTML 实体还原、相对时间格式化，后台线程池执行 + 主线程回调；播放页 `music_now_playing_page.xml` 在 `btnQueue` 左侧新增 `btnComment`（`ic_music_comment_line.xml` 24 视口 1.8dp 线性气泡图标），`AudioPlayerActivity` 新增 `showCommentSheet()/reloadCommentSheet()/switchCommentTab()/updateCommentTabs()/loadCommentPage()/addCommentItem()` 等，抽屉 `music_comment_sheet.xml`（根暗底 + 透明 scrim + weight 1:2 半透明玻璃面板 `bg_music_sheet`，标题/歌手·平台·评论数 + 最热/最新 GlassSurface.chip tab + ScrollView 评论列表），评论项 `item_music_comment.xml`（圆形头像 Glide circleCrop、昵称/点赞、正文、楼中楼回复摘要前 2 条 + 共 N 条回复、相对时间·IP 地点），默认最热、空/失败自动回退最新、滚动距底 120dp 自动加载下一页、切歌自动重载、空态/失败点击重试；strings 新增 music_comment* 13 条。JDK17 `:app:assembleJavaDebug` BUILD SUCCESSFUL + adb install Success；模拟器实测网易云「两难 - 加木」最热（1570 条）与最新（181276 条）均加载成功、表情替换/回复展示/滚动分页正常；其余四平台与边界交互留给用户自测 |
 | 12-25 | 播放页评论/播放列表/更多图标统一：`ic_music_playlist_new.xml` 由 1024 视口实心填充重绘为 24 视口 1.8dp 线性圆头（三条递减横线 + 线性音符杆/旗/空心符头，宽约 16dp 高约 12.6dp）；`ic_music_more_vertical_new.xml` 三点半径 2.1→1.7、中心 y=6/12/18（总高 15.4dp）；与 `ic_music_favorite_page` 心形（16.8×15.9dp）、`ic_music_comment_line` 气泡（18×15.2dp）视觉重量一致；三按钮仍为 40dp + 10dp padding 不变 |
 | 12-25 | 首页右上角刷新键改为日间/夜间切换：`music_home_page.xml` 将 `btnMusicRefresh`（FrameLayout+`ic_music_refresh`）替换为 `btnMusicTheme`（ImageView 40dp+9dp padding，默认 `ic_theme_night`/`ic_theme_day` 复用，tint `ui_text_secondary`，contentDescription `theme_toggle`）；`AudioPlayerActivity` 新增字段 `btnMusicTheme` + `toggleHomeTheme()`（按 `ThemeUtil.isNight(this)` 取反，`HawkConfig.UI_MODE_DAY/NIGHT` 二选一，`btn.post` 延后一拍调 `ThemeUtil.setMode` 避免点击分发中重建 Activity）+ `updateHomeThemeButton()`（日间显示月亮、夜间显示太阳）；`auxCircleIds` 同步改 `btnMusicTheme`；「偶遇心动单曲」分区标题右侧刷新钮与 `shuffleSingles()` 保留不变；`music_refreshed` 仍被该分区刷新使用 |
+| 12-25 | 修复日间/夜间切换触发音源禁用：`item_source_row.xml` 的 `swSourceEnabled` 多行复用同一 id，主题切换重建 Activity 时 View 状态按 id 恢复（末行 false 覆盖）触发监听器把 `enabled=false` 写回 `LxSourceStore`；给 `swSourceEnabled` 加 `android:saveEnabled="false"`，`AudioPlayerActivity.renderSourceRows()` 中 `enabledSwitch.setSaveEnabled(false)` 双保险；实测启用音源后切日/夜，enabled 保持 true 且解析成功 |
+| 12-25 | 切换日间/夜间不刷新主页：新增 `MusicRetainedViewModel`（ComponentActivity 的 `onRetainNonConfigurationInstance` 已 final，改用 ViewModel 跨重建保留）与 `AudioPlayerActivity.RetainedState`（homeFeed/recommendGroups/singleGroups/discoveredPlaylists/libraryGroups/homeLoaded/homeLoadToken/libraryTab/homePlaylistShownCount/滚动位置/lxEngine）；`onPause` 写、`init` 恢复、`onStart` 清空；`onDestroy` 在 `isChangingConfigurations()` 时仅 `lxEngine.detachListener()` 不销毁；`LxSourceEngine` 新增 `detachListener/reattach/isDestroyed`；`loadSources()` 优先 `reattach` 复用引擎不重载脚本；`MusicHomeController.buildRecommendCards()/buildSingleCards()` 已有非空分组时直接按原分组渲染，`shuffleSingles()` 先清空 `singleGroups`，`buildPlaylistSection()` 保留已展开数量 |
+| 12-25 | 日间/夜间切换流畅度优化：① `init()` 仅同步做首页/播放器/音质偏好/上次播放恢复与音源复用，非首页页面初始化（`initSettings`/`initDesktopLyricPage`/`initStatsPage`/`initMine`/`initCollectionPages`/`initSearchPage`/歌单详情三页/`restoreSleepTimer`/`initQualityPage`/`initEffectPage`）收进 `postDeferredPageInit()` 首帧后执行；② 复用引擎重建时 `engineReusedOnRestore=true` 且首页数据完整则 `onReady` 跳过 `refreshPlatformSections()`，避免横向歌单与乐库 inflate 两遍（复用分支 `renderSourceRows(reused.getSources())` 减少空态闪动）；③ `buildPlaylistSection()` 在重建恢复（`restoredShown>0`）时按 `restoredPlaylistScrollX + 1.5 屏` 计算首帧卡片数（最少 8 张），其余 `appendRemainingPlaylistCards()` 每 20ms 一批 `HOME_PL_APPEND_BATCH` 分帧补齐到原展开数量，完成后恢复 `maybeAppendHomePlaylistCards()`；④ `toggleHomeTheme()` 先 `rotationBy(45)` 80ms 即时反馈再 `postDelayed` 70ms `ThemeUtil.setMode`，新实例根布局 alpha 0.65→1 180ms 淡入；⑤ `onDestroy` 在 `isChangingConfigurations()` 时跳过 `flushPlayRecord()` 与通知 dismiss（通知不闪、不写结算盘）；⑥ `restoreRetainedState` 中若 `discoveredPlaylists` 为空则 `homeLoaded=false` 重新请求（避免孤儿回调丢失） |

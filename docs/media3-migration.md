@@ -133,7 +133,7 @@ AGP 7.4.2 工具链自身无法处理 Android 36 / Media3 1.11.1 的两个问题
 - `app/.../player/ExoPlayer.java`：Media3 `Player.Listener`、`Tracks`、`Cue`、`TrackSelector` 等。
 - `app/.../player/controller/VodController.java`：`SubtitleView` 包名。
 - `app/.../ui/fragment/PlayFragment.java`：`Cue` 包名。
-- `app/.../ui/activity/AudioPlayerActivity.java`：Media3 `ExoPlayer`、`MediaItem`、`AudioAttributes`、`AnalyticsListener`、`DefaultMediaSourceFactory`。
+- `app/.../ui/activity/music/AudioPlayerActivity.java`：Media3 `ExoPlayer`、`MediaItem`、`AudioAttributes`、`AnalyticsListener`、`DefaultMediaSourceFactory`。
 - `app/.../music/MusicAudioCache.java`：Media3 `SimpleCache`/`CacheDataSource.Factory`。
 - `app/.../music/dsp/FrameProcessor.java`、`PcmProcessor.java`、`SoundEffectEngine.java`：Media3 `AudioProcessor`/`BaseAudioProcessor`。
 - `app/.../music/dsp/SoundEffectRenderersFactory.java`：3 参 `buildAudioSink` + `AudioOffloadSupportProvider` 禁用 offload。

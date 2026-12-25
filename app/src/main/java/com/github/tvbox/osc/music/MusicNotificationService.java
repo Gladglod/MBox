@@ -27,7 +27,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
 import com.github.tvbox.osc.R;
-import com.github.tvbox.osc.ui.activity.AudioPlayerActivity;
+import com.github.tvbox.osc.ui.activity.music.AudioPlayerActivity;
 
 import java.lang.ref.WeakReference;
 

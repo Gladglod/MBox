@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.github.tvbox.osc.util.GlassTip;
+import com.github.tvbox.osc.ui.activity.vod.ShortDramaSourceActivity;
 /**
  * 「数据源地址」页面：编辑点播 / 直播地址、本地配置文件导入，以及历史配置列表。
  * 历史配置记录在 {@link HawkConfig#API_HISTORY} 与 {@link HawkConfig#LIVE_API_HISTORY}，

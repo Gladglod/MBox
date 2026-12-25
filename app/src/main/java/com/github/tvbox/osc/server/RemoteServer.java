@@ -355,8 +355,8 @@ public class RemoteServer extends NanoHTTPD {
                 @Override
                 public void run() {
                     try {
-                        if (act instanceof com.github.tvbox.osc.ui.activity.DetailActivity) {
-                            com.github.tvbox.osc.ui.activity.DetailActivity detail = (com.github.tvbox.osc.ui.activity.DetailActivity) act;
+                        if (act instanceof com.github.tvbox.osc.ui.activity.vod.DetailActivity) {
+                            com.github.tvbox.osc.ui.activity.vod.DetailActivity detail = (com.github.tvbox.osc.ui.activity.vod.DetailActivity) act;
                             com.github.tvbox.osc.ui.fragment.PlayFragment playFragment = detail.getPlayFragment();
                             if (playFragment != null) result[0] = playFragment.getMediaInfo();
                         }

@@ -43,7 +43,7 @@ import com.github.tvbox.osc.callback.HomeSkeletonCallback;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.ui.adapter.HomePageAdapter;
-import com.github.tvbox.osc.ui.activity.SearchActivity;
+import com.github.tvbox.osc.ui.activity.vod.SearchActivity;
 import com.github.tvbox.osc.ui.adapter.SortAdapter;
 import com.github.tvbox.osc.ui.dialog.StartupSectionDialog;
 import com.github.tvbox.osc.ui.dialog.TipDialog;
@@ -78,6 +78,10 @@ import java.util.List;
 import java.util.Map;
 
 import com.github.tvbox.osc.util.GlassTip;
+import com.github.tvbox.osc.ui.activity.live.LivePlayActivity;
+import com.github.tvbox.osc.ui.activity.music.AudioPlayerActivity;
+import com.github.tvbox.osc.ui.activity.vod.DetailActivity;
+import com.github.tvbox.osc.ui.activity.vod.DiscoverActivity;
 public class HomeActivity extends BaseActivity {
     /** 首页顶栏（video 艺术字），高度跟随下方频道页签 */
     private View homeTopBar;
