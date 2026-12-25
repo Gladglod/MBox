@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  播放页评论抽屉：从底部向上滑出，占屏幕约 2/3。
+  顶部歌曲名 + 歌手/平台/评论数，下面是「最热 / 最新」切换和评论列表（滚动到底加载下一页）。
+  根布局铺满暗底，scrim 透明，避免面板顶部圆角缺口透出播放页内容。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#66000000"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/commentScrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <LinearLayout
+        android:id="@+id/commentPanel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2"
+        android:background="@drawable/bg_music_sheet"
+        android:clickable="true"
+        android:elevation="@dimen/vs_8"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingLeft="20dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="20dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvCommentSong"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/music_sheet_text_primary"
+                    android:textSize="@dimen/ts_24" />
+
+                <TextView
+                    android:id="@+id/tvCommentSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/music_sheet_text_tertiary"
+                    android:textSize="@dimen/ts_14" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/btnCommentClose"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_music_sheet_glass_circle"
+                android:clickable="true"
+                android:contentDescription="@string/audio_close"
+                android:focusable="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_music_close"
+                android:tint="@color/music_sheet_text_primary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnCommentHot"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="18dp"
+                android:paddingLeft="18dp"
+                android:paddingEnd="18dp"
+                android:paddingRight="18dp"
+                android:text="@string/music_comment_hot"
+                android:textColor="@color/music_sheet_text_primary"
+                android:textSize="@dimen/ts_18" />
+
+            <TextView
+                android:id="@+id/btnCommentNew"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginLeft="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="18dp"
+                android:paddingLeft="18dp"
+                android:paddingEnd="18dp"
+                android:paddingRight="18dp"
+                android:text="@string/music_comment_new"
+                android:textColor="@color/music_sheet_text_secondary"
+                android:textSize="@dimen/ts_18" />
+        </LinearLayout>
+
+        <ScrollView
+            android:id="@+id/commentScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:saveEnabled="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/commentList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="8dp" />
+        </ScrollView>
+    </LinearLayout>
+</LinearLayout>

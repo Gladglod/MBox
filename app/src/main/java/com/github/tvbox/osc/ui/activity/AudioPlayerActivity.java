@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.ui.activity;
 
 
+import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.ThemeUtil;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -96,6 +97,8 @@ import com.github.tvbox.osc.music.dsp.SystemEffectDetector;
 import com.github.tvbox.osc.music.compat.CompatState;
 import com.github.tvbox.osc.music.compat.SystemAudioCompatManager;
 import com.github.tvbox.osc.music.api.MusicBoard;
+import com.github.tvbox.osc.music.api.MusicComment;
+import com.github.tvbox.osc.music.api.MusicCommentApi;
 import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
 import com.github.tvbox.osc.ui.dialog.ManualResolveDialog;
@@ -163,7 +166,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   <li>首页：返回 + Music + 分类 + 搜索，中间是歌单卡片，底部是
  *       小房子 / 胶囊迷你播放器 / 笑脸设置；</li>
  *   <li>正在播放：从胶囊点开，封面、歌词、进度、上一首下一首；</li>
- *   <li>设置：从笑脸进入，播放 / 歌词 / 音源三块配置。</li>
+ *   <li>我：播放 / 歌词 / 音源三块配置。</li>
  * </ul>
  *
  * <p>不做成三个 Activity 是因为 ExoPlayer 实例只应该有一份：
@@ -338,6 +341,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private ScrollView listScroll;
     private LinearLayout listContainer;
     private ImageView btnMusicHome;
+    private ImageView btnMusicTheme;
     private MusicMiniPlayerView miniPlayer;
     private MusicCoverView ivMiniCover;
     private TextView tvMiniTitle;
@@ -377,6 +381,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private View btnLyricSing;
     private View btnLyricConfig;
     private ImageView btnPlaylist;
+    private ImageView btnComment;
     private ImageView btnQueue;
     private ImageView btnDetail;
     private View coverBlock;
@@ -391,6 +396,24 @@ public class AudioPlayerActivity extends BaseActivity {
     private ImageView btnBackHome;
     private ImageView btnPlayPause;
     private ImageView btnOpenSettings;
+
+    // 评论抽屉（播放页播放列表左边按钮打开）
+    private Dialog commentDialog;
+    private LinearLayout commentList;
+    private ScrollView commentScroll;
+    private TextView tvCommentSong;
+    private TextView tvCommentSub;
+    private TextView btnCommentHot;
+    private TextView btnCommentNew;
+    private View commentFooterView;
+    private MusicTrack commentTrack;
+    private String commentKey = "";
+    private int commentToken;
+    private boolean commentHot = true;
+    private boolean commentAutoFallback = true;
+    private int commentPage = 1;
+    private boolean commentLoading;
+    private boolean commentHasMore = true;
 
     // 设置
     private View settingsPage;
@@ -1125,6 +1148,7 @@ public class AudioPlayerActivity extends BaseActivity {
         btnLyricSing = findViewById(R.id.btnLyricSing);
         btnLyricConfig = findViewById(R.id.btnLyricConfig);
         btnPlaylist = findViewById(R.id.btnPlaylist);
+        btnComment = findViewById(R.id.btnComment);
         btnQueue = findViewById(R.id.btnQueue);
         btnDetail = findViewById(R.id.btnDetail);
         coverBlock = findViewById(R.id.coverBlock);
@@ -1464,7 +1488,7 @@ public class AudioPlayerActivity extends BaseActivity {
         // 顶栏右侧与功能区的辅助圆钮统一玻璃圆底（主题色薄雾玻璃 + 线性图标）
         int[] auxCircleIds = {
                 R.id.btnColMenu, R.id.btnPltMenu, R.id.btnFavMenu,
-                R.id.btnRecentBatch, R.id.btnLocalRefresh, R.id.btnMusicRefresh,
+                R.id.btnRecentBatch, R.id.btnLocalRefresh, R.id.btnMusicTheme,
                 R.id.btnMineSettings, R.id.btnMineImport, R.id.btnMineAdd, R.id.btnMinePlaylistBatch
         };
         for (int id : auxCircleIds) {
@@ -1510,13 +1534,40 @@ public class AudioPlayerActivity extends BaseActivity {
                 showPage(PAGE_NOW_PLAYING, true);
             }
         });
-        // 顶栏右侧的刷新键：换一批「偶遇心动单曲」
-        findViewById(R.id.btnMusicRefresh).setOnClickListener(new View.OnClickListener() {
+        // 顶栏右侧：日间 / 夜间循环切换（「换一批」只保留在「偶遇心动单曲」分区标题右侧）
+        btnMusicTheme = findViewById(R.id.btnMusicTheme);
+        btnMusicTheme.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                shuffleSingles();
+                toggleHomeTheme();
             }
         });
+        updateHomeThemeButton();
+    }
+
+    /** 顶栏右上角按钮：日间 / 夜间循环切换；AppCompat 会按新模式重建当前 Activity */
+    private void toggleHomeTheme() {
+        boolean night = ThemeUtil.isNight(this);
+        final int target = night ? HawkConfig.UI_MODE_DAY : HawkConfig.UI_MODE_NIGHT;
+        if (ThemeUtil.getMode() == target) return;
+        View btn = btnMusicTheme;
+        if (btn == null) return;
+        // 延后一拍再切：避免在点击事件分发过程中重建当前 Activity
+        btn.post(new Runnable() {
+            @Override
+            public void run() {
+                ThemeUtil.setMode(target);
+            }
+        });
+    }
+
+    /** 按钮图标按当前明暗显示：日间显示月亮（点它进夜间），夜间显示太阳（点它回日间） */
+    private void updateHomeThemeButton() {
+        if (btnMusicTheme == null) return;
+        boolean night = ThemeUtil.isNight(this);
+        btnMusicTheme.setImageResource(night ? R.drawable.ic_theme_day : R.drawable.ic_theme_night);
+        btnMusicTheme.setContentDescription(getString(night
+                ? R.string.theme_to_day : R.string.theme_to_night));
     }
 
     /** 顶部五张推荐卡：每张 30 首，点卡片进列表，点播放键整体播放 */
@@ -2779,6 +2830,12 @@ public class AudioPlayerActivity extends BaseActivity {
             public void onClick(View v) {
                 // 左上角改为进入「我的」：自建歌单 + 收藏歌单
                 showPage(PAGE_MINE, true);
+            }
+        });
+        btnComment.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showCommentSheet();
             }
         });
         btnQueue.setOnClickListener(new View.OnClickListener() {
@@ -8186,6 +8243,12 @@ public class AudioPlayerActivity extends BaseActivity {
         }
 
         applyFavoriteIcon(ivFavIcon, isFavorite(track));
+
+        // 评论抽屉开着的时候切歌：直接换成新歌的评论
+        if (commentDialog != null && commentDialog.isShowing()
+                && !TextUtils.equals(commentKey, track.source + ":" + track.id)) {
+            reloadCommentSheet(track);
+        }
     }
 
     /**
@@ -10146,6 +10209,289 @@ public class AudioPlayerActivity extends BaseActivity {
             page.setAlpha(1f);
             page.setTranslationY(0f);
         }
+    }
+
+    // ------------------------------------------------------------------ 评论
+
+    /** 打开当前曲目的评论抽屉：默认「最热」，没有数据时自动回退到「最新」 */
+    private void showCommentSheet() {
+        final MusicTrack track = currentTrack();
+        if (track == null) {
+            toast(getString(R.string.music_playlist_empty));
+            return;
+        }
+        if (commentDialog != null && commentDialog.isShowing()) return;
+        if (track.isLocal() || TextUtils.isEmpty(track.id)) {
+            toast(getString(R.string.music_comment_empty));
+            return;
+        }
+        commentTrack = track;
+        commentKey = track.source + ":" + track.id;
+        commentHot = true;
+        commentAutoFallback = true;
+        commentPage = 1;
+        commentHasMore = true;
+        commentLoading = false;
+        commentFooterView = null;
+
+        final Dialog dialog = showBottomSheet(R.layout.music_comment_sheet);
+        commentDialog = dialog;
+        commentList = dialog.findViewById(R.id.commentList);
+        commentScroll = dialog.findViewById(R.id.commentScroll);
+        tvCommentSong = dialog.findViewById(R.id.tvCommentSong);
+        tvCommentSub = dialog.findViewById(R.id.tvCommentSub);
+        btnCommentHot = dialog.findViewById(R.id.btnCommentHot);
+        btnCommentNew = dialog.findViewById(R.id.btnCommentNew);
+        tvCommentSong.setText(track.title);
+        tvCommentSub.setText(track.artist + " · " + PlatformApi.displayName(track.source));
+        dialog.findViewById(R.id.commentScrim).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.btnCommentClose).setOnClickListener(v -> dialog.dismiss());
+        btnCommentHot.setOnClickListener(v -> switchCommentTab(true));
+        btnCommentNew.setOnClickListener(v -> switchCommentTab(false));
+        updateCommentTabs();
+        commentScroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+            @Override
+            public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
+                if (commentLoading || !commentHasMore || commentScroll == null) return;
+                View child = commentScroll.getChildAt(0);
+                if (child == null) return;
+                int maxScroll = child.getHeight() - commentScroll.getHeight();
+                if (maxScroll <= 0) return;
+                if (scrollY >= maxScroll - dp(120)) loadCommentPage(false);
+            }
+        });
+        dialog.setOnDismissListener(d -> {
+            if (commentDialog == dialog) {
+                commentDialog = null;
+                commentList = null;
+                commentScroll = null;
+                commentFooterView = null;
+                commentToken++;
+            }
+        });
+        loadCommentPage(true);
+    }
+
+    /** 抽屉开着时切歌：重置到第一页重新拉当前曲目的评论 */
+    private void reloadCommentSheet(MusicTrack track) {
+        if (commentDialog == null || !commentDialog.isShowing()) return;
+        if (track == null || track.isLocal() || TextUtils.isEmpty(track.id)) return;
+        commentTrack = track;
+        commentKey = track.source + ":" + track.id;
+        commentHot = true;
+        commentAutoFallback = true;
+        commentPage = 1;
+        commentHasMore = true;
+        commentLoading = false;
+        commentToken++;
+        commentFooterView = null;
+        if (tvCommentSong != null) tvCommentSong.setText(track.title);
+        if (tvCommentSub != null) {
+            tvCommentSub.setText(track.artist + " · " + PlatformApi.displayName(track.source));
+        }
+        updateCommentTabs();
+        loadCommentPage(true);
+    }
+
+    private void switchCommentTab(boolean hot) {
+        if (commentHot == hot) return;
+        commentHot = hot;
+        commentAutoFallback = false;
+        commentLoading = false;
+        commentToken++;
+        updateCommentTabs();
+        loadCommentPage(true);
+    }
+
+    private void updateCommentTabs() {
+        if (btnCommentHot == null || btnCommentNew == null) return;
+        int primary = ThemeUtil.resolveColor(this, R.color.music_sheet_text_primary);
+        int secondary = ThemeUtil.resolveColor(this, R.color.music_sheet_text_secondary);
+        btnCommentHot.setBackground(GlassSurface.chip(this, commentHot));
+        btnCommentNew.setBackground(GlassSurface.chip(this, !commentHot));
+        btnCommentHot.setTextColor(commentHot ? primary : secondary);
+        btnCommentNew.setTextColor(commentHot ? secondary : primary);
+    }
+
+    private void loadCommentPage(final boolean reset) {
+        if (commentDialog == null || !commentDialog.isShowing()) return;
+        if (commentList == null) return;
+        final MusicTrack track = commentTrack;
+        if (track == null || TextUtils.isEmpty(track.id)) return;
+        if (!reset && (commentLoading || !commentHasMore)) return;
+        if (reset) {
+            commentLoading = false;
+            commentPage = 1;
+            commentHasMore = true;
+            commentToken++;
+            commentFooterView = null;
+            commentList.removeAllViews();
+            commentList.addView(buildCommentHint(getString(R.string.music_comment_loading)));
+        }
+        commentLoading = true;
+        final int token = ++commentToken;
+        final int page = commentPage;
+        final boolean hot = commentHot;
+        MusicCommentApi.comments(track.source, track.id, page, hot,
+                new MusicCommentApi.CommentCallback() {
+                    @Override
+                    public void onResult(MusicCommentApi.CommentPage result) {
+                        if (token != commentToken || commentDialog == null
+                                || !commentDialog.isShowing() || commentList == null) return;
+                        commentLoading = false;
+                        removeCommentFooter();
+                        if (reset) commentList.removeAllViews();
+                        if (result.total > 0 && tvCommentSub != null) {
+                            tvCommentSub.setText(track.artist + " · "
+                                    + PlatformApi.displayName(track.source) + " · "
+                                    + getString(R.string.music_comment_count, result.total));
+                        }
+                        if (result.comments.isEmpty()) {
+                            if (reset && hot && commentAutoFallback) {
+                                commentAutoFallback = false;
+                                commentHot = false;
+                                updateCommentTabs();
+                                loadCommentPage(true);
+                                return;
+                            }
+                            commentHasMore = false;
+                            if (reset) {
+                                commentList.addView(buildCommentHint(
+                                        getString(R.string.music_comment_empty)));
+                            } else {
+                                addCommentFooter(getString(R.string.music_comment_no_more));
+                            }
+                            return;
+                        }
+                        commentAutoFallback = false;
+                        for (MusicComment comment : result.comments) addCommentItem(comment);
+                        commentPage = page + 1;
+                        commentHasMore = page < result.maxPage;
+                        addCommentFooter(getString(commentHasMore
+                                ? R.string.music_comment_more_hint
+                                : R.string.music_comment_no_more));
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (token != commentToken || commentDialog == null
+                                || !commentDialog.isShowing() || commentList == null) return;
+                        commentLoading = false;
+                        removeCommentFooter();
+                        if (reset && hot && commentAutoFallback) {
+                            commentAutoFallback = false;
+                            commentHot = false;
+                            updateCommentTabs();
+                            loadCommentPage(true);
+                            return;
+                        }
+                        if (reset) {
+                            commentList.removeAllViews();
+                            commentList.addView(buildCommentRetry(
+                                    getString(R.string.music_comment_failed, message)));
+                        } else {
+                            commentHasMore = false;
+                            addCommentFooter(getString(R.string.music_comment_failed, message));
+                        }
+                    }
+                });
+    }
+
+    private void addCommentItem(final MusicComment comment) {
+        if (commentList == null || comment == null) return;
+        View row = getLayoutInflater().inflate(R.layout.item_music_comment, commentList, false);
+        ImageView avatar = row.findViewById(R.id.ivCommentAvatar);
+        if (!TextUtils.isEmpty(comment.avatar)) {
+            avatar.clearColorFilter();
+            Glide.with(this).load(comment.avatar).circleCrop()
+                    .placeholder(R.drawable.ic_music_artist)
+                    .error(R.drawable.ic_music_artist)
+                    .into(avatar);
+        } else {
+            avatar.setImageResource(R.drawable.ic_music_artist);
+            avatar.setColorFilter(ThemeUtil.resolveColor(this, R.color.music_sheet_text_tertiary));
+        }
+        TextView tvUser = row.findViewById(R.id.tvCommentUser);
+        tvUser.setText(TextUtils.isEmpty(comment.userName)
+                ? getString(R.string.music_comment_unknown_user) : comment.userName);
+        TextView tvLike = row.findViewById(R.id.tvCommentLike);
+        if (comment.likedCount > 0) {
+            tvLike.setText(getString(R.string.music_comment_like, comment.likedCount));
+            tvLike.setVisibility(View.VISIBLE);
+        } else {
+            tvLike.setVisibility(View.GONE);
+        }
+        TextView tvText = row.findViewById(R.id.tvCommentText);
+        tvText.setText(comment.text == null ? "" : comment.text);
+        TextView tvReplies = row.findViewById(R.id.tvCommentReplies);
+        if (comment.replies != null && !comment.replies.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            int max = Math.min(comment.replies.size(), 2);
+            for (int i = 0; i < max; i++) {
+                MusicComment reply = comment.replies.get(i);
+                if (reply == null) continue;
+                if (sb.length() > 0) sb.append("\n");
+                sb.append(TextUtils.isEmpty(reply.userName)
+                        ? getString(R.string.music_comment_unknown_user) : reply.userName);
+                sb.append("：").append(reply.text == null ? "" : reply.text);
+            }
+            int totalReplies = Math.max(comment.replies.size(), comment.replyNum);
+            if (totalReplies > max) {
+                if (sb.length() > 0) sb.append("\n");
+                sb.append(getString(R.string.music_comment_reply_count, totalReplies));
+            }
+            if (sb.length() > 0) {
+                tvReplies.setText(sb.toString());
+                tvReplies.setVisibility(View.VISIBLE);
+            }
+        }
+        TextView tvTime = row.findViewById(R.id.tvCommentTime);
+        StringBuilder time = new StringBuilder();
+        if (!TextUtils.isEmpty(comment.timeStr)) time.append(comment.timeStr);
+        if (!TextUtils.isEmpty(comment.location)) {
+            if (time.length() > 0) time.append(" · ");
+            time.append(comment.location);
+        }
+        if (time.length() > 0) {
+            tvTime.setText(time.toString());
+            tvTime.setVisibility(View.VISIBLE);
+        } else {
+            tvTime.setVisibility(View.GONE);
+        }
+        commentList.addView(row);
+    }
+
+    private TextView buildCommentHint(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextColor(ThemeUtil.resolveColor(this, R.color.music_sheet_text_tertiary));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.ts_16));
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(8), dp(20), dp(8), dp(20));
+        return view;
+    }
+
+    private View buildCommentRetry(String text) {
+        TextView view = buildCommentHint(text + "\n" + getString(R.string.music_comment_retry));
+        view.setClickable(true);
+        view.setOnClickListener(v -> loadCommentPage(true));
+        return view;
+    }
+
+    private void addCommentFooter(String text) {
+        removeCommentFooter();
+        if (commentList == null) return;
+        TextView footer = buildCommentHint(text);
+        footer.setPadding(dp(8), dp(12), dp(8), dp(12));
+        commentFooterView = footer;
+        commentList.addView(footer);
+    }
+
+    private void removeCommentFooter() {
+        if (commentFooterView != null && commentList != null) {
+            commentList.removeView(commentFooterView);
+        }
+        commentFooterView = null;
     }
 
     /** 播放页竖向三点：按参考图保留项的歌曲详情抽屉 */

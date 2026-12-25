@@ -252,6 +252,20 @@
                     android:layout_weight="1" />
 
                 <ImageView
+                    android:id="@+id/btnComment"
+                    android:layout_width="@dimen/vs_100"
+                    android:layout_height="@dimen/vs_100"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/music_comment"
+                    android:focusable="true"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_music_comment_line"
+                    android:tint="@color/ui_text_primary" />
+
+                <ImageView
                     android:id="@+id/btnQueue"
                     android:layout_width="@dimen/vs_100"
                     android:layout_height="@dimen/vs_100"

@@ -2,7 +2,7 @@
 <!--
   音乐模块首页。
 
-  顶部一行：Music / 乐库 两个文字标签 + 搜索框 + 刷新键；
+  顶部一行：Music / 乐库 两个文字标签 + 搜索框 + 日间/夜间切换键；
   内容：推荐卡（横向）、偶遇心动单曲（列表）、宝藏歌单（横向）；
   乐库是同一层的另一个页面，靠显隐切换，搜索面板再叠在两者之上。
 
@@ -107,24 +107,19 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <FrameLayout
-            android:id="@+id/btnMusicRefresh"
+        <ImageView
+            android:id="@+id/btnMusicTheme"
             android:layout_width="@dimen/music_refresh_btn"
             android:layout_height="@dimen/music_refresh_btn"
             android:layout_marginStart="10dp"
             android:layout_marginLeft="10dp"
             android:background="@drawable/bg_music_action_circle"
             android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_music_refresh"
-                android:tint="@color/ui_text_secondary" />
-        </FrameLayout>
+            android:contentDescription="@string/theme_toggle"
+            android:focusable="true"
+            android:padding="9dp"
+            android:src="@drawable/ic_theme_night"
+            android:tint="@color/ui_text_secondary" />
     </LinearLayout>
 
     <FrameLayout

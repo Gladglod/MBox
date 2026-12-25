@@ -570,6 +570,19 @@
     <string name="music_detail_source">音源</string>
     <string name="music_detail_quality">音质</string>
     <string name="music_detail_id">ID</string>
+    <string name="music_comment">评论</string>
+    <string name="music_comment_hot">最热</string>
+    <string name="music_comment_new">最新</string>
+    <string name="music_comment_loading">评论加载中…</string>
+    <string name="music_comment_empty">还没有评论</string>
+    <string name="music_comment_failed">评论加载失败：%1$s</string>
+    <string name="music_comment_no_more">没有更多评论了</string>
+    <string name="music_comment_more_hint">上滑加载更多</string>
+    <string name="music_comment_count">%1$d 条评论</string>
+    <string name="music_comment_like">赞 %1$d</string>
+    <string name="music_comment_reply_count">共 %1$d 条回复</string>
+    <string name="music_comment_unknown_user">匿名用户</string>
+    <string name="music_comment_retry">点击重试</string>
 
     <!-- 音源管理 -->
     <string name="music_source_add_remote">添加远程源</string>
