@@ -103,6 +103,7 @@
   跳过近黑/近白/无彩色）→ 降饱和提亮 → 与 `ui_bg` 混 58% → 以 `(w/2, 0.30h)` 画径向渐变，
   底部再叠一层回到底色的线性遮罩。没有封面时用标题哈希出的占位色。
 - **信息区**：歌名、歌手、音质 chip、音源 chip 同排展示，位于 `coverBlock` 内、封面下方。
+  - `coverBlock` 为 `wrap_content` + `layout_gravity="center"`（外框 FrameLayout weight=1 垂直居中）：16:9 屏几乎不变，2340×1080 等 20:9 修长屏不再顶在上方远离收藏/进度条。
   - 封面尺寸 `music_player_cover=220dp`（由 300dp 缩下）：300dp 会把歌词 `tvLyric` 与引擎状态 `tvEngineStatus` 挤出 `coverBlock`，导致作者/音质/来源标签行贴底、下半部分看似被遮挡；缩为 220dp 并收紧 `tvSongTitle` marginTop 12dp、`tvLyric` marginTop 14dp 后全部行完整落在 `coverBlock` 内。
   - `tvSongArtist` 改 `wrap_content` + `maxWidth=200dp`（不再 `layout_weight=1` 把标签推远）；`tvQualityChip` / `tvSourceChip` 为 22dp 高胶囊（`bg_music_ch_label_chip`：`glass_row_fill` 底 + `1dp ?attr/uiAccentIndicatorStroke` + 12dp 圆角 + 顶部高光层），无上下 padding、`center_vertical`。
   - **向上抽屉统一新玻璃 UI**（22:45 统一轮）：全部 17 个 `music_*_sheet.xml` 面板底统一为「半透明玻璃 + `1dp ?attr/uiAccentIndicatorStroke` 主题色薄描边 + 顶部 28dp 圆角 + `glass_card_highlight` 高光」，填充用专用 `music_sheet_glass_bg`（日 #F2F6F9FB≈95% / 夜 #E31D202A≈88%，比 `dialog_panel_bg` 更实、有通透质感又不透出背后文字）；`bg_music_sheet` 与 `bg_music_glass_sheet` 两者定义一致。
@@ -133,6 +134,7 @@
   切行时 `clearLyricSpans()` 还原上一行，否则 span 颜色会压过 `setTextColor`。
 - 歌词设置抽屉：字体（系统默认 / 等宽 / 衬线 / 字体文件）、模糊、逐字开关；
   逐字副标题会区分「平台真实逐字 / 按字数估算 / 已关闭」。
+- 「词」`btnLyricConfig` 与左侧「校」`btnLyricCalibrate` 背景均改为 `?attr/selectableItemBackgroundBorderless`（去掉外侧圆底，仅保留点击水波纹；不改共享 drawable `bg_music_circle_soft`）。
 
 ### 2.6 搜索页（`PAGE_SEARCH`）
 
@@ -221,15 +223,16 @@
 默认 WiFi 为 FLAC、移动网络为 128k；切换后重新解析当前歌曲地址。
 配置键 `quality_wifi` / `quality_mobile`，临时覆盖值只在当前进程有效。
 
-**定时关闭**：底部抽屉右滑刻度 0/15/30/45/60/90/120 分钟 + 「播完整首歌再停止」+「关闭定时」。
+**定时关闭**：底部抽屉右滑刻度 0/15/30/45/60/90/120 分钟 + 「播完整首歌再停止」+「关闭定时」。 定时抽屉 `timerContainer`、临时音质抽屉容器及内层 ScrollView、临时音效抽屉面板（`music_effect_sheet.xml`）均改 `wrap_content`（去掉固定 50% 半屏 `weight=1`），底部只留自身 16~20dp padding，消除面板下方大片空白。
 状态存 `timer_end`（wall clock）与 `timer_finish_current`，500ms 轮询到点暂停；
 设置行显示剩余分钟或「未开启」。
 
 **缓存管理**：封面缓存（Glide `cacheDir/glide_cache`，兼容旧 `image_manager_disk_cache`）、
 歌曲缓存（`music_cache` / `music_downloads`）、全部缓存，异步计算大小，清理全部前二次确认。
 
-**备份与同步**（`MusicBackupUtil`，设置页「备份与同步」分组）：音乐数据全部落在独立 SharedPreferences，
+**备份与同步**（`MusicBackupUtil`，设置页「备份与同步」分组）：音乐数据落在独立 SharedPreferences，
 按 SP 文件粒度导出成一份 JSON（`format:1`、`app:"tvboxos_music"`、`prefs:{<spName>:{<key>:{t,v}}}`），
+另在顶层 `scriptFiles:{<fileName>:<脚本正文>}` 附带 `filesDir/lx_sources/*.js` 脚本正文（跨机恢复不丢脚本文件），
 与视频板块 `BackupUtil` 的 JSON 文本 + 文件选择器方案一致、但不碰全局 Hawk / 视频 DB。
 白名单 `PREF_NAMES` 覆盖音乐源（`lx_music_sources`）、听歌数据（`music_play_history` / `music_recent` /
 `music_last_play`）、自建歌单（`music_custom_playlists`）、收藏歌单（`music_collect_playlists` /
@@ -237,7 +240,13 @@
 宝藏歌单网格模式、桌面歌词、音效预设与参数、响度、缓存上限、音频兼容等 25 个 SP。
 值类型支持 bool/int/long/float/string/stringset；`preview()` 校验 `app` 标签并统计音乐源、
 听歌记录、自建/收藏歌单、喜欢、配置项数；`restore()` 对白名单内每个 SP 先 `clear()` 再逐条写回
-（覆盖式同步），恢复后调 `loadSources()` 重载音源并提示部分设置重启后生效。
+（覆盖式同步；备份中缺失的 SP 桶也执行 `clear()` 清掉本机旧值）并还原 `scriptFiles` 到 `lx_sources`
+（`LxSourceStore.writeScriptText` 校验文件名与 LX 脚本特征，防 HTML 错误页覆盖），
+随后 `PlayHistory.reload()` 重读画像记录缓存、`SoundPresetStore.invalidateCaches()` 清自定义预设缓存；
+导出前先 `PlayHistory.flush()` 等后台追加落盘队列写完（`append` 在 `LOCK` 内写盘，防迟到旧快照覆盖恢复结果）；
+导入成功后调 `loadSources()` 重载音源，并立即 `buildStatsPage(false)`、`buildMinePage()`、`buildPresetCards()` + `refreshEffectPage()` 重绘当前会话界面；
+随后 `redownloadRemoteSources()` 对所有 `remote=true` 且 `origin` 为 http/https 的脚本按原 URL 异步重下正文，写回原 `fileName`（保留 `id`/`enabled`），
+全部结束（含失败）后再次 `loadSources()`（`remoteRedownloadGeneration` 防连续恢复乱序）；下载失败或超时的脚本沿用备份内嵌正文/本地文件。
 导出 `ACTION_CREATE_DOCUMENT`（默认名 `mbox_music_backup_yyyyMMdd_HHmm.json`）、
 导入 `ACTION_OPEN_DOCUMENT`（读上限 16MB + 二次确认弹窗）。
 
@@ -451,3 +460,7 @@ export JAVA_HOME="/c/Users/hp/.jdks/jbr-17.0.14"
 | 12-25 | 修复日间/夜间切换触发音源禁用：`item_source_row.xml` 的 `swSourceEnabled` 多行复用同一 id，主题切换重建 Activity 时 View 状态按 id 恢复（末行 false 覆盖）触发监听器把 `enabled=false` 写回 `LxSourceStore`；给 `swSourceEnabled` 加 `android:saveEnabled="false"`，`AudioPlayerActivity.renderSourceRows()` 中 `enabledSwitch.setSaveEnabled(false)` 双保险；实测启用音源后切日/夜，enabled 保持 true 且解析成功 |
 | 12-25 | 切换日间/夜间不刷新主页：新增 `MusicRetainedViewModel`（ComponentActivity 的 `onRetainNonConfigurationInstance` 已 final，改用 ViewModel 跨重建保留）与 `AudioPlayerActivity.RetainedState`（homeFeed/recommendGroups/singleGroups/discoveredPlaylists/libraryGroups/homeLoaded/homeLoadToken/libraryTab/homePlaylistShownCount/滚动位置/lxEngine）；`onPause` 写、`init` 恢复、`onStart` 清空；`onDestroy` 在 `isChangingConfigurations()` 时仅 `lxEngine.detachListener()` 不销毁；`LxSourceEngine` 新增 `detachListener/reattach/isDestroyed`；`loadSources()` 优先 `reattach` 复用引擎不重载脚本；`MusicHomeController.buildRecommendCards()/buildSingleCards()` 已有非空分组时直接按原分组渲染，`shuffleSingles()` 先清空 `singleGroups`，`buildPlaylistSection()` 保留已展开数量 |
 | 12-25 | 日间/夜间切换流畅度优化：① `init()` 仅同步做首页/播放器/音质偏好/上次播放恢复与音源复用，非首页页面初始化（`initSettings`/`initDesktopLyricPage`/`initStatsPage`/`initMine`/`initCollectionPages`/`initSearchPage`/歌单详情三页/`restoreSleepTimer`/`initQualityPage`/`initEffectPage`）收进 `postDeferredPageInit()` 首帧后执行；② 复用引擎重建时 `engineReusedOnRestore=true` 且首页数据完整则 `onReady` 跳过 `refreshPlatformSections()`，避免横向歌单与乐库 inflate 两遍（复用分支 `renderSourceRows(reused.getSources())` 减少空态闪动）；③ `buildPlaylistSection()` 在重建恢复（`restoredShown>0`）时按 `restoredPlaylistScrollX + 1.5 屏` 计算首帧卡片数（最少 8 张），其余 `appendRemainingPlaylistCards()` 每 20ms 一批 `HOME_PL_APPEND_BATCH` 分帧补齐到原展开数量，完成后恢复 `maybeAppendHomePlaylistCards()`；④ `toggleHomeTheme()` 先 `rotationBy(45)` 80ms 即时反馈再 `postDelayed` 70ms `ThemeUtil.setMode`，新实例根布局 alpha 0.65→1 180ms 淡入；⑤ `onDestroy` 在 `isChangingConfigurations()` 时跳过 `flushPlayRecord()` 与通知 dismiss（通知不闪、不写结算盘）；⑥ `restoreRetainedState` 中若 `discoveredPlaylists` 为空则 `homeLoaded=false` 重新请求（避免孤儿回调丢失） |
+| 12-25 | 修复主题切换播放中断：旧实现 onDestroy 无条件 `player.release()`、新实例 `restoreLastPlay()` 重新 `playAt/prepare` 导致断流；改为旧实例 `isChangingConfigurations()` 时只 `removeListener`/`removeAnalyticsListener`（监听器提为字段 `playerListener`/`playerAnalyticsListener`），把 `ExoPlayer` 本体放进 `MusicRetainedViewModel.player` 移交，不调用 `audioCompat.onPlayerReleased()`、不重新 attach session；新实例 `initPlayer()` 复用并挂回监听，`restoreRetainedPlaybackUi()` 用 `RetainedState.queue/currentIndex/playMode` 恢复队列与 UI（调 `bindTrack` 后立即清 `progressPendingReset` 恢复真实进度），跳过 `restoreLastPlay()`；`MusicRetainedViewModel.onCleared()` 兜底释放未被接手的播放器 |
+| 12-25 | 修复音乐备份恢复后听歌画像未同步：根因 `PlayHistory.sCache` 静态缓存未失效（且后台 `append` 任务在锁外写盘可能把旧列表覆盖回恢复的 SP），画像页/我的页也未重绘；修复 `PlayHistory` 新增 `reload`/`flush`、`append` 在 `LOCK` 内落盘并拷贝列表，`MusicBackupUtil` 导出附带 `scriptFiles` 脚本正文、恢复后 `PlayHistory.reload` + `SoundPresetStore.invalidateCaches`，`MusicEffectController` 导入后立即重算画像页、重建「我的」页与预设卡片 |
+| 12-25 | 修复音乐同步后音源未重新下载获取：① `restore` 原先 `bucket==null` 或 `keys==null` 直接 `continue`（不 `apply` `clear`），备份里为空的 SP 本机旧值残留；改为白名单每个 SP 无条件 `clear()` 后写回再 `apply()`；② 恢复后先 `loadSources()` 用已还原/本地文件立即起引擎，再 `AudioPlayerActivity.redownloadRemoteSources()` 用 `httpClient` 并发重下所有远程脚本正文（`writeScriptText` 拦截非 LX 正文防止错误页覆盖），计数归零且代次未过期时再次 `loadSources()` 并 toast 成功数，失败脚本沿用本地副本 |
+| 12-25 | 歌单/备份四处弹窗与抽屉统一：① 重命名歌单弃用原生 `AlertDialog`，新增 `RenamePlaylistDialog`（继承 `BaseDialog`、`CustomDialogStyleDim`、布局 `dialog_rename_playlist.xml`：`bg_music_dialog` 320dp 玻璃卡 + `bg_music_search` 输入框 + `bg_chip` 取消/确定，IME insets 处理同 `SourceUrlDialog`）；② 喜欢页三点菜单 `music_favorite_menu_sheet` 删除「取消」按钮（`btnFavMenuClose` 移除），面板改 `wrap_content`；③ 设置歌单封面抽屉 `music_playlist_cover_sheet` 面板 `wrap_content`、GridView 高度按实测行数计算（最多 3 行滚动）以收窄底部空白，「恢复默认封面」改为居中纯文本（`?attr/selectableItemBackgroundBorderless` + `?attr/uiAccent`），删除「取消」按钮，点遮罩关闭；④ 备份恢复确认弹窗改用新增 `MusicConfirmDialog`（`dialog_music_confirm.xml`，同套 S1d 玻璃卡，保留「取消」与「开始恢复」）替代系统 AlertDialog |

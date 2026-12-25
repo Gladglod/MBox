@@ -3,6 +3,11 @@ package com.github.tvbox.osc.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.github.tvbox.osc.music.LxSourceScript;
+import com.github.tvbox.osc.music.LxSourceStore;
+import com.github.tvbox.osc.music.PlayHistory;
+import com.github.tvbox.osc.music.dsp.SoundPresetStore;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -30,6 +35,9 @@ import java.util.Set;
  *     {@code music_desktop_lyric}、{@code music_effect_*}、{@code music_loudness}、
  *     {@code music_audio_cache}、{@code music_audio_compat}</li>
  * </ul>
+ *
+ * <p>除 SP 外，另在顶层 {@code scriptFiles} 字段附带音源脚本正文
+ * （{@code filesDir/lx_sources/*.js} 不在 SP 里，跨设备恢复只还原 SP 会导致脚本文件丢失）。</p>
  *
  * <p>刻意不碰全局 Hawk（如启动板块 / 后台播放）与视频板块的 DB / 配置，
  * 避免恢复音乐备份时把视频侧数据串改。</p>
@@ -102,10 +110,20 @@ public final class MusicBackupUtil {
     private MusicBackupUtil() {
     }
 
-    /** 把当前音乐板块全部 SP 快照成一份 JSON */
+    /** 把当前音乐板块全部 SP（外加音源脚本正文）快照成一份 JSON */
     public static String buildJson(Context context) {
+        // 画像原始记录由后台单线程异步落盘，导出前先等排队任务写完，避免漏掉刚产生的听歌记录
+        PlayHistory.flush();
         JSONObject root = new JSONObject();
         JSONObject prefs = new JSONObject();
+        JSONObject scriptFiles = new JSONObject();
+        for (LxSourceScript script : LxSourceStore.load(context)) {
+            if (script == null || script.fileName == null || script.fileName.isEmpty()) continue;
+            try {
+                scriptFiles.put(script.fileName, LxSourceStore.readScript(context, script));
+            } catch (Throwable ignored) {
+            }
+        }
         int entries = 0;
         for (String name : PREF_NAMES) {
             SharedPreferences sp = context.getSharedPreferences(name, Context.MODE_PRIVATE);
@@ -141,6 +159,7 @@ public final class MusicBackupUtil {
             root.put("app", APP_TAG);
             root.put("time", System.currentTimeMillis());
             root.put("prefs", prefs);
+            if (scriptFiles.length() > 0) root.put("scriptFiles", scriptFiles);
         } catch (Throwable ignored) {
         }
         return root.toString();
@@ -190,24 +209,44 @@ public final class MusicBackupUtil {
         int restored = 0;
         for (String name : PREF_NAMES) {
             JSONObject bucket = prefs.optJSONObject(name);
-            if (bucket == null) continue;
+            // 备份里没有该 SP（源设备此文件为空）时也要清空本机旧值，才是真正的覆盖式同步
             SharedPreferences.Editor editor =
                     context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear();
-            boolean changed = false;
-            JSONArray keys = bucket.names();
-            if (keys == null) continue;
-            for (int i = 0; i < keys.length(); i++) {
-                String key = keys.optString(i);
-                JSONObject typed = bucket.optJSONObject(key);
-                if (key == null || typed == null) continue;
-                String type = typed.optString("t", "");
-                Object raw = typed.opt("v");
-                if (!applyEntry(editor, key, type, raw)) continue;
-                restored++;
-                changed = true;
+            if (bucket != null) {
+                JSONArray keys = bucket.names();
+                if (keys != null) {
+                    for (int i = 0; i < keys.length(); i++) {
+                        String key = keys.optString(i);
+                        JSONObject typed = bucket.optJSONObject(key);
+                        if (key == null || typed == null) continue;
+                        String type = typed.optString("t", "");
+                        Object raw = typed.opt("v");
+                        if (!applyEntry(editor, key, type, raw)) continue;
+                        restored++;
+                    }
+                }
             }
-            if (changed) editor.apply();
+            editor.apply();
         }
+        // 还原脚本正文文件，保证 lx_music_sources 里的元信息能找到对应 .js
+        JSONObject scriptFiles = root.optJSONObject("scriptFiles");
+        if (scriptFiles != null) {
+            JSONArray names = scriptFiles.names();
+            if (names != null) {
+                for (int i = 0; i < names.length(); i++) {
+                    String fileName = names.optString(i);
+                    String text = scriptFiles.optString(fileName, null);
+                    try {
+                        LxSourceStore.writeScriptText(context, fileName, text);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        // SP 已覆盖，立即刷新进程内静态缓存；否则画像/自定义预设仍读旧缓存，
+        // 甚至可能被迟到的后台写入用旧列表覆盖回 SP。
+        PlayHistory.reload(context.getApplicationContext());
+        SoundPresetStore.invalidateCaches();
         return restored;
     }
 

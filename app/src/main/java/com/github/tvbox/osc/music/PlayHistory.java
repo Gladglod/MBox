@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 播放历史的读写。
@@ -59,19 +60,38 @@ public final class PlayHistory {
         IO.execute(new Runnable() {
             @Override
             public void run() {
-                List<PlayRecord> snapshot;
                 synchronized (LOCK) {
-                    List<PlayRecord> list = sCache == null ? read(appContext) : sCache;
+                    List<PlayRecord> list = sCache == null ? read(appContext) : new ArrayList<>(sCache);
                     list.add(record);
                     if (list.size() > MAX_RECORDS) {
                         list = new ArrayList<>(list.subList(list.size() - MAX_RECORDS, list.size()));
                     }
                     sCache = list;
-                    snapshot = list;
+                    // 写盘与缓存更新同锁串行，避免恢复备份后迟到的旧快照把新数据覆盖回去
+                    write(appContext, list);
                 }
-                write(appContext, snapshot);
             }
         });
+    }
+
+    /** 备份恢复后调用：丢弃旧内存缓存并从 SP 重读，后续追加基于恢复后的数据继续写 */
+    public static void reload(Context context) {
+        synchronized (LOCK) {
+            sCache = context == null ? new ArrayList<PlayRecord>() : read(context.getApplicationContext());
+        }
+    }
+
+    /** 导出前调用：等待已排队的后台落盘任务全部完成（apply 会同步更新 SP 内存表） */
+    public static void flush() {
+        try {
+            IO.submit(new Runnable() {
+                @Override
+                public void run() {
+                    // 队列屏障：前面的 append 任务均已执行完
+                }
+            }).get(3, TimeUnit.SECONDS);
+        } catch (Throwable ignored) {
+        }
     }
 
     private static List<PlayRecord> read(Context context) {

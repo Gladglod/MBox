@@ -612,6 +612,8 @@
     <string name="music_cancel">取消</string>
     <string name="music_confirm">确定</string>
     <string name="music_source_downloading">正在下载音源…</string>
+    <string name="music_source_redownloading">正在重新下载远程音源…</string>
+    <string name="music_source_redownload_done">远程音源重新下载完成：%1$d/%2$d 个成功</string>
     <string name="music_source_imported">已导入：%1$s</string>
     <string name="music_source_import_failed">导入失败：%1$s</string>
     <string name="music_source_none">未加载音源</string>

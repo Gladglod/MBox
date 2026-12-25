@@ -27,6 +27,7 @@ import com.github.tvbox.osc.music.MusicTrack;
 import com.github.tvbox.osc.music.PlayHistory;
 import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
+import com.github.tvbox.osc.ui.dialog.RenamePlaylistDialog;
 import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.ui.widget.MusicCoverView;
 import com.github.tvbox.osc.util.LunarCalendarUtils;
@@ -324,7 +325,6 @@ final class MusicCollectionController {
         if (playlist == null) return;
         final Dialog dialog = host.showBottomSheet(R.layout.music_playlist_cover_sheet);
         dialog.findViewById(R.id.pltCoverScrim).setOnClickListener(v -> dialog.dismiss());
-        dialog.findViewById(R.id.btnPltCoverClose).setOnClickListener(v -> dialog.dismiss());
         dialog.findViewById(R.id.btnPltCoverUpload).setOnClickListener(v -> {
             dialog.dismiss();
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
@@ -384,6 +384,21 @@ final class MusicCollectionController {
                     });
                     return view;
                 }
+            });
+            // 抽屉整体 wrap_content：按实际行数计算 GridView 高度（最多 3 行可滚动），避免底部留空
+            grid.post(() -> {
+                int width = grid.getWidth();
+                if (width <= 0) return;
+                int spacing = host.dp(10);
+                int itemWidth = (width - spacing * 2) / 3;
+                View probe = host.getLayoutInflater().inflate(R.layout.item_music_cover_pick, grid, false);
+                probe.measure(View.MeasureSpec.makeMeasureSpec(itemWidth, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                int rows = Math.min(3, (coverSongs.size() + 2) / 3);
+                int height = probe.getMeasuredHeight() * rows + spacing * (rows - 1) + host.dp(2);
+                ViewGroup.LayoutParams lp = grid.getLayoutParams();
+                lp.height = height;
+                grid.setLayoutParams(lp);
             });
         }
     }
@@ -460,26 +475,15 @@ final class MusicCollectionController {
     void showRenamePlaylistDialog() {
         CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), host.currentPlaylistId);
         if (playlist == null) return;
-        final EditText input = new EditText(host);
-        input.setHint(R.string.music_playlist_rename_hint);
-        input.setText(playlist.name);
-        input.setPadding(host.dp(20), host.dp(12), host.dp(20), host.dp(12));
-        new android.app.AlertDialog.Builder(host)
-                .setTitle(R.string.music_playlist_rename)
-                .setView(input)
-                .setPositiveButton(R.string.music_confirm, (dialog, which) -> {
-                    String name = input.getText() == null ? "" : input.getText().toString().trim();
-                    if (TextUtils.isEmpty(name)) return;
-                    List<CustomPlaylist> all = loadCustomPlaylists();
-                    CustomPlaylist target = findCustomPlaylist(all, host.currentPlaylistId);
-                    if (target == null) return;
-                    target.name = name;
-                    saveCustomPlaylists(all);
-                    buildMinePage();
-                    buildPlaylistDetailPage();
-                })
-                .setNegativeButton(R.string.music_cancel, null)
-                .show();
+        new RenamePlaylistDialog(host, playlist.name, name -> {
+            List<CustomPlaylist> all = loadCustomPlaylists();
+            CustomPlaylist target = findCustomPlaylist(all, host.currentPlaylistId);
+            if (target == null) return;
+            target.name = name;
+            saveCustomPlaylists(all);
+            buildMinePage();
+            buildPlaylistDetailPage();
+        }).show();
     }
 
     void showDeletePlaylistDialog() {
@@ -1684,7 +1688,6 @@ final class MusicCollectionController {
                 .getInt("sort", 0) == 1;
         sort.setText(byName ? R.string.music_menu_sort_default : R.string.music_menu_sort_name);
         dialog.findViewById(R.id.favMenuScrim).setOnClickListener(v -> dialog.dismiss());
-        dialog.findViewById(R.id.btnFavMenuClose).setOnClickListener(v -> dialog.dismiss());
         dialog.findViewById(R.id.btnFavMenuAddRecent).setOnClickListener(v -> {
             dialog.dismiss();
             openAddFromRecentPage();

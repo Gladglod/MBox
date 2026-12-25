@@ -115,6 +115,17 @@ public final class LxSourceStore {
         return readFile(file);
     }
 
+    /** 按指定文件名写入脚本正文（备份恢复用，fileName 必须与元信息中的 fileName 一致） */
+    public static void writeScriptText(Context context, String fileName, String text) throws Exception {
+        if (context == null || TextUtils.isEmpty(fileName) || text == null) return;
+        if (fileName.contains("/") || fileName.contains("\\") || !fileName.endsWith(".js")) return;
+        // 拦截错误页/空文件，避免远程重下返回 HTML 时把可用脚本覆盖掉
+        if (text.length() < 32 || !looksLikeLxScript(text)) {
+            throw new IllegalArgumentException("脚本内容不是有效的 LX 音源");
+        }
+        writeScript(context, fileName, text);
+    }
+
     public static void delete(Context context, LxSourceScript script) {
         if (script == null) return;
         try {

@@ -709,23 +709,28 @@ final class MusicEffectController {
             host.toast(host.getString(R.string.music_backup_invalid));
             return;
         }
-        new android.app.AlertDialog.Builder(host)
-                .setTitle(R.string.music_backup_import)
-                .setMessage(host.getString(R.string.music_backup_import_confirm, counts.describe()))
-                .setNegativeButton(R.string.music_cancel, null)
-                .setPositiveButton(R.string.music_backup_import_confirm_btn, (dialog, which) -> {
-                    try {
-                        int restored = MusicBackupUtil.restore(host, raw);
-                        // 音源脚本、配置等按新数据重新加载，尽量让恢复结果在当前会话即时生效
-                        host.loadSources();
-                        refreshMusicBackupLabel();
-                        host.settingsController.refreshSettingsLabels();
-                        host.toast(host.getString(R.string.music_backup_import_done, restored));
-                    } catch (Throwable th) {
-                        host.toast(host.getString(R.string.music_backup_read_failed));
-                    }
-                })
-                .show();
+        new com.github.tvbox.osc.ui.dialog.MusicConfirmDialog(host,
+                host.getString(R.string.music_backup_import),
+                host.getString(R.string.music_backup_import_confirm, counts.describe()),
+                host.getString(R.string.music_backup_import_confirm_btn), () -> {
+            try {
+                int restored = MusicBackupUtil.restore(host, raw);
+                // 音源脚本、配置等按新数据重新加载，尽量让恢复结果在当前会话即时生效
+                host.loadSources();
+                // 远程音源再按 origin 重新下载最新正文（失败则沿用刚恢复/本地的脚本文件）
+                host.redownloadRemoteSources();
+                refreshMusicBackupLabel();
+                host.settingsController.refreshSettingsLabels();
+                // 画像 / 我的页时长与列表 / 自定义音效预设恢复后立刻重算重绘
+                host.settingsController.buildStatsPage(false);
+                host.collectionController.buildMinePage();
+                buildPresetCards();
+                refreshEffectPage();
+                host.toast(host.getString(R.string.music_backup_import_done, restored));
+            } catch (Throwable th) {
+                host.toast(host.getString(R.string.music_backup_read_failed));
+            }
+        }).show();
     }
 
     void exportPresets() {

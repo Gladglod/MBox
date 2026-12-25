@@ -285,6 +285,10 @@ public class AudioPlayerActivity extends BaseActivity {
     };
 
     ExoPlayer player;
+    /** 主题切换重建时从 ViewModel 接管的播放器实例（接管后立即从 ViewModel 摘除） */
+    private ExoPlayer retainedPlayerForRestore;
+    /** 本次 initPlayer 复用了旧播放器：跳过 restoreLastPlay 的重新 prepare，只重绑界面 */
+    private boolean playerReusedOnRestore;
     final Handler progressHandler = new Handler(Looper.getMainLooper());
     final Random random = new Random();
 
@@ -328,6 +332,9 @@ public class AudioPlayerActivity extends BaseActivity {
         int playlistScrollX;
         LxSourceEngine lxEngine;
         boolean sourcesLoadFinished;
+        final List<MusicTrack> queue = new ArrayList<>();
+        int currentIndex = -1;
+        int playMode = MODE_SEQUENCE;
     }
     final List<MusicLibrary.Group> libraryGroups = new ArrayList<>();
 
@@ -1055,8 +1062,10 @@ public class AudioPlayerActivity extends BaseActivity {
         showPage(PAGE_HOME, false);
         if (restoredLibraryTab) homeController.showTab(true);
         restoreHomeScrollPositions();
-        // 恢复上次播放的曲子（不自动播），进度在播放器 READY 后再 seek
-        collectionController.restoreLastPlay();
+        // 主题切换复用了播放器时只恢复界面绑定，不重新 playAt/prepare（否则歌曲会断一下）；
+        // 正常冷启动才走 restoreLastPlay（不自动播，进度在 READY 后 seek）
+        if (playerReusedOnRestore) restoreRetainedPlaybackUi();
+        else collectionController.restoreLastPlay();
         loadSources();
         progressHandler.post(progressRunnable);
         postDeferredPageInit();
@@ -1097,6 +1106,8 @@ public class AudioPlayerActivity extends BaseActivity {
     /** 主题切换重建：取回上一个实例保留的主页数据与滚动位置，避免重建后重新拉取/随机 */
     private void restoreRetainedState() {
         retainedViewModel = new ViewModelProvider(this).get(MusicRetainedViewModel.class);
+        retainedPlayerForRestore = retainedViewModel.player;
+        retainedViewModel.player = null;
         RetainedState state = retainedViewModel.state;
         retainedViewModel.state = null;
         if (state == null) return;
@@ -1125,6 +1136,12 @@ public class AudioPlayerActivity extends BaseActivity {
         restoredRecommendScrollX = state.recommendScrollX;
         restoredSingleScrollX = state.singleScrollX;
         restoredPlaylistScrollX = state.playlistScrollX;
+        if (retainedPlayerForRestore != null) {
+            queue.clear();
+            queue.addAll(state.queue);
+            currentIndex = state.currentIndex;
+            playMode = state.playMode;
+        }
     }
 
     /** 重建后恢复首页纵向与各横向栏的滚动位置 */
@@ -1169,6 +1186,9 @@ public class AudioPlayerActivity extends BaseActivity {
         if (playlistScroll != null) state.playlistScrollX = playlistScroll.getScrollX();
         state.lxEngine = lxEngine;
         state.sourcesLoadFinished = sourcesLoadFinished;
+        state.queue.addAll(queue);
+        state.currentIndex = currentIndex;
+        state.playMode = playMode;
         retainedViewModel.state = state;
     }
 
@@ -1467,7 +1487,66 @@ public class AudioPlayerActivity extends BaseActivity {
         playlistList = findViewById(R.id.playlistList);
     }
 
+    private final AnalyticsListener playerAnalyticsListener = new AnalyticsListener() {
+        @Override
+        public void onAudioInputFormatChanged(EventTime eventTime, Format format,
+                                              DecoderReuseEvaluation reuse) {
+            if (format == null) return;
+            int ch = format.channelCount;
+            String mime = format.sampleMimeType == null ? "" : format.sampleMimeType;
+            if (ch == audioContentChannels && mime.equals(audioContentMime)) return;
+            audioContentChannels = ch;
+            audioContentMime = mime;
+            if (soundEffects != null) {
+                soundEffects.setMultichannel(ch > 2 || isSpatialMime(mime));
+            }
+            if (currentPage == PAGE_EFFECT) effectController.refreshEffectPage();
+        }
+    };
+
+    private final Player.Listener playerListener = new Player.Listener() {
+        @Override
+        public void onIsPlayingChanged(boolean isPlaying) {
+            updatePlayButton();
+            // 播放状态一变，通知栏的按钮图标和锁屏进度都要跟着换
+            pushNotification(true);
+        }
+
+        @Override
+        public void onPlaybackStateChanged(int playbackState) {
+            if (playbackState == Player.STATE_READY && pendingSeekMs > 0 && player != null) {
+                player.seekTo(pendingSeekMs);
+                pendingSeekMs = 0;
+            }
+            if (playbackState == Player.STATE_READY && player != null) {
+                // 时长确认后再比对一次歌词完整性（刚切歌时歌词可能先于时长到达）
+                currentDurationMs = safeDuration();
+                lyricController.checkLyricDurationMatch();
+            }
+            if (playbackState == Player.STATE_ENDED) onTrackEnded();
+        }
+
+        @Override
+        public void onPlayerError(PlaybackException error) {
+            updatePlayButton();
+            // 音源给回一个地址但打不开，多半是脚本上游接口失效，提示得说清楚
+            toast(getString(R.string.music_play_failed));
+        }
+    };
+
     private void initPlayer() {
+        playWithOthers = getSetting("play_with_others", false);
+        // 主题切换重建：直接接管旧实例的播放器，不重新 build / attachSession / prepare，
+        // AudioTrack 与解码器持续工作，声音完全不断。
+        if (retainedPlayerForRestore != null) {
+            player = retainedPlayerForRestore;
+            retainedPlayerForRestore = null;
+            playerReusedOnRestore = true;
+            progressPendingReset = false;
+            player.addAnalyticsListener(playerAnalyticsListener);
+            player.addListener(playerListener);
+            return;
+        }
         // 音频出口换成带自研效果链的 sink：EQ / 响度 / 限幅都挂在这条链上
         player = new ExoPlayer.Builder(this)
                 .setRenderersFactory(new SoundEffectRenderersFactory(this, soundEffects))
@@ -1476,56 +1555,38 @@ public class AudioPlayerActivity extends BaseActivity {
         // 绑定失败只回退默认 session，不影响普通播放
         if (audioCompat != null) audioCompat.attachPlayer(player);
         // 「与其他应用一起播放」开启时不处理音频焦点，可以和别的 App 同时出声
-        playWithOthers = getSetting("play_with_others", false);
         player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build(), !playWithOthers);
         // 音频内容格式：多声道 / 空间音频时交叉馈送要自动让位，避免和系统外化叠两层
-        player.addAnalyticsListener(new AnalyticsListener() {
-            @Override
-            public void onAudioInputFormatChanged(EventTime eventTime, Format format,
-                                                  DecoderReuseEvaluation reuse) {
-                if (format == null) return;
-                int ch = format.channelCount;
-                String mime = format.sampleMimeType == null ? "" : format.sampleMimeType;
-                if (ch == audioContentChannels && mime.equals(audioContentMime)) return;
-                audioContentChannels = ch;
-                audioContentMime = mime;
-                if (soundEffects != null) {
-                    soundEffects.setMultichannel(ch > 2 || isSpatialMime(mime));
-                }
-                if (currentPage == PAGE_EFFECT) effectController.refreshEffectPage();
-            }
-        });
-        player.addListener(new Player.Listener() {            @Override
-            public void onIsPlayingChanged(boolean isPlaying) {
-                updatePlayButton();
-                // 播放状态一变，通知栏的按钮图标和锁屏进度都要跟着换
-                pushNotification(true);
-            }
+        player.addAnalyticsListener(playerAnalyticsListener);
+        player.addListener(playerListener);
+    }
 
-            @Override
-            public void onPlaybackStateChanged(int playbackState) {
-                if (playbackState == Player.STATE_READY && pendingSeekMs > 0 && player != null) {
-                    player.seekTo(pendingSeekMs);
-                    pendingSeekMs = 0;
-                }
-                if (playbackState == Player.STATE_READY && player != null) {
-                    // 时长确认后再比对一次歌词完整性（刚切歌时歌词可能先于时长到达）
-                    currentDurationMs = safeDuration();
-                    lyricController.checkLyricDurationMatch();
-                }
-                if (playbackState == Player.STATE_ENDED) onTrackEnded();
-            }
-
-            @Override
-            public void onPlayerError(PlaybackException error) {
-                updatePlayButton();
-                // 音源给回一个地址但打不开，多半是脚本上游接口失效，提示得说清楚
-                toast(getString(R.string.music_play_failed));
-            }
-        });
+    /** 播放器跨主题切换存活时，把新 Activity 的队列/标题/封面/歌词/进度重新绑到正在播的曲子上（不碰播放源） */
+    private void restoreRetainedPlaybackUi() {
+        if (panelAdapter != null) panelAdapter.notifyDataSetChanged();
+        updateModeLabel();
+        updateQualityLabel();
+        updatePlayButton();
+        if (queue.isEmpty()) return;
+        if (currentIndex < 0 || currentIndex >= queue.size()) currentIndex = 0;
+        if (panelAdapter != null) panelAdapter.setCurrentIndex(currentIndex);
+        bindTrack(queue.get(currentIndex));
+        // bindTrack 按切歌语义把进度清零并置 progressPendingReset，这里立刻改回真实播放进度
+        progressPendingReset = false;
+        progressHandler.removeCallbacks(progressResetTimeout);
+        currentDurationMs = safeDuration();
+        long position = player == null ? 0 : Math.max(0, player.getCurrentPosition());
+        if (currentDurationMs > 0) {
+            int progress = (int) (position * 1000 / currentDurationMs);
+            seekBar.setProgress(progress);
+            if (lyricSeekBar != null) lyricSeekBar.setProgress(progress);
+        }
+        tvPosition.setText(formatTime(position));
+        tvDuration.setText(formatTime(currentDurationMs));
+        pushNotification(true);
     }
 
     // ------------------------------------------------------------------ 首页
@@ -3485,6 +3546,82 @@ public class AudioPlayerActivity extends BaseActivity {
         };
     }
 
+    private int remoteRedownloadGeneration;
+
+    /**
+     * 备份恢复后重新下载远程音源：按脚本元信息里的 origin URL 拉取最新正文，覆盖原 fileName 文件。
+     * 调用前 loadSources() 已先用备份内嵌正文/本地文件加载过一遍；重下失败或超时的脚本仍沿用该本地副本，
+     * 避免网络不通时把可用音源刷成无源。
+     */
+    void redownloadRemoteSources() {
+        List<LxSourceScript> targets = new ArrayList<>();
+        for (LxSourceScript script : LxSourceStore.load(this)) {
+            if (script == null || !script.remote || TextUtils.isEmpty(script.origin)) continue;
+            String url = script.origin.trim();
+            String lower = url.toLowerCase(Locale.ROOT);
+            if (!lower.startsWith("http://") && !lower.startsWith("https://")) continue;
+            if (TextUtils.isEmpty(script.fileName)) continue;
+            targets.add(script);
+        }
+        if (targets.isEmpty()) return;
+        toast(getString(R.string.music_source_redownloading));
+        final int generation = ++remoteRedownloadGeneration;
+        final AtomicInteger remaining = new AtomicInteger(targets.size());
+        final AtomicInteger okCount = new AtomicInteger(0);
+        final int total = targets.size();
+        for (final LxSourceScript script : targets) {
+            Request request;
+            try {
+                request = new Request.Builder().url(script.origin.trim()).build();
+            } catch (Throwable th) {
+                if (remaining.decrementAndGet() == 0) {
+                    finishRemoteSourceRedownload(generation, okCount.get(), total);
+                }
+                continue;
+            }
+            httpClient.newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    if (remaining.decrementAndGet() == 0) {
+                        finishRemoteSourceRedownload(generation, okCount.get(), total);
+                    }
+                }
+
+                @Override
+                public void onResponse(Call call, Response response) {
+                    boolean written = false;
+                    try (Response closeable = response) {
+                        if (closeable.isSuccessful() && closeable.body() != null) {
+                            String text = closeable.body().string();
+                            if (!TextUtils.isEmpty(text)) {
+                                // 非 LX 正文会在 writeScriptText 内抛异常，不会覆盖本地文件
+                                LxSourceStore.writeScriptText(AudioPlayerActivity.this,
+                                        script.fileName, text);
+                                written = true;
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    if (written) okCount.incrementAndGet();
+                    if (remaining.decrementAndGet() == 0) {
+                        finishRemoteSourceRedownload(generation, okCount.get(), total);
+                    }
+                }
+            });
+        }
+    }
+
+    private void finishRemoteSourceRedownload(final int generation, final int ok, final int total) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed() || generation != remoteRedownloadGeneration) return;
+                loadSources();
+                toast(getString(R.string.music_source_redownload_done, ok, total));
+            }
+        });
+    }
+
     /** 音源列表：每条脚本一行，显示名称、版本、来源，可启停、复制远程链接、删除 */
     private void renderSourceRows(List<LxSourceEngine.SourceInfo> loaded) {
         if (sourceListContainer == null) return;
@@ -3982,10 +4119,20 @@ public class AudioPlayerActivity extends BaseActivity {
         effectController.unregisterAudioDeviceCallback();
         // 退出前把当前输出路径上的音效配置落盘
         effectController.saveActiveRouteState();
-        if (audioCompat != null) audioCompat.onPlayerReleased();
-        if (player != null) {
-            player.release();
+        if (isChangingConfigurations() && player != null && retainedViewModel != null) {
+            // 主题切换重建：摘掉旧实例回调（防泄漏与重复触发），把播放器本体移交新实例继续播
+            player.removeListener(playerListener);
+            player.removeAnalyticsListener(playerAnalyticsListener);
+            retainedViewModel.player = player;
             player = null;
+        } else {
+            if (audioCompat != null) audioCompat.onPlayerReleased();
+            if (player != null) {
+                player.removeListener(playerListener);
+                player.removeAnalyticsListener(playerAnalyticsListener);
+                player.release();
+                player = null;
+            }
         }
         if (lxEngine != null) {
             if (isChangingConfigurations()) {

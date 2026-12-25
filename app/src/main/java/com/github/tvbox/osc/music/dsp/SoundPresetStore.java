@@ -302,6 +302,11 @@ public final class SoundPresetStore {
         return loadCustomList(context);
     }
 
+    /** 整包 SP 被外部覆盖（如备份恢复）后清掉自定义预设内存缓存，下次读取重新解析 */
+    public static void invalidateCaches() {
+        customCache = null;
+    }
+
     private static List<SoundPreset> loadCustomList(Context context) {
         if (customCache != null) return new ArrayList<>(customCache);
         List<SoundPreset> list = new ArrayList<>();
