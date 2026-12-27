@@ -1,10 +1,254 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  直播播放器控制层：与点播 player_vod_control_view.xml 同一套视觉语言
+  （顶部渐变栏 X 细线返回 + 频道/节目信息 + 网速/系统时间 + 右上角设置；底部渐变控制条
+  播放暂停 + 画面比例 + 节目单 + 全屏；中央无底托大播放三角；保留 BaseController
+  依赖的 vod_control_pause / vod_control_loading / vod_control_slide_info tag）。
+
+  直播无进度条 / 倍速 / 选集 / 弹幕，故只保留与直播相关的控件；
+  时移回看条由 Activity 的 backcontroller 在回看态单独显示。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/live_control_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- 暂停遮罩：中央圆形播放键 -->
+    <!-- ============ 顶部：X 返回 + 频道/节目 + 网速 + 时间 ============ -->
+    <LinearLayout
+        android:id="@+id/live_top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="@drawable/bg_player_top_gradient"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingLeft="10dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="14dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="10dp">
+
+        <ImageView
+            android:id="@+id/live_tv_back"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@null"
+            android:clickable="true"
+            android:contentDescription="返回"
+            android:focusable="false"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_player_x"
+            tools:ignore="ContentDescription" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginLeft="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginRight="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/live_tv_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="CCTV-1 综合" />
+
+            <TextView
+                android:id="@+id/live_tv_program"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:textColor="#B3FFFFFF"
+                android:textSize="12sp"
+                tools:text="20:00-21:00  新闻联播" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/live_top_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/live_tv_sys_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:textColor="#B3FFFFFF"
+                android:textSize="11sp"
+                tools:text="19:32" />
+
+            <TextView
+                android:id="@+id/live_tv_net_speed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:textColor="#B3FFFFFF"
+                android:textSize="10sp"
+                android:visibility="gone"
+                tools:text="968bps"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <!-- 设置：右上角图标钮（与左上角 X 对称） -->
+        <ImageView
+            android:id="@+id/live_btn_setting"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@null"
+            android:clickable="true"
+            android:contentDescription="设置"
+            android:focusable="false"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/icon_setting"
+            tools:ignore="ContentDescription" />
+    </LinearLayout>
+
+    <!-- ============ 底部：播放暂停 + 画面比例 + 节目单 + 全屏 ============ -->
+    <LinearLayout
+        android:id="@+id/live_bottom_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_player_bottom_gradient"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingLeft="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:id="@+id/live_btn_play_pause"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@null"
+            android:clickable="true"
+            android:focusable="false"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/live_iv_play_pause"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_player_pause"
+                tools:ignore="ContentDescription" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <!-- 画面比例：无底托图标钮，与点播 play_scale 同款，点击弹按钮上方竖排玻璃菜单 -->
+        <ImageView
+            android:id="@+id/live_btn_scale"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@null"
+            android:clickable="true"
+            android:contentDescription="画面比例"
+            android:focusable="false"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_player_scale"
+            tools:ignore="ContentDescription" />
+
+        <LinearLayout
+            android:id="@+id/live_btn_epg"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@null"
+            android:clickable="true"
+            android:focusable="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingLeft="8dp"
+            android:paddingEnd="8dp"
+            android:paddingRight="8dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_player_episodes"
+                tools:ignore="ContentDescription" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:layout_marginLeft="5dp"
+                android:singleLine="true"
+                android:text="节目单"
+                android:textColor="#F2FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/live_btn_fullscreen"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginLeft="6dp"
+            android:background="@null"
+            android:clickable="true"
+            android:focusable="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingLeft="8dp"
+            android:paddingEnd="6dp"
+            android:paddingRight="6dp">
+
+            <ImageView
+                android:id="@+id/live_iv_fullscreen"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_player_fullscreen_line"
+                tools:ignore="ContentDescription" />
+
+            <TextView
+                android:id="@+id/live_tv_fullscreen"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginLeft="4dp"
+                android:singleLine="true"
+                android:text="全屏"
+                android:textColor="#F2FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ============ 暂停遮罩：中央大号播放三角，与点播同款 ============ -->
     <FrameLayout
         android:id="@+id/tv_pause_container"
         android:layout_width="match_parent"
@@ -13,40 +257,15 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <ImageView
+            android:layout_width="50dp"
+            android:layout_height="50dp"
             android:layout_gravity="center"
+            android:background="@null"
             android:focusable="false"
             android:focusableInTouchMode="false"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_player_circle"
-                android:focusable="false"
-                android:focusableInTouchMode="false"
-                android:padding="14dp"
-                android:src="@drawable/exo_icon_play"
-                tools:ignore="ContentDescription" />
-
-            <TextView
-                android:id="@+id/tv_pause_progress_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="10dp"
-                android:focusable="false"
-                android:focusableInTouchMode="false"
-                android:tag="vod_control_pause_t"
-                android:textColor="#FFFFFFFF"
-                android:textSize="13sp"
-                android:visibility="gone"
-                tools:text="100" />
-        </LinearLayout>
+            android:src="@drawable/ic_player_center_play"
+            tools:ignore="ContentDescription" />
     </FrameLayout>
 
     <!-- 中央提示气泡（滑动调音量/亮度等） -->

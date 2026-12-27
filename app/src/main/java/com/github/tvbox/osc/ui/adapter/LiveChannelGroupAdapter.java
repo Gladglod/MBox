@@ -14,10 +14,10 @@ import java.util.ArrayList;
 
 
 /**
- * 直播分类（横向 chip）。
+ * 直播分类（左侧竖排玻璃行）。
  *
- * <p>以前是左侧竖排的白色文字列表，只有深色播放器上看得见；现在频道面板铺在
- * 白色卡片上，文字改成语义色，选中态用强调色 + 胶囊描边，和「选集」一致。</p>
+ * <p>分类纵向排成一列，选中态用主题色浅底 + 主题色描边，与设置抽屉、EPG 日期列一致；
+ * 文字使用语义色，日/夜模式都协调。</p>
  */
 public class LiveChannelGroupAdapter extends BaseQuickAdapter<LiveChannelGroup, BaseViewHolder> {
     private int selectedGroupIndex = -1;
@@ -34,7 +34,7 @@ public class LiveChannelGroupAdapter extends BaseQuickAdapter<LiveChannelGroup, 
         int groupIndex = item.getGroupIndex();
         boolean selected = groupIndex == selectedGroupIndex;
         holder.itemView.setSelected(selected);
-        holder.itemView.setBackground(GlassSurface.chip(mContext, selected));
+        holder.itemView.setBackground(GlassSurface.listRow(mContext, selected));
         tvGroupName.setTextColor(ThemeUtil.resolveColor(mContext, 
                 selected ? R.color.ui_accent : R.color.ui_text_primary));
     }

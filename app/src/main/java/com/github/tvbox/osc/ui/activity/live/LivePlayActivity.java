@@ -17,12 +17,10 @@ import android.os.Handler;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -125,11 +123,13 @@ public class LivePlayActivity extends BaseActivity {
     private VideoView<xyz.doikki.videoplayer.player.AbstractPlayer> mVideoView;
     private View switchChannelSnapshotOverlay;
     private ImageView switchChannelSnapshotImage;
-    private TextView tvChannelInfo;
-    private TextView tvTime;
-    private TextView tvNetSpeed;
-    private View tvTopStatus;
     private TextView tvResolution;
+    /** 与点播同款的直播控制层（顶部栏 + 底部控制条 + 中央播放三角） */
+    private LiveController mLiveController;
+    private boolean mShowSysTime = false;
+    private boolean mShowNetSpeed = false;
+    private String mCurrentSysTime = "";
+    private String mCurrentNetSpeed = "";
     private LinearLayout tvLeftChannelListLayout;
     private RecyclerView mChannelGroupView;
     private RecyclerView mLiveChannelView;
@@ -188,9 +188,6 @@ public class LivePlayActivity extends BaseActivity {
 
     private CountDownTimer countDownTimer;
     private View ll_right_top_huikan;
-    private View divLoadEpg;
-    private View divLoadEpgDivider;
-    private View divLoadEpgleft;
     private LinearLayout divEpg;
     RelativeLayout ll_epg;
     TextView tv_channelnum;
@@ -202,7 +199,6 @@ public class LivePlayActivity extends BaseActivity {
     TextView tv_nextepg_left;
     private TextView tv_right_top_epg_name;
     private ImageView iv_circle_bg;
-    private TextView tv_shownum ;
     private TextView txtNoEpg ;
     private ImageView iv_back_bg;
 
@@ -248,51 +244,25 @@ public class LivePlayActivity extends BaseActivity {
     private int selectedChannelNumber = 0;
     private TextView tvSelectedChannel;
 
-    /* ------------------------- 单击控制层 / 横屏全屏 ------------------------- */
-    /** 单击屏幕唤出的那条控制栏（返回 / 频道信息） */
-    private View liveControlBar;
-    /** 全屏时贴在右下角的几个操作按钮（暂停 / 节目单 / 退出全屏），iOS 玻璃质感 */
-    private View liveActionBar;
-    /** 竖屏播放器上的玻璃悬浮钮：暂停（左下）/ 全屏（右下） */
-    private ImageView ivFloatPlayPause;
-    private ImageView ivFloatFullscreen;
-    /** 暂停状态提示（玻璃胶囊，点按恢复） */
-    private View livePauseChip;
-    /** 横屏控制条里的玻璃暂停钮 */
-    private ImageView ivLiveBarPause;
+    /* ------------------------- 全屏节目单抽屉 ------------------------- */
     /** 全屏（横屏）节目单玻璃抽屉 */
     private View liveFullscreenEpgOverlay;
     private RecyclerView mFullscreenEpgDateGridView;
     private RecyclerView mFullscreenEpgListView;
     private TextView tvFullscreenEpgChannel;
     private View ivFullscreenEpgClose;
-    /** 直播画面当前处于暂停态 */
-    private boolean livePaused = false;
     /** 全屏节目单抽屉是否正在显示 */
     private boolean fullscreenEpgShown = false;
-    private ImageView ivLiveFullscreen;
-    private TextView tvLiveBarName;
-    private TextView tvLiveBarProgram;
+    /** 直播画面当前处于暂停态 */
+    private boolean livePaused = false;
     private TextView tvCurrentProgramName;
     private TextView tvNextProgramName;
-    /** 控制层当前是否展开 */
-    private boolean liveControlsShown = false;
-    /** 控制层自动收起时间 */
-    private static final long CONTROLS_HIDE_DELAY = 4000L;
     /** 设置抽屉的高度（dp），横屏会按屏高收一点 */
     private static final int PANEL_HEIGHT_SETTING_PORTRAIT = 240;
 
     /* ------------------------- 剧集式频道面板 ------------------------- */
     /** 竖屏时播放器所在的那块 16:9 区域，高度由代码按屏宽算 */
     private View livePlayerBox;
-    private View liveBottomBar;
-    private View livePanelHeader;
-    private ImageView ivLivePanelBack;    private TextView tvLivePanelName;
-    private TextView tvLivePanelProgram;
-    private View ivLiveBottomSetting;
-    private View ivLiveBottomFullscreen;
-    private ImageView ivLiveBottomFullscreenIcon;
-    private TextView tvLiveBottomFullscreenLabel;
     /** 「正在直播」节目预取的代次：换分类 / 退出页面后旧结果全部作废 */
     private volatile int channelProgramGeneration = 0;
     /** 单线程排队预取每个频道的当前节目，避免一次并发几十个 EPG 请求 */
@@ -352,10 +322,7 @@ public class LivePlayActivity extends BaseActivity {
         tvRightSettingLayout = findViewById(R.id.tvRightSettingLayout);
         mSettingGroupView = findViewById(R.id.mSettingGroupView);
         mSettingItemView = findViewById(R.id.mSettingItemView);
-        tvChannelInfo = findViewById(R.id.tvChannel);
-        tvTime = findViewById(R.id.tvTime);
-        tvNetSpeed = findViewById(R.id.tvNetSpeed);
-        tvTopStatus = findViewById(R.id.tv_top_status);
+        livePlayerBox = findViewById(R.id.livePlayerBox);
         tvResolution = findViewById(R.id.tvResolution);
 
         //EPG  findViewById  by 龍
@@ -370,12 +337,8 @@ public class LivePlayActivity extends BaseActivity {
         tv_right_top_epg_name = (TextView)findViewById(R.id.tv_right_top_epg_name);
         iv_circle_bg = (ImageView) findViewById(R.id.iv_circle_bg);
         iv_back_bg = (ImageView) findViewById(R.id.iv_back_bg);
-        tv_shownum = (TextView) findViewById(R.id.tv_shownum);
         txtNoEpg = (TextView) findViewById(R.id.txtNoEpg);
         ll_right_top_huikan = findViewById(R.id.ll_right_top_huikan);
-        divLoadEpg = (View) findViewById(R.id.divLoadEpg);
-        divLoadEpgDivider = findViewById(R.id.divLoadEpgDivider);
-        divLoadEpgleft = (View) findViewById(R.id.divLoadEpgleft);
         divEpg = (LinearLayout) findViewById(R.id.divEPG);
         //右上角图片旋转
         if (iv_circle_bg != null) {
@@ -411,9 +374,8 @@ public class LivePlayActivity extends BaseActivity {
 
         tvCurrentProgramName = findViewById(R.id.tv_current_program_name);
         tvNextProgramName = findViewById(R.id.tv_next_program_name);
-        bindLiveControlBar();
-        bindLiveChannelPanel();
-        // 播放器 16:9 的尺寸要等面板那边的 view 都拿到之后再算一遍
+        bindFullscreenEpgOverlay();
+        // 播放器 16:9 的尺寸与横竖屏状态：initVideoView() 创建 LiveController 后再算
         applyOrientationUi(false);
 
         if(show){
@@ -591,11 +553,6 @@ public class LivePlayActivity extends BaseActivity {
         if (hasEpg) {
             txtNoEpg.setVisibility(View.GONE);
             mRightEpgList.setVisibility(View.VISIBLE);
-            divLoadEpgDivider.setVisibility(View.VISIBLE);
-            if (divEpg.getVisibility() != View.VISIBLE) {
-                divLoadEpg.setVisibility(View.VISIBLE);
-                divLoadEpgleft.setVisibility(View.GONE);
-            }
         } else {
             epgdata = new ArrayList<>();
             if (epgListAdapter != null) {
@@ -604,10 +561,6 @@ public class LivePlayActivity extends BaseActivity {
             txtNoEpg.setVisibility(View.GONE);
             mRightEpgList.setVisibility(View.GONE);
             divEpg.setVisibility(View.GONE);
-            // 没有节目单时按钮也要留着 —— 底部操作栏缺一块比按钮点了没反应更难看
-            divLoadEpg.setVisibility(View.VISIBLE);
-            divLoadEpgDivider.setVisibility(View.VISIBLE);
-            divLoadEpgleft.setVisibility(View.GONE);
             mChannelGroupView.setVisibility(View.VISIBLE);
         }
     }
@@ -1397,8 +1350,6 @@ public class LivePlayActivity extends BaseActivity {
         mLiveChannelView.setVisibility(View.GONE);
         divEpg.setVisibility(View.VISIBLE);
         mRightEpgList.setVisibility(View.VISIBLE);
-        divLoadEpgleft.setVisibility(View.VISIBLE);
-        divLoadEpg.setVisibility(View.GONE);
         liveChannelItemAdapter.setFocusedChannelIndex(-1);
         epgListAdapter.notifyDataSetChanged();
         mRightEpgList.post(new Runnable() {
@@ -1413,8 +1364,6 @@ public class LivePlayActivity extends BaseActivity {
         mChannelGroupView.setVisibility(View.VISIBLE);
         mLiveChannelView.setVisibility(View.VISIBLE);
         divEpg.setVisibility(View.GONE);
-        divLoadEpgleft.setVisibility(View.GONE);
-        divLoadEpg.setVisibility(View.VISIBLE);
         focusCurrentChannelInMenu();
     }
 
@@ -1589,7 +1538,6 @@ public class LivePlayActivity extends BaseActivity {
         mHandler.removeCallbacks(mLoadEpgRun);
         mHandler.removeCallbacks(mUpdateResolutionInfoRun);
         mHandler.removeCallbacks(mHideResolutionInfoRun);
-        mHandler.removeCallbacks(mHideControlsRun);
         // 让排队中的「正在直播」预取批次全部作废
         channelProgramGeneration++;
         // 清掉静态的频道引用，避免下次进入直播页时用到上一次的残留状态（空指针闪退）
@@ -1601,107 +1549,10 @@ public class LivePlayActivity extends BaseActivity {
         }
     }
 
-    /* ==================== 单击控制层 / 横屏全屏 ==================== */
+    /* ==================== 控制层与横屏全屏 ==================== */
 
-    private void bindLiveControlBar() {
-        liveControlBar = findViewById(R.id.liveControlBar);
-        liveActionBar = findViewById(R.id.liveActionBar);
-        ivLiveFullscreen = findViewById(R.id.ivLiveFullscreen);
-        tvLiveBarName = findViewById(R.id.tvLiveBarName);
-        tvLiveBarProgram = findViewById(R.id.tvLiveBarProgram);
-        // 4b1 横屏刘海：只给可交互条加左右避让，视频画面不加 padding
-        BaseActivity.applyCutoutAwareInsets(liveControlBar, true, true, false, false);
-        BaseActivity.applyCutoutAwareInsets(liveActionBar, true, true, false, false);
-
-        View back = findViewById(R.id.ivLiveBack);
-        if (back != null) {
-            back.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    FastClickCheckUtil.check(v);
-                    if (isLandscapeNow()) {
-                        exitFullscreen();
-                    } else {
-                        onBackPressed();
-                    }
-                }
-            });
-        }
-        View channelListBtn = findViewById(R.id.ivLiveChannelList);
-        if (channelListBtn != null) {
-            channelListBtn.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    FastClickCheckUtil.check(v);
-                    hideLiveControls();
-                    // 频道面板已经常驻，这个按钮改成切「节目单」
-                    showChannelList();
-                }
-            });
-        }
-        if (ivLiveFullscreen != null) {
-            ivLiveFullscreen.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    FastClickCheckUtil.check(v);
-                    toggleFullscreen();
-                }
-            });
-        }
-        bindPlayerFloatControls();
-        applyOrientationUi(false);
-    }
-
-    /**
-     * iOS 玻璃悬浮控制：竖屏播放器上的「暂停 / 全屏」悬浮钮、横屏控制条的暂停钮、
-     * 暂停状态胶囊，以及统一的按压动效。
-     */
-    private void bindPlayerFloatControls() {
-        ivFloatPlayPause = findViewById(R.id.ivFloatPlayPause);
-        ivFloatFullscreen = findViewById(R.id.ivFloatFullscreen);
-        livePauseChip = findViewById(R.id.livePauseChip);
-        ivLiveBarPause = findViewById(R.id.ivLiveBarPause);
-
-        if (ivFloatPlayPause != null) {
-            ivFloatPlayPause.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (!allowGlassClick(v)) return;
-                    toggleLivePause();
-                }
-            });
-            bindGlassPressEffect(ivFloatPlayPause);
-        }
-        if (ivFloatFullscreen != null) {
-            ivFloatFullscreen.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (!allowGlassClick(v)) return;
-                    toggleFullscreen();
-                }
-            });
-            bindGlassPressEffect(ivFloatFullscreen);
-        }
-        if (livePauseChip != null) {
-            livePauseChip.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (!allowGlassClick(v)) return;
-                    toggleLivePause();
-                }
-            });
-        }
-        if (ivLiveBarPause != null) {
-            ivLiveBarPause.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (!allowGlassClick(v)) return;
-                    toggleLivePause();
-                }
-            });
-            bindGlassPressEffect(ivLiveBarPause);
-        }
-        // 全屏节目单抽屉也在这里绑（竖屏不显示，横屏点「节目单」弹出）
+    /** 全屏（横屏）节目单抽屉绑定 */
+    private void bindFullscreenEpgOverlay() {
         liveFullscreenEpgOverlay = findViewById(R.id.liveFullscreenEpgOverlay);
         BaseActivity.applyCutoutAwareInsets(liveFullscreenEpgOverlay, true, true, false, false);
         mFullscreenEpgDateGridView = findViewById(R.id.mFullscreenEpgDateGridView);
@@ -1718,57 +1569,11 @@ public class LivePlayActivity extends BaseActivity {
             ivFullscreenEpgClose.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    if (!allowGlassClick(v)) return;
+                    FastClickCheckUtil.check(v);
                     hideFullscreenEpg(true);
                 }
             });
-            bindGlassPressEffect(ivFullscreenEpgClose);
         }
-        applyPauseUi(false);
-    }
-
-    /** 玻璃按钮通用按压动效：按下缩到 0.86，松开平滑缩回 1.0（不过冲，避免视觉上忽大忽小）；onClick 不受影响 */
-    private void bindGlassPressEffect(final View view) {
-        if (view == null) return;
-        view.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        v.animate().cancel();
-                        v.animate().scaleX(0.86f).scaleY(0.86f).setDuration(90).start();
-                        break;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        v.animate().cancel();
-                        v.animate().scaleX(1f).scaleY(1f).setDuration(180)
-                                .setInterpolator(new DecelerateInterpolator()).start();
-                        break;
-                }
-                return false;
-            }
-        });
-    }
-
-    /**
-     * 玻璃钮专用防连点：只按时间戳忽略过快的重复点击。
-     * 绝不用 {@link com.github.tvbox.osc.util.FastClickCheckUtil}——那套会把 clickable
-     * 关掉 0.5s，期间的点击不消费，事件穿透到画面手势层，看起来像「点了空白」。
-     */
-    private long mLastGlassClickAt = 0;
-    private int mLastGlassClickId = 0;
-
-    /** @return true 放行本次点击；false 忽略（同一钮 0.45s 内的连击） */
-    private boolean allowGlassClick(View v) {
-        if (v == null) return false;
-        long now = android.os.SystemClock.uptimeMillis();
-        int id = v.getId();
-        if (id == mLastGlassClickId && now - mLastGlassClickAt < 450) {
-            return false;
-        }
-        mLastGlassClickAt = now;
-        mLastGlassClickId = id;
-        return true;
     }
 
     /** 暂停 / 继续直播画面；只有播放器处于可暂停状态时才动作 */
@@ -1787,123 +1592,23 @@ public class LivePlayActivity extends BaseActivity {
         }
     }
 
-    /** 由播放器 playStateChanged 或用户点击驱动：同步玻璃按钮图标与状态胶囊（带动效） */
+    /** 同步控制层暂停图标（中央播放三角由 BaseController 随 playState 自动显隐） */
     private void setLivePausedUi(boolean paused) {
-        if (livePaused == paused) return;
         livePaused = paused;
-        applyPauseUi(true);
-    }
-
-    /** 刷新暂停按钮图标与「已暂停」胶囊展示 */
-    private void applyPauseUi(boolean animate) {
-        int iconRes = livePaused ? R.drawable.ic_player_play : R.drawable.ic_player_pause;
-        if (ivFloatPlayPause != null) {
-            ivFloatPlayPause.setImageResource(iconRes);
-            if (animate) bounceGlassIcon(ivFloatPlayPause);
-        }
-        if (ivLiveBarPause != null) {
-            ivLiveBarPause.setImageResource(iconRes);
-            if (animate) bounceGlassIcon(ivLiveBarPause);
-        }
-        if (livePauseChip == null) return;
-        if (livePaused) {
-            if (livePauseChip.getVisibility() != View.VISIBLE) {
-                livePauseChip.setVisibility(View.VISIBLE);
-                livePauseChip.setAlpha(0f);
-                livePauseChip.setScaleX(0.7f);
-                livePauseChip.setScaleY(0.7f);
-                livePauseChip.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setDuration(200).setInterpolator(new OvershootInterpolator(1.8f)).start();
-            }
-        } else if (livePauseChip.getVisibility() != View.GONE) {
-            livePauseChip.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setDuration(150)
-                    .setInterpolator(new AccelerateInterpolator())
-                    .withEndAction(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (livePauseChip != null) livePauseChip.setVisibility(View.GONE);
-                        }
-                    }).start();
-        }
-    }
-
-    /** 图标切换的小弹跳：缩到 0.55 再带过冲弹回 */
-    private void bounceGlassIcon(final View view) {
-        if (view == null) return;
-        view.animate().cancel();
-        view.setScaleX(0.55f);
-        view.setScaleY(0.55f);
-        view.animate().scaleX(1f).scaleY(1f).setDuration(240)
-                .setInterpolator(new OvershootInterpolator(2.2f)).start();
-    }
-
-    /** 下方常驻面板：返回、频道信息、底部操作栏；头部行已在播放器顶部 */
-    private void bindLiveChannelPanel() {
-        livePlayerBox = findViewById(R.id.livePlayerBox);
-        liveBottomBar = findViewById(R.id.liveBottomBar);
-        livePanelHeader = findViewById(R.id.livePanelHeader);
-        ivLivePanelBack = findViewById(R.id.ivLivePanelBack);
-        tvLivePanelName = findViewById(R.id.tvLivePanelName);
-        tvLivePanelProgram = findViewById(R.id.tvLivePanelProgram);
-        ivLiveBottomSetting = findViewById(R.id.ivLiveBottomSetting);
-        ivLiveBottomFullscreen = findViewById(R.id.ivLiveBottomFullscreen);
-        com.github.tvbox.osc.util.MotionCompat.attachPressScale(ivLiveBottomSetting);
-        com.github.tvbox.osc.util.MotionCompat.attachPressScale(ivLiveBottomFullscreen);
-        if (divLoadEpg != null) com.github.tvbox.osc.util.MotionCompat.attachPressScale(divLoadEpg);
-        ivLiveBottomFullscreenIcon = findViewById(R.id.ivLiveBottomFullscreenIcon);
-        tvLiveBottomFullscreenLabel = findViewById(R.id.tvLiveBottomFullscreenLabel);
-
-        if (ivLivePanelBack != null) {
-            ivLivePanelBack.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    FastClickCheckUtil.check(v);
-                    onBackPressed();
-                }
-            });
-        }
-        if (ivLiveBottomSetting != null) {
-            ivLiveBottomSetting.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    FastClickCheckUtil.check(v);
-                    showSettingGroup();
-                }
-            });
-        }
-        if (ivLiveBottomFullscreen != null) {
-            ivLiveBottomFullscreen.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    FastClickCheckUtil.check(v);
-                    toggleFullscreen();
-                }
-            });
-        }
+        if (mLiveController != null) mLiveController.setPaused(paused);
     }
 
     private boolean isLandscapeNow() {
         return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 
-    /**
-     * 播放器底部那条「频道名 + 当前节目」的半透明信息条。
-     *
-     * <p>它本质上是一层压住画面的遮罩：竖屏时播放器小、信息又有用，留着；
-     * 全屏时它会一直盖住画面底部，而且点屏幕也关不掉，所以横屏一律不显示 ——
-     * 全屏要看的频道信息在顶部控制条里已经有了。</p>
-     */
+    /** 切台信息条：只在竖屏短暂显示，横屏全屏一律藏掉 */
     private void setBottomEpgBarVisible(boolean visible) {
         if (ll_epg == null) return;
         ll_epg.setVisibility(visible && !isLandscapeNow() ? View.VISIBLE : View.GONE);
     }
 
-    /**
-     * 单击屏幕。
-     *
-     * <p>竖屏下播放器只占上面一小块，所有操作都在下方常驻栏里，点画面不该再糊一层东西上去；
-     * 横屏全屏时单击才唤出底部控制条。</p>
-     */
+    /** 单击画面：优先收抽屉 / 时移条，否则交给 LiveController 显隐控制层 */
     private void toggleLiveControls() {
         if (tvRightSettingLayout.getVisibility() == View.VISIBLE) {
             mHandler.removeCallbacks(mHideSettingLayoutRun);
@@ -1914,68 +1619,14 @@ public class LivePlayActivity extends BaseActivity {
             backcontroller.setVisibility(View.GONE);
             return;
         }
-        if (!isLandscapeNow()) return;
-        if (liveControlsShown) {
-            hideLiveControls();
-        } else {
-            showLiveControls();
+        if (fullscreenEpgShown) {
+            hideFullscreenEpg(true);
+            return;
         }
+        if (mLiveController != null) mLiveController.toggleControls();
     }
 
-    private void showLiveControls() {
-        liveControlsShown = true;
-        syncLiveControlText();
-        if (liveControlBar != null) {
-            liveControlBar.setVisibility(View.VISIBLE);
-            liveControlBar.setAlpha(0f);
-            liveControlBar.animate().alpha(1f).setDuration(150).start();
-        }
-        if (liveActionBar != null) {
-            liveActionBar.setVisibility(View.VISIBLE);
-            liveActionBar.setAlpha(0f);
-            liveActionBar.animate().alpha(1f).setDuration(150).start();
-        }
-        // 横屏：左下角玻璃暂停钮跟着操作层一起出现（竖屏由 ivFloatPlayPause 承担）
-        if (ivLiveBarPause != null && isLandscapeNow()) {
-            ivLiveBarPause.setVisibility(View.VISIBLE);
-            ivLiveBarPause.setAlpha(0f);
-            ivLiveBarPause.animate().alpha(1f).setDuration(150).start();
-        }
-        // 全屏下底部那条半透明信息条会压住画面，一律不显示；信息在顶部控制条里
-        if (countDownTimer != null) countDownTimer.cancel();
-        setBottomEpgBarVisible(false);
-        updateTopStatusVisibility();
-        mHandler.removeCallbacks(mHideControlsRun);
-        mHandler.postDelayed(mHideControlsRun, CONTROLS_HIDE_DELAY);
-    }
-
-    private void hideLiveControls() {
-        liveControlsShown = false;
-        mHandler.removeCallbacks(mHideControlsRun);
-        if (liveControlBar != null) {
-            liveControlBar.animate().cancel();
-            liveControlBar.setVisibility(View.GONE);
-        }
-        if (liveActionBar != null) {
-            liveActionBar.animate().cancel();
-            liveActionBar.setVisibility(View.GONE);
-        }
-        // 左下角玻璃暂停钮随操作层一起收起（竖屏本来也不显示）
-        if (ivLiveBarPause != null) {
-            ivLiveBarPause.animate().cancel();
-            ivLiveBarPause.setVisibility(View.GONE);
-        }
-        updateTopStatusVisibility();
-    }
-
-    private final Runnable mHideControlsRun = new Runnable() {
-        @Override
-        public void run() {
-            hideLiveControls();
-        }
-    };
-
-    /** 频道名 / 当前节目：全屏控制条和下方常驻面板共用同一份数据 */
+    /** 频道名 / 当前节目：同步到 LiveController 顶部栏 */
     private void syncLiveControlText() {
         String name = channel_Name == null ? null : channel_Name.getChannelName();
         if (TextUtils.isEmpty(name) && tip_chname != null) {
@@ -1990,17 +1641,15 @@ public class LivePlayActivity extends BaseActivity {
         } else {
             programText = TextUtils.isEmpty(time) ? program : time + "  " + program;
         }
-        if (tvLiveBarName != null) {
-            tvLiveBarName.setText(name == null ? "" : name);
-        }
-        if (tvLiveBarProgram != null) {
-            tvLiveBarProgram.setText(programText);
-        }
-        if (tvLivePanelName != null) {
-            tvLivePanelName.setText(name == null ? "" : name);
-        }
-        if (tvLivePanelProgram != null) {
-            tvLivePanelProgram.setText(programText);
+        if (mLiveController != null) mLiveController.setTitle(name, programText);
+    }
+
+    /** 顶部 X / 返回键：横屏先退全屏，竖屏返回上一页 */
+    private void handleLiveBack() {
+        if (isLandscapeNow()) {
+            exitFullscreen();
+        } else {
+            onBackPressed();
         }
     }
 
@@ -2041,50 +1690,21 @@ public class LivePlayActivity extends BaseActivity {
      */
     private void applyOrientationUi(boolean fromRotation) {
         boolean landscape = isLandscapeNow();
-        if (ivLiveFullscreen != null) {
-            ivLiveFullscreen.setImageResource(landscape
-                    ? R.drawable.ic_player_exit_fullscreen
-                    : R.drawable.ic_player_fullscreen);
-        }
-        if (ivLiveBottomFullscreenIcon != null) {
-            ivLiveBottomFullscreenIcon.setImageResource(landscape
-                    ? R.drawable.ic_player_exit_fullscreen
-                    : R.drawable.ic_player_fullscreen);
-        }
-        if (tvLiveBottomFullscreenLabel != null) {
-            tvLiveBottomFullscreenLabel.setText(landscape ? "退出全屏" : "全屏");
-        }
         applyPlayerBoxSize(landscape);
         if (tvLeftChannelListLayout != null) {
             tvLeftChannelListLayout.setVisibility(landscape ? View.GONE : View.VISIBLE);
         }
-        // 播放器顶部的「返回+频道名」层：横屏时 liveControlBar 接管顶部，这层让位
-        if (livePanelHeader != null) {
-            livePanelHeader.setVisibility(landscape ? View.GONE : View.VISIBLE);
-        }
-        // 玻璃悬浮钮（暂停在左下/全屏在右下）：竖屏挂在播放器上，横屏交给 liveActionBar
-        if (ivFloatPlayPause != null) {
-            ivFloatPlayPause.setVisibility(landscape ? View.GONE : View.VISIBLE);
-        }
-        if (ivFloatFullscreen != null) {
-            ivFloatFullscreen.setVisibility(landscape ? View.GONE : View.VISIBLE);
-        }
-        // 暂停状态胶囊：暂停时始终显示（横屏也用）
-        if (livePauseChip != null) {
-            livePauseChip.setVisibility(livePaused ? View.VISIBLE : View.GONE);
-        }
-        if (liveBottomBar != null) {
-            liveBottomBar.setVisibility(landscape ? View.GONE : View.VISIBLE);
+        // 控制层顶部栏 / 底部操作条 / 中央播放三角统一由 LiveController 管
+        if (mLiveController != null) {
+            mLiveController.setFullscreenMode(landscape);
         }
         resizeBottomPanels(landscape);
         if (landscape) {
             // 进全屏先把压在画面底部的信息条撤掉，之后单击也不会再放出来
             setBottomEpgBarVisible(false);
             hideSystemBarsForFullscreen();
-            if (fromRotation) showLiveControls();
         } else {
             restoreSystemBars();
-            hideLiveControls();
             // 退出全屏时若 EPG 玻璃抽屉还开着：收起并把 EPG 视图宿主还给竖屏面板
             if (fullscreenEpgShown) {
                 hideFullscreenEpg(true);
@@ -2192,7 +1812,7 @@ public class LivePlayActivity extends BaseActivity {
             mHandler.removeCallbacks(mHideSettingLayoutRun);
             mHandler.post(mHideSettingLayoutRun);
         }
-        hideLiveControls();
+        if (mLiveController != null) mLiveController.hideControls();
         // EPG 视图换宿主：竖屏面板此刻 GONE，同一时刻只有一个宿主，安全
         if (mFullscreenEpgDateGridView != null) mFullscreenEpgDateGridView.setAdapter(liveEpgDateAdapter);
         if (mFullscreenEpgListView != null) mFullscreenEpgListView.setAdapter(epgListAdapter);
@@ -2643,6 +2263,7 @@ public class LivePlayActivity extends BaseActivity {
     //显示设置列表
     private void showSettingGroup() {
         if (tvRightSettingLayout.getVisibility() == View.INVISIBLE) {
+            if (mLiveController != null) mLiveController.hideControls();
             //重新载入默认状态
             ApiConfig.get().refreshLiveApiHistoryItems();
             loadCurrentSourceList();
@@ -2709,6 +2330,7 @@ public class LivePlayActivity extends BaseActivity {
                         super.onAnimationEnd(animation);
                         tvRightSettingLayout.setVisibility(View.INVISIBLE);
                         updateTopStatusVisibility();
+                        if (mLiveController != null) mLiveController.showControls();
                         liveSettingGroupAdapter.setSelectedGroupIndex(-1);
                     }
                 });
@@ -2833,8 +2455,8 @@ public class LivePlayActivity extends BaseActivity {
 
 
     private void initVideoView() {
-        LiveController controller = new LiveController(this);
-        controller.setListener(new LiveController.LiveControlListener() {
+        mLiveController = new LiveController(this);
+        mLiveController.setListener(new LiveController.LiveControlListener() {
             @Override
             public boolean singleTap() {
                 toggleLiveControls();
@@ -2852,8 +2474,38 @@ public class LivePlayActivity extends BaseActivity {
 
             @Override
             public void doubleTap() {
-                // 双击画面 = 播放 / 暂停（原双击进/退全屏已取消，全屏走玻璃钮）
+                // 双击画面 = 播放 / 暂停
                 toggleLivePause();
+            }
+
+            @Override
+            public void onBackClick() {
+                handleLiveBack();
+            }
+
+            @Override
+            public void onPlayPauseClick() {
+                toggleLivePause();
+            }
+
+            @Override
+            public void onEpgClick() {
+                showChannelList();
+            }
+
+            @Override
+            public void onSettingClick() {
+                showSettingGroup();
+            }
+
+            @Override
+            public void onFullscreenClick() {
+                toggleFullscreen();
+            }
+
+            @Override
+            public void onScaleSelected(int index) {
+                if (mVideoView != null) livePlayerManager.changeLivePlayerScale(mVideoView, index);
             }
 
             @Override
@@ -2864,7 +2516,7 @@ public class LivePlayActivity extends BaseActivity {
                         // 空闲状态：播放器处于空闲，尚未开始播放。一般不需要自动换源。
                         break;
                     case VideoView.STATE_PAUSED:
-                        // 暂停状态：播放被暂停（用户点暂停 / 切后台），同步玻璃暂停钮与状态胶囊
+                        // 暂停状态：播放被暂停（用户点暂停 / 切后台），同步控制层图标
                         setLivePausedUi(true);
                         break;
                     case VideoView.STATE_PREPARED:
@@ -2913,12 +2565,15 @@ public class LivePlayActivity extends BaseActivity {
                     playPreSource();
             }
         });
-        controller.setCanChangePosition(false);
-        controller.setEnableInNormal(true);
-        controller.setGestureEnabled(true);
-        controller.setDoubleTapTogglePlayEnabled(false);
-        mVideoView.setVideoController(controller);
+        mLiveController.setCanChangePosition(false);
+        mLiveController.setEnableInNormal(true);
+        mLiveController.setGestureEnabled(true);
+        mLiveController.setDoubleTapTogglePlayEnabled(false);
+        mVideoView.setVideoController(mLiveController);
         mVideoView.setProgressManager(null);
+        mLiveController.setCurrentScale(Hawk.get(HawkConfig.LIVE_PLAY_SCALE, 0));
+        mLiveController.setFullscreenMode(isLandscapeNow());
+        syncLiveControlText();
     }
 
     private boolean switchLivePlayerAndReplay() {
@@ -2957,9 +2612,8 @@ public class LivePlayActivity extends BaseActivity {
 
     private void initChannelGroupView() {
         mChannelGroupView.setHasFixedSize(true);
-        // 分类改成横向滚动的一排 chip
-        mChannelGroupView.setLayoutManager(
-                new LinearLayoutManager(this.mContext, LinearLayoutManager.HORIZONTAL, false));
+        // 分类改成左侧竖排的一列
+        mChannelGroupView.setLayoutManager(new LinearLayoutManager(this.mContext));
 
         liveChannelGroupAdapter = new LiveChannelGroupAdapter();
         mChannelGroupView.setAdapter(liveChannelGroupAdapter);
@@ -3131,10 +2785,10 @@ public class LivePlayActivity extends BaseActivity {
 
     private void clickSettingItem(int position) {
         int settingGroupIndex = liveSettingGroupAdapter.getSelectedGroupIndex();
-        if (settingGroupIndex >= 0 && settingGroupIndex < 3 && !isCurrentLiveChannelValid()) {
+        if (settingGroupIndex >= 0 && settingGroupIndex < 2 && !isCurrentLiveChannelValid()) {
             return;
         }
-        if (settingGroupIndex < 4) {
+        if (settingGroupIndex < 3) {
             if (position == liveSettingItemAdapter.getSelectedItemIndex())
                 return;
             liveSettingItemAdapter.selectItem(position, true, true);
@@ -3145,19 +2799,16 @@ public class LivePlayActivity extends BaseActivity {
                 currentLiveChannelItem.setSourceIndex(position);
                 playChannel(currentChannelGroupIndex, currentLiveChannelIndex,true);
                 break;
-            case 1://画面比例
-                livePlayerManager.changeLivePlayerScale(mVideoView, position);
-                break;
-            case 2://播放解码
+            case 1://播放解码
                 mVideoView.release();
                 livePlayerManager.changeLivePlayerType(mVideoView, position);
                 mVideoView.setUrl(currentLiveChannelItem.getUrl(),liveChannelHeader());
                 mVideoView.start();
                 break;
-            case 3://超时换源
+            case 2://超时换源
                 Hawk.put(HawkConfig.LIVE_CONNECT_TIMEOUT, position);
                 break;
-            case 4://偏好设置
+            case 3://偏好设置
                 boolean select = false;
                 switch (position) {
                     case 0:
@@ -3181,7 +2832,7 @@ public class LivePlayActivity extends BaseActivity {
                 }
                 liveSettingItemAdapter.selectItem(position, select, false);
                 break;
-            case 5://多源切换
+            case 4://多源切换
                 //TODO
                 if(position==ApiConfig.getLiveGroupIndex())break;
                 String currentChannelName = getPreferredLiveRefreshChannelName();
@@ -3200,7 +2851,7 @@ public class LivePlayActivity extends BaseActivity {
                 }
                 refreshLiveChannelListAndPlay(currentChannelName, currentSourceIndex);
                 break;
-            case 6: {//配置切换
+            case 5: {//配置切换
                 ArrayList<String> history = Hawk.get(HawkConfig.LIVE_API_HISTORY, new ArrayList<String>());
                 if (history.isEmpty() || position < 0 || position >= history.size()) break;
                 String value = history.get(position);
@@ -3252,7 +2903,7 @@ public class LivePlayActivity extends BaseActivity {
                 });
                 break;
             }
-            case 7: {//EPG 源：不需要当前频道有效，选中态自理
+            case 6: {//EPG 源：不需要当前频道有效，选中态自理
                 if (position == 0) {//默认源 → 清掉自定义地址走内置默认
                     Hawk.put(HawkConfig.EPG_URL, "");
                     liveSettingItemAdapter.selectItem(position, true, true);
@@ -3591,7 +3242,7 @@ public class LivePlayActivity extends BaseActivity {
 
     private int getDefaultSettingGroupIndex() {
         if (hasCurrentLiveChannelSource()) return 0;
-        return liveSettingGroupList != null && liveSettingGroupList.size() > 6 ? 6 : 0;
+        return liveSettingGroupList != null && liveSettingGroupList.size() > 5 ? 5 : 0;
     }
 
     private ArrayList<LiveSettingGroup> getVisibleLiveSettingGroupList() {
@@ -3601,7 +3252,7 @@ public class LivePlayActivity extends BaseActivity {
         for (LiveSettingGroup group : liveSettingGroupList) {
             if (group == null) continue;
             int groupIndex = group.getGroupIndex();
-            if (!showChannelOptions && groupIndex >= 0 && groupIndex <= 2) continue;
+            if (!showChannelOptions && groupIndex >= 0 && groupIndex <= 1) continue;
             visibleGroups.add(group);
         }
         return visibleGroups;
@@ -3609,25 +3260,25 @@ public class LivePlayActivity extends BaseActivity {
 
     private void initLiveSettingGroupList() {
         liveSettingGroupList=ApiConfig.get().getLiveSettingGroupList();
-        if (liveSettingGroupList.size() < 8) return;
-        liveSettingGroupList.get(3).getLiveSettingItems().get(Hawk.get(HawkConfig.LIVE_CONNECT_TIMEOUT, 1)).setItemSelected(true);
-        liveSettingGroupList.get(4).getLiveSettingItems().get(0).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_TIME, false));
-        liveSettingGroupList.get(4).getLiveSettingItems().get(1).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_NET_SPEED, false));
-        liveSettingGroupList.get(4).getLiveSettingItems().get(2).setItemSelected(Hawk.get(HawkConfig.LIVE_CHANNEL_REVERSE, false));
-        liveSettingGroupList.get(4).getLiveSettingItems().get(3).setItemSelected(Hawk.get(HawkConfig.LIVE_CROSS_GROUP, false));
+        if (liveSettingGroupList.size() < 7) return;
+        liveSettingGroupList.get(2).getLiveSettingItems().get(Hawk.get(HawkConfig.LIVE_CONNECT_TIMEOUT, 1)).setItemSelected(true);
+        liveSettingGroupList.get(3).getLiveSettingItems().get(0).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_TIME, false));
+        liveSettingGroupList.get(3).getLiveSettingItems().get(1).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_NET_SPEED, false));
+        liveSettingGroupList.get(3).getLiveSettingItems().get(2).setItemSelected(Hawk.get(HawkConfig.LIVE_CHANNEL_REVERSE, false));
+        liveSettingGroupList.get(3).getLiveSettingItems().get(3).setItemSelected(Hawk.get(HawkConfig.LIVE_CROSS_GROUP, false));
         int liveGroupIndex = ApiConfig.getLiveGroupIndex();
-        if (liveGroupIndex >= 0 && liveGroupIndex < liveSettingGroupList.get(5).getLiveSettingItems().size()) {
-            liveSettingGroupList.get(5).getLiveSettingItems().get(liveGroupIndex).setItemSelected(true);
+        if (liveGroupIndex >= 0 && liveGroupIndex < liveSettingGroupList.get(4).getLiveSettingItems().size()) {
+            liveSettingGroupList.get(4).getLiveSettingItems().get(liveGroupIndex).setItemSelected(true);
         }
         applyEpgSettingSelection();
     }
 
     /** 「EPG源」组选中态：有自定义地址选「自定义地址」，否则选「默认源」 */
     private void applyEpgSettingSelection() {
-        if (liveSettingGroupList == null || liveSettingGroupList.size() < 8) return;
+        if (liveSettingGroupList == null || liveSettingGroupList.size() < 7) return;
         boolean customEpg = hasCustomEpgAddress();
-        liveSettingGroupList.get(7).getLiveSettingItems().get(0).setItemSelected(!customEpg);
-        ArrayList<LiveSettingItem> epgItems = liveSettingGroupList.get(7).getLiveSettingItems();
+        liveSettingGroupList.get(6).getLiveSettingItems().get(0).setItemSelected(!customEpg);
+        ArrayList<LiveSettingItem> epgItems = liveSettingGroupList.get(6).getLiveSettingItems();
         if (epgItems.size() > 1) {
             epgItems.get(1).setItemSelected(customEpg);
         }
@@ -3646,7 +3297,7 @@ public class LivePlayActivity extends BaseActivity {
             public void onChange(String address) {
                 if (TextUtils.isEmpty(address)) return;
                 Hawk.put(HawkConfig.EPG_URL, address.trim());
-                if (liveSettingGroupList != null && liveSettingGroupList.size() >= 8) {
+                if (liveSettingGroupList != null && liveSettingGroupList.size() >= 7) {
                     liveSettingItemAdapter.selectItem(1, true, true);
                     applyEpgSettingSelection();
                 }
@@ -3747,59 +3398,57 @@ public class LivePlayActivity extends BaseActivity {
     }
 
     void showTime() {
-        if (Hawk.get(HawkConfig.LIVE_SHOW_TIME, false) && !isTopStatusObstructed()) {
-            mHandler.post(mUpdateTimeRun);
-            tvTime.setVisibility(View.VISIBLE);
-        } else {
-            mHandler.removeCallbacks(mUpdateTimeRun);
-            tvTime.setVisibility(View.GONE);
-        }
+        boolean show = Hawk.get(HawkConfig.LIVE_SHOW_TIME, false) && !isTopStatusObstructed();
+        mShowSysTime = show;
+        mHandler.removeCallbacks(mUpdateTimeRun);
+        if (show) mHandler.post(mUpdateTimeRun);
+        applyControllerStatus();
     }
 
     private Runnable mUpdateTimeRun = new Runnable() {
         @Override
         public void run() {
-            Date day=new Date();
+            Date day = new Date();
             @SuppressLint("SimpleDateFormat") SimpleDateFormat df = new SimpleDateFormat("HH:mm");
-            tvTime.setText(df.format(day));
+            mCurrentSysTime = df.format(day);
+            applyControllerStatus();
             mHandler.postDelayed(this, 1000);
         }
     };
 
     private void showNetSpeed() {
+        boolean show = Hawk.get(HawkConfig.LIVE_SHOW_NET_SPEED, false) && !isTopStatusObstructed();
+        mShowNetSpeed = show;
         mHandler.removeCallbacks(mUpdateNetSpeedRun);
-        if (Hawk.get(HawkConfig.LIVE_SHOW_NET_SPEED, false) && !isTopStatusObstructed()) {
-            mHandler.post(mUpdateNetSpeedRun);
-            tvNetSpeed.setVisibility(View.VISIBLE);
-        } else {
-            tvNetSpeed.setVisibility(View.GONE);
+        if (show) mHandler.post(mUpdateNetSpeedRun);
+        applyControllerStatus();
+    }
+
+    private void applyControllerStatus() {
+        if (mLiveController != null) {
+            mLiveController.setStatus(
+                    mShowSysTime ? mCurrentSysTime : "",
+                    mShowNetSpeed ? mCurrentNetSpeed : "",
+                    mShowNetSpeed);
         }
     }
 
     private boolean isTopStatusObstructed() {
-        // 右上角那个加载提示已经从布局里删掉了，不再参与判断
         return (tvRightSettingLayout != null && tvRightSettingLayout.getVisibility() == View.VISIBLE)
-                || (liveControlBar != null && liveControlBar.getVisibility() == View.VISIBLE)
                 || (ll_right_top_huikan != null && ll_right_top_huikan.getVisibility() == View.VISIBLE);
     }
 
     private void updateTopStatusVisibility() {
-        if (isTopStatusObstructed()) {
-            tvTopStatus.setVisibility(View.GONE);
-        } else {
-            showTime();
-            showNetSpeed();
-            tvTopStatus.setVisibility(tvTime.getVisibility() == View.VISIBLE
-                    || tvNetSpeed.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
-        }
+        showTime();
+        showNetSpeed();
     }
 
     private Runnable mUpdateNetSpeedRun = new Runnable() {
         @Override
         public void run() {
             if (mVideoView == null) return;
-            String speed = PlayerHelper.getDisplaySpeedBps(mVideoView.getTcpSpeed(), true);
-            tvNetSpeed.setText(speed);
+            mCurrentNetSpeed = PlayerHelper.getDisplaySpeedBps(mVideoView.getTcpSpeed(), true);
+            applyControllerStatus();
             mHandler.postDelayed(this, 1000);
         }
     };

@@ -838,7 +838,7 @@ public class ApiConfig {
                         liveSettingItem.setItemName(name);
                         liveSettingItemList.add(liveSettingItem);
                     }
-                    liveSettingGroupList.get(5).setLiveSettingItems(liveSettingItemList);
+                    liveSettingGroupList.get(4).setLiveSettingItems(liveSettingItemList);
                 } catch (Exception e) {
                     // 捕获任何可能发生的异常
                     e.printStackTrace();
@@ -1102,7 +1102,7 @@ public class ApiConfig {
                     liveSettingItem.setItemName(name);
                     liveSettingItemList.add(liveSettingItem);
                 }
-                liveSettingGroupList.get(5).setLiveSettingItems(liveSettingItemList);
+                liveSettingGroupList.get(4).setLiveSettingItems(liveSettingItemList);
             } catch (Exception e) {
                 // 捕获任何可能发生的异常
                 e.printStackTrace();
@@ -1128,10 +1128,9 @@ public class ApiConfig {
 
     private final List<LiveSettingGroup> liveSettingGroupList = new ArrayList<>();
     private void initLiveSettings() {
-        ArrayList<String> groupNames = new ArrayList<>(Arrays.asList("线路选择", "画面比例", "播放解码", "超时换源", "偏好设置", "多源切换", "配置切换", "EPG源"));
+        ArrayList<String> groupNames = new ArrayList<>(Arrays.asList("线路选择", "播放解码", "超时换源", "偏好设置", "多源切换", "配置切换", "EPG源"));
         ArrayList<ArrayList<String>> itemsArrayList = new ArrayList<>();
         ArrayList<String> sourceItems = new ArrayList<>();
-        ArrayList<String> scaleItems = new ArrayList<>(Arrays.asList("默认", "16:9", "4:3", "填充", "原始", "裁剪"));
         ArrayList<String> playerDecoderItems = new ArrayList<>(Arrays.asList("ijk硬解", "ijk软解", "exo"));
         ArrayList<String> timeoutItems = new ArrayList<>(Arrays.asList("5s", "10s", "15s", "20s", "25s", "30s"));
         ArrayList<String> personalSettingItems = new ArrayList<>(Arrays.asList("显示时间", "显示网速", "换台反转", "跨选分类"));
@@ -1141,7 +1140,6 @@ public class ApiConfig {
         ArrayList<String> epgItems = new ArrayList<>(Arrays.asList("默认源", "自定义地址"));
 
         itemsArrayList.add(sourceItems);
-        itemsArrayList.add(scaleItems);
         itemsArrayList.add(playerDecoderItems);
         itemsArrayList.add(timeoutItems);
         itemsArrayList.add(personalSettingItems);
@@ -1172,7 +1170,7 @@ public class ApiConfig {
     }
 
     public void refreshLiveApiHistoryItems() {
-        if (liveSettingGroupList.size() < 7) return;
+        if (liveSettingGroupList.size() < 6) return;
         ArrayList<LiveSettingItem> liveSettingItemList = new ArrayList<>();
         ArrayList<String> history = Hawk.get(HawkConfig.LIVE_API_HISTORY, new ArrayList<String>());
         for (int i = 0; i < history.size(); i++) {
@@ -1181,7 +1179,7 @@ public class ApiConfig {
             liveSettingItem.setItemName(history.get(i));
             liveSettingItemList.add(liveSettingItem);
         }
-        liveSettingGroupList.get(6).setLiveSettingItems(liveSettingItemList);
+        liveSettingGroupList.get(5).setLiveSettingItems(liveSettingItemList);
     }
 
     public void loadLives(JsonArray livesArray) {

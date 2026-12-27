@@ -94,15 +94,28 @@ public class EpisodeDialog extends BaseDialog {
         adapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(BaseQuickAdapter baseQuickAdapter, View view, int position) {
-                FastClickCheckUtil.check(view);
-                int globalPosition = adapter.getPageStart() + position;
-                if (globalPosition < 0 || globalPosition >= episodes.size()) return;
-                dismiss();
-                if (listener != null) listener.selectEpisode(globalPosition);
+                onRowClick(view, position);
+            }
+        });
+        // item_series_compact 根布局不可点击，内层 episode_row 才是 clickable=true：
+        // 必须同时注册子 View 点击（convert 中 addOnClickListener），否则点击被 episode_row 消费而不回调
+        adapter.setOnItemChildClickListener(new BaseQuickAdapter.OnItemChildClickListener() {
+            @Override
+            public void onItemChildClick(BaseQuickAdapter baseQuickAdapter, View view, int position) {
+                if (view.getId() != R.id.episode_row) return;
+                onRowClick(view, position);
             }
         });
 
         buildTabs();
+    }
+
+    private void onRowClick(View view, int position) {
+        FastClickCheckUtil.check(view);
+        int globalPosition = adapter.getPageStart() + position;
+        if (globalPosition < 0 || globalPosition >= episodes.size()) return;
+        dismiss();
+        if (listener != null) listener.selectEpisode(globalPosition);
     }
 
     private void buildTabs() {
@@ -281,7 +294,8 @@ public class EpisodeDialog extends BaseDialog {
 
         @Override
         protected void convert(BaseViewHolder helper, VodInfo.VodSeries item) {
-            int globalPosition = pageStart + helper.getLayoutPosition();
+            helper.addOnClickListener(R.id.episode_row);
+            int globalPosition = pageStart + helper.getAdapterPosition();
             boolean isCurrent = globalPosition == selectedGlobalPosition;
             View row = helper.getView(R.id.episode_row);
             TextView series = helper.getView(R.id.tvSeries);
