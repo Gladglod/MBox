@@ -175,6 +175,7 @@ public class AudioPlayerActivity extends BaseActivity {
     final MusicSearchController searchController = new MusicSearchController(this);
     final MusicLyricController lyricController = new MusicLyricController(this);
     final MusicCollectionController collectionController = new MusicCollectionController(this);
+    final MusicQrTransferController qrTransferController = new MusicQrTransferController(this);
     final MusicSettingsController settingsController = new MusicSettingsController(this);
     final MusicEffectController effectController = new MusicEffectController(this);
     final MusicCommentController commentController = new MusicCommentController(this);
@@ -258,6 +259,8 @@ public class AudioPlayerActivity extends BaseActivity {
     static final int REQUEST_PICK_PLAYLIST_COVER = 0x63;
     static final int REQUEST_MUSIC_BACKUP_EXPORT = 0x64;
     static final int REQUEST_MUSIC_BACKUP_IMPORT = 0x65;
+    static final int REQUEST_QR_IMAGE_IMPORT = 0x66;
+    static final int REQUEST_AIR_RECEIVE = 0x67;
 
     static final String[] QUALITIES = {"128k", "320k", "flac", "flac24bit"};
     private static final String[] QUALITY_LABELS = {"128k", "320k", "FLAC", "FLAC 24bit"};
@@ -4117,6 +4120,7 @@ public class AudioPlayerActivity extends BaseActivity {
         }
         unregisterNoisyReceiver();
         effectController.unregisterAudioDeviceCallback();
+        qrTransferController.release();
         // 退出前把当前输出路径上的音效配置落盘
         effectController.saveActiveRouteState();
         if (isChangingConfigurations() && player != null && retainedViewModel != null) {
@@ -4164,6 +4168,14 @@ public class AudioPlayerActivity extends BaseActivity {
         }
         if (requestCode == REQUEST_MUSIC_BACKUP_IMPORT) {
             if (resultCode == RESULT_OK && data != null) effectController.handleMusicBackupImportResult(data.getData());
+            return;
+        }
+        if (requestCode == REQUEST_QR_IMAGE_IMPORT) {
+            if (resultCode == RESULT_OK && data != null) qrTransferController.handleImagePickResult(data);
+            return;
+        }
+        if (requestCode == REQUEST_AIR_RECEIVE) {
+            if (resultCode == RESULT_OK && data != null) qrTransferController.handleAirReceiveResult(data);
             return;
         }
         if (requestCode == REQUEST_PICK_SOURCE) {

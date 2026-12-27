@@ -66,7 +66,7 @@ final class MusicCollectionController {
                 host.showPage(AudioPlayerActivity.PAGE_MUSIC_STATS, true);
             }
         });
-        host.btnMineImport.setOnClickListener(v -> host.toast(host.getString(R.string.mine_toast_soon)));
+        host.btnMineImport.setOnClickListener(v -> host.qrTransferController.showImportSheet());
         host.btnMineAdd.setOnClickListener(v -> showCreatePlaylistSheet(null));
         host.btnMinePlaylistBatch.setOnClickListener(v -> openPlaylistBatchPage());
         host.tvMineSelfCount.setOnClickListener(v -> {
@@ -216,8 +216,12 @@ final class MusicCollectionController {
 
     void initPlaylistDetailPage() {
         host.findViewById(R.id.btnPltBack).setOnClickListener(v -> host.showPage(host.playlistOriginPage, true));
-        host.findViewById(R.id.btnPltShare).setOnClickListener(v ->
-                host.toast(host.getString(R.string.mine_toast_soon)));
+        host.findViewById(R.id.btnPltShare).setOnClickListener(v -> {
+            CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), host.currentPlaylistId);
+            if (playlist != null) {
+                host.qrTransferController.shareTracks(playlist.name, playlistTracks(host.currentPlaylistId));
+            }
+        });
         host.findViewById(R.id.btnPltSearch).setOnClickListener(v ->
                 host.searchController.openSearchPage(AudioPlayerActivity.SEARCH_SCOPE_PLAYLIST, host.currentPlaylistId, ""));
         host.findViewById(R.id.btnPltMenu).setOnClickListener(v -> showPlaylistMenuSheet());
@@ -275,6 +279,7 @@ final class MusicCollectionController {
             host.pltTrackList.addView(host.searchController.buildEmptyHint(host.getString(R.string.music_playlist_empty)));
             return;
         }
+        host.qrTransferController.hydratePlaceholdersIfNeeded(tracks, host.currentPlaylistId, false);
         for (int i = 0; i < tracks.size(); i++) {
             host.pltTrackList.addView(inflateCollectionRow(host.pltTrackList, tracks.get(i), i,
                     tracks, AudioPlayerActivity.PAGE_CUSTOM_PLAYLIST, host.currentPlaylistId));
@@ -507,7 +512,7 @@ final class MusicCollectionController {
     void initCollectionDetailPage() {
         host.findViewById(R.id.btnColBack).setOnClickListener(v -> host.showPage(host.collectionReturnPage, true));
         host.findViewById(R.id.btnColShare).setOnClickListener(v ->
-                host.toast(host.getString(R.string.mine_toast_soon)));
+                host.qrTransferController.shareTracks(host.collectionTitle, host.collectionTracks));
         host.findViewById(R.id.btnColPlay).setOnClickListener(v -> {
             if (host.collectionOrigin == AudioPlayerActivity.COLLECTION_PLAYLIST && host.collectionPlaylist != null) {
                 addRecentPlaylist(host.collectionPlaylist);
@@ -1478,7 +1483,7 @@ final class MusicCollectionController {
         host.findViewById(R.id.btnFavPlay).setOnClickListener(v ->
                 host.playCollection(favoriteTracks(), 0));
         host.findViewById(R.id.btnFavShare).setOnClickListener(v ->
-                host.toast(host.getString(R.string.mine_toast_soon)));
+                host.qrTransferController.shareTracks(host.getString(R.string.music_fav_title), favoriteTracks()));
         host.findViewById(R.id.btnFavSearch).setOnClickListener(v ->
                 host.searchController.openSearchPage(AudioPlayerActivity.SEARCH_SCOPE_FAVORITE, "", ""));
         host.findViewById(R.id.btnFavBatch).setOnClickListener(v ->
@@ -1575,6 +1580,7 @@ final class MusicCollectionController {
             host.ivFavBigCover.setCover(null);
         }
         host.tvFavCountLine.setText(host.getString(R.string.music_fav_count_line, all.size()));
+        host.qrTransferController.hydratePlaceholdersIfNeeded(all, "", true);
 
         host.favTrackList.removeAllViews();
         for (int i = 0; i < all.size(); i++) {

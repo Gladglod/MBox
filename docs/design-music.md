@@ -176,7 +176,7 @@
     - 「选用歌曲封面」用 `gvPltCoverSongs`（3 列 `item_music_cover_pick`）列出歌单内 `track.cover` 非空的歌曲，点某首即把该曲封面写入 `target.cover`。
     - 「恢复默认封面」写空串 `""`；`setCustomPlaylistCover(String)` 统一 `saveCustomPlaylists` + `buildMinePage()` + `buildPlaylistDetailPage()`，详情页大封面与我的页行封面（`addMinePlaylistRow` 优先 `playlistCover`，否则回退 `firstCoveredTrackCover`）同步刷新。
 - **类「喜欢」集合详情**（`PAGE_COLLECTION_DETAIL`）：大封面 + 副标题 + 标题 + 播放全部/搜索/批量
-  （分享按钮为占位 toast），首页推荐卡与平台歌单共用。首页推荐卡没有平台歌单 id 时自动隐藏收藏按钮。
+  （分享按钮已接入二维码图片导出），首页推荐卡与平台歌单共用。首页推荐卡没有平台歌单 id 时自动隐藏收藏按钮。
 - **宝藏歌单页**（`PAGE_PLAYLIST_LIST`）：改为两级结构，不再一次性全平台拉 3 页混排。
   - 第一级「平台列表」：展示 `browsePlatforms()` 五个平台，网格两列（`item_music_platform_grid`）或列表行（`item_music_platform_row`）切换，图标用自绘魔改 Vector（`ic_music_pf_kg/kw/tx/wy/mg.xml`：蓝底狗头、黄底声波、绿底音符、红底黑胶唱臂、品红 M 声波）。无需网络请求，秒开。
   - 第二级「平台歌单」：点平台进 `plSelectedPlatform`，`PlatformApi.playlists(platform, page, 36, cb)` 按需分页拉取 + 底部「加载更多」，按 `id` 去重；网格两列（`item_music_playlist_grid` + `GlassSurface.card`）或列表行（`item_music_playlist_row` + `GlassSurface.listRow`）切换。会话内用 `plListCache` / `plPageCache` 缓存各平台已拉页，来回切平台不重拉。
@@ -406,9 +406,64 @@
 - 底部抽屉统一 `bg_music_sheet`（#EDECF2 底 + 顶部圆角），设置行 `bg_settings_row`
   （focused → `ui_accent_soft`，pressed → `ui_surface_pressed`）。
 
+## 八.五、歌单二维码分享与相册导入
+
+> 实现类：`ui/activity/music/MusicQrTransferController.java`（宿主字段 `qrTransferController`）
+> 与 `music/qr/` 下 `MusicQrCodec` / `MusicQrMultiDecoder` / `MusicQrPoster` / `MusicQrTrackHydrator`
+> 以及方案 4 隐形海报四件套 `MusicStealthSpec` / `MusicStealthCarrier` / `MusicStealthPoster` / `MusicStealthDecoder`。
+
+- **入口接线**：
+  - 导入：「我的 → 导入歌单」`btnMineImport` → `showImportSheet()` 向上抽屉 `music_import_sheet.xml`（固定浅底玻璃 `bg_music_sheet` + `music_sheet_*` 配色）。
+    提供「从相册选择二维码图片」与「解析平台歌单链接」（右侧「即将支持」胶囊徽标，点击仅 toast 明确未开放）。
+  - 分享：`btnPltShare`（自建歌单 `playlistTracks(currentPlaylistId)`）、`btnColShare`（`collectionTracks`）、`btnFavShare`（`favoriteTracks()`）→ `shareTracks(title, tracks)`。
+- **编码协议（`MusicQrCodec`）**：
+  - 载荷只含 `(source, id)`，过滤 `isLocal()` 与非五平台曲目并按 `(source,id)` 去重。**已解除 500 首上限**：编码保留全部有效曲目，实际容量由 `MAX_SHARDS=64` 与单帧容量（EC H 维度 / 256KB 压缩载荷 / 512KB 解压上限）决定；超出时二分查找能完整容纳的最大前缀并优雅截断（`truncated=true`，UI 摘要追加 `music_qr_stealth_truncated_note`）。`MAX_TRACKS=20000` 仅作解码端防御损坏载荷的安全上限。
+  - 二进制按「连续同平台 run」分段（保留跨平台顺序）：kind 0 无前导零规范数字走 64 位 varint（兼容 `2729390570` 等大数字 ID），kind 1 32 位 hex（酷狗 hash）转 16 字节，kind 2 其它字符串按 UTF-8 长度前缀存储（QQ songmid 含大小写原样保留，前导零数字自动降级防改写）。
+  - 未压缩流 = `body + CRC32(body)`，外层信封 `MZ + version(1) + flags(bit0=压缩)`，zlib 压缩后与原流取小；解压上限 512KB。
+  - Base45（RFC 9285 字符表，恰为 QR ALPHANUMERIC 字符集）编码后帧格式为 `MZ1-<batch6>-<seq1基>OF<total>:<part>.`。
+    **铁律**：协议头全大写、末尾加 `.` 哨兵，确保 ZXing 选择 ALPHANUMERIC 模式（约 5.5bit/字符）且首尾无空白，`trim()` 不损坏数据。
+  - 分片按目标约 2000 Base45 字符均衡切分（典型混合 500 首 3–4 张，纯酷狗极端约 7 张），纠错级别固定 EC L；分片总数上限 64 片（隐形海报 EC H 目标 1000 字符时约可容纳 3000~8000 首，视平台 ID 长度而定）。
+- **海报生成（`MusicQrPoster`）**：`QRCodeWriter.encode(text, QR_CODE, 0, 0, hints)` 拿 1px/模块精确矩阵，先经 `new Decoder().decode(MusicQrPoster.stripQuietZone(matrix, 4))` 纯矩阵自校验（**必须剥掉四周静区**，`Decoder.decode(BitMatrix)` 直接从 `(0,0)` 读格式信息，带 4 模块静区会直接抛 `ChecksumException`），再按 `MODULE_PX=5` 整数像素块直绘到白底 Bitmap（不经过分数缩放插值）。1 个码单列、多个码两列，每格下方画 `第 i / N 张`。生成在后台线程执行，对话框 dismiss 时回收预览 Bitmap。
+- **多二维码识别（`MusicQrMultiDecoder`）**：
+  - **ZXing 3.3.0 坑**：`QRCodeReader` 默认 `Detector` 对部分高版本二维码即使干净原图也有 ~15%–50% 漏解（纯 `Decoder.decode(BitMatrix)` 100% 还原）；`GenericMultipleBarcodeReader` 网格裁切又常切到邻码定位角导致 0 检出。
+  - 因此自研：子类化 `FinderPatternFinder` 扫 1:1:3:1:1 定位角 → 按屏幕叉积/边长比/夹角聚成 `(tl,tr,bl)` 三元组 → 用 `tl + (i-3)*u + (j-3)*v` 精确仿射采样成 `D×D` BitMatrix（尝试候选维度 `d0, d0±4, d0±8`）→ 交公开的 `com.google.zxing.qrcode.decoder.Decoder` 解码。
+  - 相册图片经 `inJustDecodeBounds` 计算 `inSampleSize`（长边压到 ≤3200，`DECODE_MAX_SIDE`）后台解码成像素数组后识别；`StopCondition` 限制单图最多收集 64 个码文本。
+  - **双模解码入口（`MusicQrTransferController.decodeSingleImage`）**：拿到像素后先调 `MusicStealthDecoder.decode`（非隐形海报找不到黑胶锚点，几十毫秒返回空），有 `isShardFrame` 帧则直接返回；否则回退 `MusicQrMultiDecoder.decode` 识别旧版白底多码图。
+- **分片累积与导入落库**：
+  - 选图器 `ACTION_GET_CONTENT` + `EXTRA_ALLOW_MULTIPLE`（单批最多 32 张图），请求码 `REQUEST_QR_IMAGE_IMPORT = 0x66`（`onActivityResult` 转交 `handleImagePickResult(Intent)`，兼容 `getData` 与 `getClipData`）。
+  - `pendingBatches`（主线程 `LinkedHashMap`，容量上限 8 批）按 `batch` 累积 `ShardAssembler`，支持跨多次选图乱序补齐；`isComplete()` 后还须 `decodeTracks()` 通过魔数/CRC32 才弹出落点抽屉 `music_import_target_sheet.xml`。
+  - 落点可选：新建歌单（`RenamePlaylistDialog` 输入名字，创建后跳转详情页）、加入我喜欢的音乐（追加去重）、已有自建歌单（`addTracksToCustomPlaylist`）。统一按 `(source,id)` 去重。
+- **元数据后台补全（`MusicQrTrackHydrator`）**：二维码解出曲目暂以 `title = id` 占位（`needsMetadata` 据此识别）。后台 4 线程池 + 45s 超时 + OkHttp 取消：网易云 `/api/song/detail?ids=[...]`（50/批），QQ `musicu.fcg` `get_song_detail_yqq`（`song_mid` 单条并发），**酷狗 `http://m.kugou.com/app/i/getSongInfo.php?cmd=playInfo&hash=<hash>`**（匿名可用，取 `songName` / `singerName`（兜底 `author_name`/`choricSinger`）/ `album_img`（`{size}`→240，兜底 `trans_param.union_cover`），`fileName` 兜底解析歌名）。酷我/咪咕公开详情接口鉴权或限流不稳，暂不接入（保留 ID 标题，不影响按 ID 解析播放）。回调在主线程，合并前重新读取最新 SP 列表，只替换仍是占位标题的项（`MusicTrack.restore` 新实例），不覆盖用户中途增删。另在 `MusicCollectionController.buildPlaylistDetailPage` / `buildFavoritePage` 调 `MusicQrTransferController.hydratePlaceholdersIfNeeded`：打开歌单/喜欢页时若还有占位标题的已导入曲目（如旧版本导入的酷狗歌）会自动补全一次，会话内按 `source+id` 去重避免重复请求。
+- **分享保存与发送（多海报批量导出）**：分享 `shareTracks` 后台按 `result.shardCount()` 逐张渲染全部 N 张同系列海报（每张藏 1 片，角标/副标题为 `01 / N`…`N / N`，底图仍由 `hash(title, frame)` 独立随机）；每张渲染后立即把完整 PNG 写入 `externalCacheDir/qr_share/mbox_qr_<stamp>_<NN>.png`（兜底 `cacheDir`）并生成 `480×600` 预览 Bitmap，随即回收完整大图（峰值内存只保留 N 张预览，避免 8×21MB OOM），生成前清理 24h 前旧缓存；循环期间用 `music_qr_share_generating_multi` 轻提示进度。分享预览抽屉 `music_qr_share_sheet.xml`：N>1 时显示 `tvQrPosterPage`（第 i/N 张）+ 横向缩略图条 `qrPosterThumbRow`（点击切换大图预览，选中高亮），按钮文案切为「保存全部到相册 / 发送全部图片」。保存走 `MediaStore.Images.Media`（`RELATIVE_PATH = Pictures/MBox` + `IS_PENDING` 先 1 后 0，单张 `MBox_Stealth_<ts>.png` / 多张 `MBox_Stealth_<ts>_<NN>.png`），后台线程逐文件流式拷贝不重新编码大图；发送经现有 FileProvider（`${applicationId}.fileprovider`）单张 `ACTION_SEND`、多张 `ACTION_SEND_MULTIPLE` + `FLAG_GRANT_READ_URI_PERMISSION`。对话框 dismiss 时回收全部预览 Bitmap。多张导入复用既有 `ACTION_GET_CONTENT` 多选与 `ShardAssembler` 自动合并。
+- 单元测试：`MusicQrCodecTest`（7 个用例：ID 类型往返/前导零/去重/本地过滤、500 纯酷狗逆序分片、500 数字压缩、620 首不截断全量往返 + 超 64 片优雅截断、哨兵 trim 与 CRC 篡改拦截、多码像素海报经 `MusicQrMultiDecoder` 端到端还原 500 首、`MusicQrPoster` 剥静区自校验回归）+ `MusicStealthCodecTest`（4 个用例，见下），共 **11/11 通过**。
+
+### 方案 4 隐形艺术海报原型（EC H + 双通道载波 + 4 黑胶锚点，2026-12-26）
+
+- **分片与批量导出**：分享 `shareTracks` 用 `MusicQrCodec.encode(tracks, 1000, 137)` 按 **EC H 纠错 + 最大矩阵边长 `SPAN=137`（V30）** 自动重切分片（EC H 容量远小于 EC L，1050 字符帧已达 `dim=137`，故单片 Base45 目标定为 `MusicStealthSpec.TARGET_SHARD_CHARS = 1000`）。**已开放多海报批量导出**：一次生成全部 N 张同系列海报（`shardIndex = 0..N-1`），`shardCount==1` 用 `music_qr_stealth_summary_complete` 摘要，多片用 `music_qr_stealth_summary_series` 提示「共 N 张同系列隐形海报，保存全部或发送全部，导入时一次多选自动合并分片」。导入端完全复用既有 `ShardAssembler` 跨次累积与 `MusicQrTrackHydrator` 补全。
+- **固定网格几何（`MusicStealthSpec`）**：海报 `2048×2560`，中部艺术区 `BOX=1920²` 位于 `(64, 400)`；标准网格 `SPAN=137`、`CELL_PX=12`（跨度 1644px），码体 `dim`（`137,133,…`）按 `offset=(SPAN-dim)/2` 整数模块居中嵌入 `SPAN` 网格。解码器只需在标准网格上算一次相关矩阵，再按候选 `dim` 切居中子矩阵试解，无需预知版本。4 个黑胶圆盘锚点位于标准网格 `(-5,-5)` 等四角外侧 5 模块处（支持旋转/缩放/透视单应变换），`137 % 4 == 1` 使居中偏移恒为整数模块。
+- **双通道正交正弦载波（`MusicStealthCarrier`，纯 Java）**：载波 `cv = cos(2π(dx+0.5)/cell)·cos(2π(dy+0.5)/cell)`，黑模块取负、白模块取正：
+  - 亮度偏移 `dL = ±A_L·cv`（默认 `A_L = 11.0`，RGB 同加）；
+  - 色度偏移 `dC = ±A_C·cv`（默认 `A_C = 4.0`），`R += dC`、`G += (-0.299/0.587)·dC`。
+  在亮度特征 `Y = 0.299R+0.587G+0.114B` 与色度特征 `F = R-G` 中两路信号严格正交分离。
+  - **关键实测结论（JPEG 4:2:0）**：无损原图色度信噪强，但经 JPEG（4:2:0 色度 2×2 降采样 + 粗量化）后色度相关幅度衰减约 **91%**（近乎纯噪声），而亮度信号几乎无损。若用 `1/sigma` 纯方差归一化融合会给弱色度噪声过大权重，故解码采用**三级策略**：① 亮度通道单独解码（主力，兼容 JPEG 55/70/85、缩至 1600/1080 宽、灰度化）；② 色度通道单独解码（无损原图补充）；③ 阻尼融合兜底（色度权重乘 `0.35*sigmaC/(sigmaC+40)` 阻尼）。每路在模块内取 8 个对称子采样点与载波做匹配滤波相关，再做多分位阈值扫描（0.50/0.47/0.53…）交 ZXing `Decoder` 解码并以 `isShardFrame` 严格过滤。
+- **黑胶艺术锚点定位（`MusicStealthDecoder`）**：4 个黑胶圆盘（暖白外环 r=46 + 深色盘 r=38 + 暖金圆心 r=12 + 暖色外发光 r=56）画在载波嵌入**之后**以免被污染；解码端在标称位置 ±5.5% 窗口内做「外环-内盘亮度差 + 环完整性」粗搜 + 1px 细搜 + 暗像素（亮度 <85）质心迭代精修，4 点解单应矩阵（Gauss 消元）做双线性插值采样。
+- **海报视觉（`MusicStealthPoster`，Android Canvas）**：**暖色系 + 去卡片化全幅底图 + 先画底图再叠载波 + 内容种子受控随机**。整张 `2048×2560` 用同一套连续暖色渐变/光球/全幅丝带绘制（无独立亮色卡片与描边，消除矩形分界）；内置三套策展暖色调色板（琥珀余晖 / 玫瑰暮色 / 蜜桃日落，含基底、6 个光球、丝带、同心环与强调色，封面主色只以 ~15% 权重混入），由 `hash(title, frame)` 作为 `Random` 种子决定：渐变方向、光球位置/半径（±5%/±8% 抖动）、丝带数量(7~9)/曲线/宽度、同心环中心/半径、颗粒噪声均受控变化，因此不同分片/歌单构图各不相同但始终在安全美学区间内。载波区内的装饰与可读文字全部**先画进底图**：黑胶同心纹/声波涟漪环、歌单标题半透明大水印、横向声波折线、细腻胶片颗粒，以及**前 10 首曲目列表**（柔和暖黑垂直羽化雾带 + 居中 `TRACKLIST · TOP N` 暖金小标与细线 + `01`~`10` 40px 暖金序号与 46px 暖白「歌名 / 歌手」逐行水平居中，行高 68px，`ellipsizeToWidth` 防超宽；文字色留亮度余量避免预补偿削顶）；随后由 `embedCarrierOnPoster` 在中央 `(BOX_X, BOX_Y)` 的 1920² 区域上叠双通道正弦载波；顶部/底部只在载波网格之外叠暖黑暗角（`drawReadabilityScrims`）保证文字可读且不衰减载波。左上错位叠放 3 张圆角封面（Glide `.asBitmap().load(cover).centerCrop().submit(480,480).get(5, SECONDS)` 同步下载，无封面槽位画暖色渐变黑胶占位）；右侧胶囊标签、`01 / N` 角标、歌单标题、副标题；底部 footer 与暖金音波竖条。4 个暖白外环/暖金圆心的黑胶锚点最后绘制，不被底图/文字污染。`MusicQrTransferController.shareTracks` 取前 10 首非占位曲目传入 `trackMeta`。文案全部由 `strings.xml` 传入，不硬编码中文。
+- **载波抗文字干扰（关键）**：`MusicStealthCarrier.embedCarrierPixels` 在嵌入前按与解码端相同的 8×8 采样网格计算每模块底图的亮度载波投影偏置 `baseDot`（`baseProjection`），把该模块亮度载波幅度局部改为 `(sign*A_L - baseDot/PROJ_NORM)`，使「底图+载波」总投影恰为 `sign*A_L*PROJ_NORM`；否则高对比大字（尤其中小版本二维码、1080 宽 + JPEG70 重压）的模块偏置会淹没 ±A_L 载波导致解码失败。默认亮度摆幅调至 `A_L=11`（`MusicStealthSpec.DEFAULT_LUMA_AMPLITUDE`）留纠错余量。
+- **解码候选维度**：`MusicStealthDecoder.tryDecodeMatrix` 枚举合法边长 `137,133,…,21`（曾下限卡在 61，导致 1~10 首小歌单低版本二维码完全无法识别）。
+- **屏幕对传（方案 3：时间频闪互补帧，独立于海报玩法）**：
+  - **入口**：分享按钮先弹 `music_qr_share_mode_sheet.xml` 选择「生成隐形艺术海报」或「屏幕对传（隔空发送）」；`startAirSend` 只做 `MusicQrCodec.encode`（不渲染海报图），把 `frames/title/trackCount/trackLines` 通过 Intent 传给 `MusicAirSendActivity`。导入抽屉新增 `btnImportFromAir`「屏幕对传接收」→ `MusicAirReceiveActivity`（请求码 `REQUEST_AIR_RECEIVE=0x67`）；接收端回传 `ArrayList<String> frames`，`handleAirReceiveResult` 过滤后走既有 `processDecodedFrames`（分片累积/校验/落点抽屉/元数据补全全部复用）。
+  - **发送端（`music/air/AirSendPoster` + `AirSendView` + `MusicAirSendActivity`）**：沿用 `MusicStealthSpec` 固定几何（2048×2560、SPAN=137 标准网格、4 角锚点位置），但底图在载波网格区域内只有平滑暖色渐变、无高对比文字（标题/前 10 首曲目排布在网格外顶部，行底 ≤ 409px 避免与锚点白环粘连；底部说明在网格外）。发送端锚点改为专用高对比样式：纯白外盘 r=50 + 深色内盘 r=30 + 暖金圆心 r=10 + 外发光 r=62。对每个分片用 EC H 矩阵生成一对互补相位帧：**线性光空间乘性调制** `channel_lin * (1 ± 0.42·cv)`（`AirTransferProtocol.AIR_MODULATION_AMP`），两帧线性平均严格等于底图（实测最大 sRGB 误差 0），人眼积分看到稳定暖色画面，摄像头短曝光单帧看到强载波；`AirSendView` 用 `Choreographer` 逐帧交替绘制 A/B，`MusicAirSendActivity` 保持常亮 + 屏幕亮度 1.0，每片停留 `SHARD_DURATION_MS=5200ms` 循环播放，后台线程生成下一片相位（约 130~165ms/片），切换时回收旧帧。
+  - **接收端（`MusicAirReceiveActivity` + `music/air/AirAnchorFinder` + `MusicStealthDecoder.decodeWithAnchors`）**：Camera2 后置相机，ImageReader 取接近 1600×1200 的 YUV_420_888 高分辨率（竖屏旋转后单模块约 5~7px）；优先 `CONTROL_AE_MODE_OFF` 手动 3ms 短曝光冻结频闪相位 + 按帧均值亮度每 15 帧自适应调整 ISO（60~185 目标区间），不支持则回退自动曝光；每帧取 Y 平面按 `SENSOR_ORIENTATION`/显示旋转转为正立灰度 ARGB（不依赖 JPEG/色度）；`AirAnchorFinder` 降采样取局部最大亮度→自适应阈值亮斑连通域→全分辨率白环亮/内盘暗校验 + 白环与深色内盘双质心亚像素精修（降采样质心 ±ds 误差会导致 5px 模块解码失败）→选面积最大且几何合理的四点凸四边形，输出 [左上,右上,左下,右下]；随后依次尝试 4 种循环角点对应（兼容 90° 倍数旋转）调用 `MusicStealthDecoder.decodeWithAnchors`。`MusicStealthDecoder` 新增 `decodeWithAnchors` 公开入口，并在正常极性三路失败后用**反极性**权重重试（互补帧 B 相位等于二维码矩阵取反，摄像头可能抓到任一相位）。解码节流 140ms；每收到新分片震动反馈并更新进度；同一批次收齐后 `decodeTracks()` 做 CRC32 校验，成功则把全部分片帧经 `setResult` 回传宿主自动弹导入落点抽屉；手动结束也会回传已收集分片供宿主暂存补片。
+  - **验证（模拟器 ART，`AirTestCli`）**：500 首 8 片逐片验证，`AirSendPoster.buildPhaseBitmaps` 每片约 130~165ms；线性光互补平均还原底图 `maxDiff=0`；模拟相机画面（黑底内嵌海报 960×1280/1080×1920/1200×1600/1440×1920/2048×2560 及 ±7° 旋转）下 A/B 两相位全部解码成功（含极性反转与 4 向角点尝试），无人为载波的底图解码失败符合预期。Camera2 实时链路与真实双机对拍未在模拟器实测（需真机验证）。
+- **两个隐蔽工程坑（已修并加回归测试）**：
+  1. **ZXing 3.3.0 `Decoder.decode(BitMatrix)` 成功路径不 remask**：会在 `readCodewords` 阶段原地 unmask 传入矩阵（失败分支还可能 `mirror()` 原地翻转），成功后直接 `areturn` 不还原！因此 `buildEcHMatrix` 自校验必须传 `(BitMatrix) matrix.clone()`，解码循环每次新建 `BitMatrix` 只解一次。
+  2. **像素数组写回必须带 `0xFF` alpha**：`embedCarrierPixels` 曾只写 RGB 导致嵌入区 alpha=0 变全透明灰块（纯数组测试不经 Alpha 合成测不出），现已写 `0xFF000000 | (nr<<16) | (ng<<8) | nb` 并在单测断言每个像素 alpha 为 `0xFF`。
+- `MusicStealthCodecTest` 4 用例：EC H 500 首分片 `dim<=SPAN` 且 `%4==1`、原矩阵不被自校验污染、拼回 ID/顺序一致；带锚点模拟海报在原图/1600/1080 缩放/纯灰度下解码并合并还原 500 首（含 alpha=0xFF 断言）；4 首小歌单低版本（`dim<61`）解码回归；棋盘格普通图不误报。
+- **模拟器 ART + Skia 实测（2026-12-26，`emulator-5554`）**：真实歌单前 500 首切成 8 片，用生产 `MusicStealthPoster.render`（下载真实 QQ 封面）出图存相册后从磁盘读回解码：PNG 原图、JPEG q85/q70/q55、缩至 1600×2000 + JPEG q70、缩至 1080×1350 + JPEG q70 共 **6 张全部与第 1 分片字符串逐字符完全相等（零误码）**；另造 60 首恰好 1 片（`01/01`）海报的 PNG 与 JPEG q70，均通过 `ShardAssembler.decodeTracks()` 魔数 + CRC32 校验并与原始 60 首 `(source,id)` 顺序逐一一致。**去卡片化全幅底图版本（标题水印/同心环/声波折线/丝带/颗粒均先画入载波区底图）重新实测同样 6+2 张全部零误码**，验证了「底图装饰在载波之下可与载波共存」。**暖色系 + 前 10 首可读曲目列表画入载波区底图版本重新实测同样 6+2 张全部零误码**（另专项测试满不透明常规字号/大字块文字在载波区底图内 PNG/JPEG70/1080 宽 JPEG70 共 9/9 通过）。随后按用户反馈修正：曲目文字改为居中并加大字号（46px），`MusicStealthCarrier` 增加偏置预补偿 + `A_L=11`，解码端候选维度下限 61→21；最终 500 首 6 张图 + 单分片 2 张 + 小歌单 4/10/20/40 首各自 PNG 与 1080 宽 JPEG70 全部零误码，且用户导出的 4 首小歌单海报（`dim=53`，帧长 133）已可正确解出。**批量导出全 8 张分片海报逐张实测**（`BatchCli`，模拟器 ART）：每张 `render≈240~350ms`、PNG 落盘≈2s，8 张 PNG 原图与各自 1080 宽 JPEG70 全部 `EXACT=true`。酷狗补全用 `KgHydrateTest` 在模拟器实测真实 hash `b3a52a7a958bf0aed0ebfba2e9a818b7` 解析出 `title=晴天 / artist=周杰伦 / cover=imge.kugou.com/stdmusic/240/...jpg`。
+
 ## 九、已知限制与待完成
 
-- 「下载」「分享」「下载设置」「推荐黑名单」「导入歌单」目前是占位入口，点击只提示未完成。
+- 「下载」「下载设置」「推荐黑名单」以及「导入歌单 → 解析平台歌单链接」目前是占位入口，点击只提示未开放（二维码分享、多海报批量导出与相册二维码导入已实现；wy/tx/kg 导入后元数据自动补全，kw/mg 暂保留 ID 标题）。
 - 音效已做两阶段（10 段图形 + 参数 EQ / 场景预设 / 虚拟低音 / 展宽 / 交叉馈送 / 人声消除 / 混响 /
   响度两段式 / 真峰限幅 / 按设备记忆 / 系统音效让位 / 预设导入导出），HRTF 与车载噪声补偿未做，
   见 `design-sound-effects.md`。
@@ -439,6 +494,8 @@
 | 12-24 | 图标/播放按钮/玻璃化视觉统一 + 自定义歌单封面 + 播放页标签行修复：① 音乐功能图标统一 24vp / 1.8dp / round-cap 线性风格并按层级用 `ui_text_primary/secondary/tertiary` 与 `?attr/uiAccent` 着色，播放/暂停/下一首改音乐专属 `ic_music_play_fill/pause/next`，跳 Mine 改人形 `ic_music_user`，`bg_music_play_round` 改 `uiAccentSoft` 柔和浅雾底、辅助圆钮统一 `bg_music_action_circle`，首页推荐/三连/宝藏小卡与乐库分组统一 `GlassSurface.card/listRow`。② 自建歌单支持自定义封面（相册上传裁剪 512×512 存 `FileUtils.getRootPath()/playlist_covers/`、选用歌单内歌曲封面、恢复默认），详情页大封面与我的页行同步，复用 `CustomPlaylist.cover`。③ 播放页封面 `music_player_cover` 300dp→220dp，作者/音质/来源/歌词/引擎行完整显示不遮挡；音质/来源弹窗与标签芯片改 `bg_music_glass_sheet`（不透明 `@color/ui_surface` 防透字）+ `bg_music_ch_label_chip` + 主题色勾选圈 `bg_check_circle_on/off` |
 | 12-24 | 向上抽屉玻璃质感统一与圆角修复：全部 17 个 `music_*_sheet.xml` 面板统一为半透明玻璃（`music_sheet_glass_bg` 日 95%/夜 88% + 1dp `?attr/uiAccentIndicatorStroke` + 顶部高光 + 28dp 顶圆角，`bg_music_sheet`/`bg_music_glass_sheet` 定义一致）；新增全屏暗底（根 LinearLayout `#66000000`、scrim 透明）消除顶部两圆角缺口透出未压暗播放页内容的「奇怪填充色」，播放页歌单面板 `music_playlist_panel.xml` 同理以 `playlistPanelRoot` 随 `showPanel`/`hidePanel` 切换暗底；勾选圈统一 `bg_check_circle_on/off` 主题色；`bg_music_ch_label_chip` 加顶部高光；播放页 `btnDetail` 三点图标 `ic_music_more_vertical_new`/`ic_music_more_vert` 圆点放大拉开与相邻图标等高 |
 | 12-24 | 音乐板块备份与同步：新增 `MusicBackupUtil` 按白名单导出/导入音乐全部 SharedPreferences（音乐源、听歌数据、自建/收藏歌单、喜欢、最近、歌词/音效/播放等 25 个 SP）为 JSON，覆盖式恢复 + 语义统计 + 格式校验；设置页新增「备份与同步」分组（备份音乐数据 / 从备份恢复），走 `ACTION_CREATE_DOCUMENT`/`ACTION_OPEN_DOCUMENT` 与二次确认，恢复后 `loadSources()` 重载音源 |
+| 12-25 | 歌单二维码分享与相册导入：新增 `music/qr/`（`MusicQrCodec` Base45+zlib+varint+CRC32 上限 500 首分片协议、`MusicQrMultiDecoder` 定位角三元组仿射采样多码识别绕开 ZXing 3.3.0 Detector 高版本漏解、`MusicQrPoster` 整数像素模块海报自校验绘制、`MusicQrTrackHydrator` wy/tx 后台元数据补全）与同包 `MusicQrTransferController`；「我的 → 导入歌单」改向上抽屉（相册二维码导入 + 平台链接解析「即将支持」占位），自建歌单/平台歌单/喜欢三处「分享」接海报预览抽屉（保存相册 `Pictures/MBox` 或 FileProvider 发送）；6 个 JUnit 用例通过 |
+| 12-26 | 方案 4 隐形艺术海报原型：新增 `MusicStealthSpec`/`MusicStealthCarrier`/`MusicStealthPoster`/`MusicStealthDecoder`（EC H + 固定 137 网格居中子矩阵 + 亮度/色度正交正弦载波 + 4 黑胶锚点单应定位，解码亮度优先三级策略抗 JPEG 4:2:0 色度衰减）；`MusicQrCodec` 新增自定义分片目标长度与 EC H 维度上限重载；`MusicQrTransferController` 分享改为生成带真实封面与前 3 首曲目信息的隐形海报（**原型暂只导出第 1 片**，摘要如实提示），导入先隐形后白底多码双模兼容、`DECODE_MAX_SIDE` 提至 3200；修复 ZXing `Decoder.decode` 原地 unmask 污染矩阵与载波像素漏写 alpha 两处坑；10 个单测全过，模拟器相册 PNG/JPEG 多档压缩/缩放下实测零误码，单分片海报 CRC32 与 60 首 ID 全对；同日按用户反馈改版为「去卡片化全幅底图 + 先画底图再叠载波」（标题水印/同心环/声波折线/丝带/颗粒画入载波区底图），重新实测 8 张图仍全部零误码；再按用户要求改为暖色系三套调色板 + 前 10 首曲目列表画入载波区底图 + 内容种子受控随机构图，重新实测 8 张图仍全部零误码；修复小歌单低版本二维码解码维度下限（61→21）导入失败问题；曲目文字改居中并放大（46px），载波嵌入加偏置预补偿 + `A_L=11` 抗文字干扰，大小歌单 PNG/1080 JPEG70 全通过；已开放多海报批量导出与酷狗元数据补全；解除 500 首上限（按 64 片/容量上限优雅截断）；新增「屏幕对传」独立玩法（方案 3 时间频闪互补帧 + 摄像头实时解码 + 锚点检测/极性重试，模拟器合成相机画面全量验证通过） |
 
 ## 十一、构建验证
 

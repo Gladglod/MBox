@@ -25,6 +25,14 @@
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <!-- 长按加速「右滑固定倍速」的触感反馈 -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 屏幕对传（时间频闪）接收端实时摄像头解码 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
 
     <!-- targetSdk 30+ 包可见性：音效能力探测用 resolveActivity 查这些入口，
          不声明则一律返回 null（表现为「未探测到」，不会误报支持） -->
@@ -97,6 +105,14 @@
             android:name=".ui.activity.music.AudioPlayerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:launchMode="singleTop" />
+        <activity
+            android:name=".ui.activity.music.MusicAirSendActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.activity.music.MusicAirReceiveActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".ui.activity.vod.DetailActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
