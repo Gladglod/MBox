@@ -311,4 +311,69 @@ public class MusicQrCodecTest {
             }
         }
     }
+
+    @Test
+    public void playlistRefRoundTripAndShardAssemblerDispatch() {
+        MusicQrCodec.PlaylistRef ref = new MusicQrCodec.PlaylistRef(
+                "wy", "3778678", "华语流行精选 · 2026 温柔治愈系",
+                "MBox 音乐馆", "https://p1.music.126.net/abcdef/240.jpg",
+                128, 9876543L, "https://music.163.com/#/playlist?id=3778678");
+        MusicQrCodec.EncodeResult result = MusicQrCodec.encodePlaylistRef(
+                ref, MusicStealthSpec.TARGET_SHARD_CHARS, MusicStealthSpec.SPAN);
+        assertEquals(1, result.shardCount());
+        String frame = result.frames.get(0);
+        assertTrue(MusicQrCodec.isShardFrame(frame));
+
+        MusicQrCodec.ShardAssembler assembler = new MusicQrCodec.ShardAssembler();
+        assertTrue(assembler.add(frame));
+        assertTrue(assembler.isComplete());
+        assertTrue(assembler.isPlaylistRef());
+        MusicQrCodec.PlaylistRef got = assembler.decodePlaylistRef();
+        assertEquals(ref.platform, got.platform);
+        assertEquals(ref.id, got.id);
+        assertEquals(ref.name, got.name);
+        assertEquals(ref.author, got.author);
+        assertEquals(ref.cover, got.cover);
+        assertEquals(ref.total, got.total);
+        assertEquals(ref.playCount, got.playCount);
+        assertEquals(ref.url, got.url);
+        // 曲目清单解码路径应拒绝引用帧
+        try {
+            assembler.decodeTracks();
+            fail("track list decoder must reject playlist ref");
+        } catch (IllegalArgumentException expected) {
+        }
+
+        // 各平台 + 非规范 id（32hex / 字母数字混排）+ 空字段
+        for (String[] pair : new String[][]{
+                {"kg", "b3a52a7a958bf0aed0ebfba2e9a818b7"},
+                {"tx", "003XmmZO3OMAC9"},
+                {"kw", "123456"},
+                {"mg", "PL-ABC-2026"}}) {
+            MusicQrCodec.PlaylistRef r = new MusicQrCodec.PlaylistRef(
+                    pair[0], pair[1], "歌单 " + pair[0], "", "", 42, 0, "");
+            MusicQrCodec.ShardAssembler a = new MusicQrCodec.ShardAssembler();
+            a.add(MusicQrCodec.encodePlaylistRef(r, MusicStealthSpec.TARGET_SHARD_CHARS,
+                    MusicStealthSpec.SPAN).frames.get(0));
+            assertTrue(a.isPlaylistRef());
+            MusicQrCodec.PlaylistRef d = a.decodePlaylistRef();
+            assertEquals(r.platform, d.platform);
+            assertEquals(r.id, d.id);
+            assertEquals(r.name, d.name);
+            assertEquals("", d.url);
+        }
+    }
+
+    @Test
+    public void trackListShardAssemblerIsNotMisdetectedAsPlaylistRef() {
+        List<MusicTrack> tracks = realisticTracks(12);
+        MusicQrCodec.ShardAssembler a = new MusicQrCodec.ShardAssembler();
+        for (String frame : MusicQrCodec.encode(tracks, MusicStealthSpec.TARGET_SHARD_CHARS,
+                MusicStealthSpec.SPAN).frames) {
+            a.add(frame);
+        }
+        assertTrue(a.isComplete());
+        assertFalse(a.isPlaylistRef());
+        assertSameTracks(tracks, a.decodeTracks());
+    }
 }

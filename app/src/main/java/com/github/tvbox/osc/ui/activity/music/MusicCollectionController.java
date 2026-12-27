@@ -4,6 +4,10 @@ import com.github.tvbox.osc.util.ThemeUtil;
 import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.view.Gravity;
+import android.view.Window;
 import android.graphics.Typeface;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -27,6 +31,8 @@ import com.github.tvbox.osc.music.MusicTrack;
 import com.github.tvbox.osc.music.PlayHistory;
 import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
+import com.github.tvbox.osc.music.qr.MusicQrCodec;
+import com.github.tvbox.osc.music.qr.MusicSongSharePoster;
 import com.github.tvbox.osc.ui.dialog.RenamePlaylistDialog;
 import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.github.tvbox.osc.ui.widget.MusicCoverView;
@@ -219,7 +225,12 @@ final class MusicCollectionController {
         host.findViewById(R.id.btnPltShare).setOnClickListener(v -> {
             CustomPlaylist playlist = findCustomPlaylist(loadCustomPlaylists(), host.currentPlaylistId);
             if (playlist != null) {
-                host.qrTransferController.shareTracks(playlist.name, playlistTracks(host.currentPlaylistId));
+                List<MusicTrack> tracks = playlistTracks(host.currentPlaylistId);
+                String cover = TextUtils.isEmpty(playlist.cover)
+                        ? host.firstCoveredTrackCover(tracks) : playlist.cover;
+                host.qrTransferController.share(new MusicQrTransferController.ShareSpec(
+                        playlist.name, "", host.getString(R.string.music_qr_source_self),
+                        cover, tracks, null));
             }
         });
         host.findViewById(R.id.btnPltSearch).setOnClickListener(v ->
@@ -511,8 +522,26 @@ final class MusicCollectionController {
 
     void initCollectionDetailPage() {
         host.findViewById(R.id.btnColBack).setOnClickListener(v -> host.showPage(host.collectionReturnPage, true));
-        host.findViewById(R.id.btnColShare).setOnClickListener(v ->
-                host.qrTransferController.shareTracks(host.collectionTitle, host.collectionTracks));
+        host.findViewById(R.id.btnColShare).setOnClickListener(v -> {
+            if (host.collectionOrigin == AudioPlayerActivity.COLLECTION_PLAYLIST
+                    && host.collectionPlaylist != null) {
+                MusicPlaylist pl = host.collectionPlaylist;
+                String cover = TextUtils.isEmpty(host.collectionCover) ? pl.cover : host.collectionCover;
+                String source = PlatformApi.displayName(pl.platform);
+                MusicQrCodec.PlaylistRef ref = new MusicQrCodec.PlaylistRef(
+                        pl.platform, pl.id, pl.name,
+                        host.collectionAuthor, cover,
+                        pl.total > 0 ? pl.total : host.collectionTracks.size(), pl.playCount,
+                        MusicSongSharePoster.playlistPageUrl(pl.platform, pl.id));
+                host.qrTransferController.share(new MusicQrTransferController.ShareSpec(
+                        pl.name, host.collectionAuthor, source, cover, host.collectionTracks, ref));
+            } else {
+                host.qrTransferController.share(new MusicQrTransferController.ShareSpec(
+                        host.collectionTitle, host.collectionSubtitle,
+                        host.getString(R.string.music_qr_source_curated), host.collectionCover,
+                        host.collectionTracks, null));
+            }
+        });
         host.findViewById(R.id.btnColPlay).setOnClickListener(v -> {
             if (host.collectionOrigin == AudioPlayerActivity.COLLECTION_PLAYLIST && host.collectionPlaylist != null) {
                 addRecentPlaylist(host.collectionPlaylist);
@@ -1482,8 +1511,13 @@ final class MusicCollectionController {
         host.findViewById(R.id.btnFavMenu).setOnClickListener(v -> showFavoriteMenuSheet());
         host.findViewById(R.id.btnFavPlay).setOnClickListener(v ->
                 host.playCollection(favoriteTracks(), 0));
-        host.findViewById(R.id.btnFavShare).setOnClickListener(v ->
-                host.qrTransferController.shareTracks(host.getString(R.string.music_fav_title), favoriteTracks()));
+        host.findViewById(R.id.btnFavShare).setOnClickListener(v -> {
+            List<MusicTrack> tracks = favoriteTracks();
+            host.qrTransferController.share(new MusicQrTransferController.ShareSpec(
+                    host.getString(R.string.music_fav_title), "",
+                    host.getString(R.string.music_qr_source_fav),
+                    host.firstCoveredTrackCover(tracks), tracks, null));
+        });
         host.findViewById(R.id.btnFavSearch).setOnClickListener(v ->
                 host.searchController.openSearchPage(AudioPlayerActivity.SEARCH_SCOPE_FAVORITE, "", ""));
         host.findViewById(R.id.btnFavBatch).setOnClickListener(v ->
@@ -2169,6 +2203,102 @@ final class MusicCollectionController {
         buildPlaylistBatchPage();
     }
 
+
+    /**
+     * 播放页左上角：从左向右滑出的歌单抽屉，分组列出自建歌单与收藏歌单，点击即播放。
+     */
+    void showPlaylistDrawer() {
+        final Dialog dialog = new Dialog(host);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.music_playlist_drawer);
+        dialog.setCanceledOnTouchOutside(true);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setGravity(Gravity.START);
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            window.setWindowAnimations(R.style.LeftDrawerDialogAnim);
+        }
+        // 面板宽度约 82% 屏宽，右侧留出可点遮罩
+        View panel = dialog.findViewById(R.id.playlistDrawerPanel);
+        int screenW = host.getResources().getDisplayMetrics().widthPixels;
+        if (panel != null) {
+            ViewGroup.LayoutParams lp = panel.getLayoutParams();
+            lp.width = Math.round(screenW * 0.82f);
+            panel.setLayoutParams(lp);
+        }
+        final int loadToken = ++host.collectionLoadToken;
+        dialog.findViewById(R.id.playlistDrawerScrim).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.btnPlaylistDrawerClose).setOnClickListener(v -> dialog.dismiss());
+
+        LinearLayout selfBox = dialog.findViewById(R.id.playlistDrawerSelf);
+        LinearLayout collectBox = dialog.findViewById(R.id.playlistDrawerCollect);
+        TextView selfEmpty = dialog.findViewById(R.id.tvPlaylistDrawerSelfEmpty);
+        TextView collectEmpty = dialog.findViewById(R.id.tvPlaylistDrawerCollectEmpty);
+
+        List<CustomPlaylist> self = loadCustomPlaylists();
+        selfEmpty.setVisibility(self.isEmpty() ? View.VISIBLE : View.GONE);
+        for (final CustomPlaylist playlist : self) {
+            String cover = !TextUtils.isEmpty(playlist.cover)
+                    ? playlist.cover : host.firstCoveredTrackCover(playlist.tracks);
+            selfBox.addView(buildDrawerRow(selfBox, playlist.name,
+                    host.getString(R.string.music_playlist_track_count, playlist.tracks.size()),
+                    cover, playlist.name, v -> {
+                        dialog.dismiss();
+                        List<MusicTrack> tracks = playlistTracks(playlist.id);
+                        if (tracks.isEmpty()) host.toast(host.getString(R.string.music_playlist_empty));
+                        else host.playCollection(tracks, 0);
+                    }));
+        }
+
+        List<MusicPlaylist> collected = loadStoredPlaylists(AudioPlayerActivity.PREF_COLLECT_PLAYLISTS);
+        collectEmpty.setVisibility(collected.isEmpty() ? View.VISIBLE : View.GONE);
+        for (final MusicPlaylist playlist : collected) {
+            String platform = PlatformApi.displayName(playlist.platform);
+            String meta = playlist.total > 0
+                    ? host.getString(R.string.music_playlist_track_count, playlist.total) : "";
+            if (!TextUtils.isEmpty(platform) && !TextUtils.isEmpty(meta)) meta = platform + " · " + meta;
+            else if (!TextUtils.isEmpty(platform)) meta = platform;
+            collectBox.addView(buildDrawerRow(collectBox, playlist.name, meta,
+                    playlist.cover, playlist.name, v -> {
+                        host.toast(host.getString(R.string.music_playlist_drawer_loading));
+                        PlatformApi.playlistSongs(playlist, new PlatformApi.SongCallback() {
+                            @Override
+                            public void onResult(List<MusicTrack> songs) {
+                                if (loadToken != host.collectionLoadToken || !dialog.isShowing()) return;
+                                dialog.dismiss();
+                                if (songs == null || songs.isEmpty()) {
+                                    host.toast(host.getString(R.string.music_playlist_empty));
+                                } else {
+                                    host.playCollection(songs, 0);
+                                }
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (loadToken != host.collectionLoadToken || !dialog.isShowing()) return;
+                                host.toast(host.getString(R.string.music_list_failed,
+                                        TextUtils.isEmpty(message) ? "请求失败" : message));
+                            }
+                        });
+                    }));
+        }
+        dialog.show();
+    }
+
+    private View buildDrawerRow(LinearLayout parent, String name, String meta,
+                                String coverUrl, String coverLabel, View.OnClickListener onClick) {
+        View row = host.getLayoutInflater().inflate(R.layout.item_music_playlist_row, parent, false);
+        ((TextView) row.findViewById(R.id.tvPlaylistName)).setText(name);
+        ((TextView) row.findViewById(R.id.tvPlaylistCount)).setText(meta);
+        MusicCoverView cover = row.findViewById(R.id.ivPlaylistCover);
+        cover.setLabel(coverLabel);
+        cover.setCornerRadiusDp(10);
+        if (!TextUtils.isEmpty(coverUrl)) cover.setCoverUrl(coverUrl);
+        row.setOnClickListener(onClick);
+        return row;
+    }
     void closePlaylistBatchPage() {
         host.showPage(AudioPlayerActivity.PAGE_MINE, true);
         buildMinePage();

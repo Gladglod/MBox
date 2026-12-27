@@ -223,7 +223,8 @@ public final class PlatformApi {
                         }
                     }, callback);
         } else if (WY.equals(platform)) {
-            get("https://music.163.com/api/search/get?s=" + encode(word) + "&type=1&limit=" + SEARCH_PAGE_SIZE
+            // /api/search/get 的 album 已不再返回 picUrl（只有 picId），改用 /api/cloudsearch/pc 取 al.picUrl
+            get("https://music.163.com/api/cloudsearch/pc?s=" + encode(word) + "&type=1&limit=" + SEARCH_PAGE_SIZE
                             + "&offset=" + Math.max(0, page - 1) * SEARCH_PAGE_SIZE,
                     "https://music.163.com/", new Parser() {
                         @Override
@@ -675,7 +676,7 @@ public final class PlatformApi {
     }
 
     /** 在搜索结果里挑同名（或高度相似）且歌手对得上的那首 */
-    private static MusicTrack pickSameSong(List<MusicTrack> songs, String title, String artist) {
+    public static MusicTrack pickSameSong(List<MusicTrack> songs, String title, String artist) {
         if (songs == null || songs.isEmpty()) return null;
         MusicTrack loose = null;
         for (MusicTrack song : songs) {
@@ -1576,6 +1577,12 @@ public final class PlatformApi {
                 // 歌单详情（pl.svc）的封面字段叫 albumpic / musicPic
                 if (TextUtils.isEmpty(cover)) cover = item.optString("albumpic");
                 if (TextUtils.isEmpty(cover)) cover = item.optString("musicPic");
+                // 搜索/榜单的 web_albumpic_short 是相对路径（如 120/s4s15/47/939624580.jpg），补上域名前缀，
+                // 否则 Glide 会当成本地文件路径加载报 ENOENT
+                if (!TextUtils.isEmpty(cover) && !cover.startsWith("http://") && !cover.startsWith("https://")) {
+                    if (cover.startsWith("/")) cover = cover.substring(1);
+                    cover = "http://img1.kuwo.cn/star/albumcover/" + cover;
+                }
                 out.add(MusicTrack.platform(id, title, singer, album, KW).withCover(cover));
             } catch (Throwable ignored) {
             }

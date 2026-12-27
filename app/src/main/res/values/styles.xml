@@ -80,6 +80,12 @@
         <item name="android:windowExitAnimation">@anim/sheet_out</item>
     </style>
 
+    <!-- 左侧滑出抽屉（自建/收藏歌单选择）的窗口进出动效 -->
+    <style name="LeftDrawerDialogAnim">
+        <item name="android:windowEnterAnimation">@anim/drawer_in</item>
+        <item name="android:windowExitAnimation">@anim/drawer_out</item>
+    </style>
+
     <style name="epg_window_btn">
         <item name="android:gravity">center</item>
         <item name="android:background">@drawable/item_bg_selector_right</item>

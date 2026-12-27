@@ -261,6 +261,7 @@ public class AudioPlayerActivity extends BaseActivity {
     static final int REQUEST_MUSIC_BACKUP_IMPORT = 0x65;
     static final int REQUEST_QR_IMAGE_IMPORT = 0x66;
     static final int REQUEST_AIR_RECEIVE = 0x67;
+    static final int REQUEST_COVER_PICK = 0x68;
 
     static final String[] QUALITIES = {"128k", "320k", "flac", "flac24bit"};
     private static final String[] QUALITY_LABELS = {"128k", "320k", "FLAC", "FLAC 24bit"};
@@ -405,6 +406,7 @@ public class AudioPlayerActivity extends BaseActivity {
     private TextView tvQualityChip;
     private TextView tvSourceChip;
     private View btnFav;
+    private ImageView btnSongShare;
     ImageView ivFavIcon;
     TextView tvFullLyric;
     // 歌词页
@@ -451,9 +453,13 @@ public class AudioPlayerActivity extends BaseActivity {
     TextView tvCommentSub;
     TextView btnCommentHot;
     TextView btnCommentNew;
+    TextView tvCommentPlatform;
     View commentFooterView;
     MusicTrack commentTrack;
     String commentKey = "";
+    String commentPlatform = "";
+    String commentSongId = "";
+    int commentMatchToken;
     int commentToken;
     boolean commentHot = true;
     boolean commentAutoFallback = true;
@@ -1285,6 +1291,7 @@ public class AudioPlayerActivity extends BaseActivity {
         tvQualityChip = findViewById(R.id.tvQualityChip);
         tvSourceChip = findViewById(R.id.tvSourceChip);
         btnFav = findViewById(R.id.btnFav);
+        btnSongShare = findViewById(R.id.btnSongShare);
         ivFavIcon = findViewById(R.id.ivFavIcon);
         tvFullLyric = findViewById(R.id.tvFullLyric);
 
@@ -1675,8 +1682,8 @@ public class AudioPlayerActivity extends BaseActivity {
         btnPlaylist.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                // 左上角改为进入「我的」：自建歌单 + 收藏歌单
-                showPage(PAGE_MINE, true);
+                // 左上角：从左向右展开歌单抽屉，列出自建歌单与收藏歌单供选择播放
+                collectionController.showPlaylistDrawer();
             }
         });
         btnComment.setOnClickListener(new View.OnClickListener() {
@@ -1733,6 +1740,12 @@ public class AudioPlayerActivity extends BaseActivity {
             public void onClick(View v) {
                 MusicTrack track = currentTrack();
                 if (track != null) collectionController.toggleFavorite(track);
+            }
+        });
+        btnSongShare.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                qrTransferController.shareCurrentSong();
             }
         });
         btnPanelAdd.setOnClickListener(new View.OnClickListener() {
@@ -3517,6 +3530,9 @@ public class AudioPlayerActivity extends BaseActivity {
                 if (!engineReusedOnRestore || !homeLoaded || libraryGroups.isEmpty()) {
                     homeController.refreshPlatformSections();
                 }
+                // 复用引擎跳过整页重建时，initHome 在无源阶段画上的「还没检测到可用音源」会残留；
+                // 无论是否重建，都按当前音源状态独立刷新一次这条提示
+                homeController.updateLibrarySourceHint();
                 if (pendingLxIndex >= 0) {
                     int index = pendingLxIndex;
                     boolean auto = pendingLxAutoPlay;
@@ -3542,6 +3558,7 @@ public class AudioPlayerActivity extends BaseActivity {
                 tvEngineDetail.setText(TextUtils.isEmpty(message)
                         ? getString(R.string.audio_engine_failed) : message);
                 renderSourceRows(null);
+                homeController.updateLibrarySourceHint();
                 if (pending >= 0 && pending == currentIndex) {
                     handleResolveFailed(currentTrack(), pending, getString(R.string.music_no_source));
                 }
@@ -4176,6 +4193,10 @@ public class AudioPlayerActivity extends BaseActivity {
         }
         if (requestCode == REQUEST_AIR_RECEIVE) {
             if (resultCode == RESULT_OK && data != null) qrTransferController.handleAirReceiveResult(data);
+            return;
+        }
+        if (requestCode == REQUEST_COVER_PICK) {
+            if (resultCode == RESULT_OK && data != null) qrTransferController.handleCoverPickResult(data);
             return;
         }
         if (requestCode == REQUEST_PICK_SOURCE) {

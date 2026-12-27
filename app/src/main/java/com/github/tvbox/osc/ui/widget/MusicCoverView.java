@@ -116,6 +116,7 @@ public class MusicCoverView extends View {
 
     private static final Pattern KG_SIZE_DIR = Pattern.compile("/(120|150|200|240|300|400)(?=/)");
     private static final Pattern KW_JPG_SUFFIX = Pattern.compile("_\\d+(?=\\.jpg)");
+    private static final Pattern KW_ALBUM_SIZE = Pattern.compile("/(120|300|400)(?=/)");
     private static final Pattern TX_IMAGE_VIEW = Pattern.compile("w/\\d+/h/\\d+");
     private static final Pattern TX_PATH_TAIL = Pattern.compile("/\\d+(\\?.*)?$");
 
@@ -289,11 +290,18 @@ public class MusicCoverView extends View {
             if (lower.contains("kgimg.com") || lower.contains("kugou.com")) {
                 String spec = targetPx <= 200 ? "300" : (targetPx <= 380 ? "400" : "500");
                 if (url.contains("{size}")) return url.replace("{size}", spec);
-                return KG_SIZE_DIR.matcher(url).replaceAll(spec);
+                // KG_SIZE_DIR 匹配的是「/尺寸」（前瞻 / 不消耗后面的斜杠），替换时必须补回前导 /
+                // 否则 http://imge.kugou.com/stdmusic/240/... 会变成 .../stdmusic300/... 导致 404
+                return KG_SIZE_DIR.matcher(url).replaceAll("/" + spec);
             }
-            if (lower.contains("kuwo.cn") && lower.endsWith(".jpg")) {
+            if (lower.contains("kuwo.cn")) {
+                String spec = targetPx <= 200 ? "300" : (targetPx <= 380 ? "400" : "500");
+                // 酷我歌曲封面目录段 /120/（搜索 web_albumpic_short 补前缀后、歌单详情 albumpic）升到 300/400/500
+                if (lower.contains("/albumcover/")) {
+                    return KW_ALBUM_SIZE.matcher(url).replaceFirst("/" + spec);
+                }
                 // 酷我歌单后缀 _120 才是真 120px，_500 服务端上限也是 300；统一 _500 让列表/网格共享同一张最优源图
-                if (KW_JPG_SUFFIX.matcher(url).find()) {
+                if (lower.endsWith(".jpg") && KW_JPG_SUFFIX.matcher(url).find()) {
                     return KW_JPG_SUFFIX.matcher(url).replaceFirst("_500");
                 }
                 return url;

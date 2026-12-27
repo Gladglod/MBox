@@ -247,6 +247,20 @@
     android:tint="@color/ui_text_secondary" />
                 </LinearLayout>
 
+                <ImageView
+                    android:id="@+id/btnSongShare"
+                    android:layout_width="@dimen/vs_100"
+                    android:layout_height="@dimen/vs_100"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/music_song_share"
+                    android:focusable="true"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_music_share"
+                    android:tint="@color/ui_text_primary" />
+
                 <View
                     android:layout_width="0dp"
                     android:layout_height="1dp"

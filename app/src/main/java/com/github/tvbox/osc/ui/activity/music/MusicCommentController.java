@@ -2,19 +2,26 @@ package com.github.tvbox.osc.ui.activity.music;
 
 import com.github.tvbox.osc.util.ThemeUtil;
 import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.music.MusicTrack;
 import com.github.tvbox.osc.music.api.MusicComment;
 import com.github.tvbox.osc.music.api.MusicCommentApi;
 import com.github.tvbox.osc.music.api.PlatformApi;
-import com.github.tvbox.osc.ui.widget.GlassSurface;
 import com.bumptech.glide.Glide;
+import java.util.List;
 
 /** 播放页歌曲评论抽屉；由 AudioPlayerActivity 持有，共享其播放器、页面路由与状态。 */
 final class MusicCommentController {
@@ -38,6 +45,9 @@ final class MusicCommentController {
         }
         host.commentTrack = track;
         host.commentKey = track.source + ":" + track.id;
+        host.commentPlatform = track.source;
+        host.commentSongId = track.id;
+        host.commentMatchToken++;
         host.commentHot = true;
         host.commentAutoFallback = true;
         host.commentPage = 1;
@@ -53,12 +63,15 @@ final class MusicCommentController {
         host.tvCommentSub = dialog.findViewById(R.id.tvCommentSub);
         host.btnCommentHot = dialog.findViewById(R.id.btnCommentHot);
         host.btnCommentNew = dialog.findViewById(R.id.btnCommentNew);
+        host.tvCommentPlatform = dialog.findViewById(R.id.tvCommentPlatform);
         host.tvCommentSong.setText(track.title);
         host.tvCommentSub.setText(track.artist + " · " + PlatformApi.displayName(track.source));
+        updatePlatformLabel();
         dialog.findViewById(R.id.commentScrim).setOnClickListener(v -> dialog.dismiss());
         dialog.findViewById(R.id.btnCommentClose).setOnClickListener(v -> dialog.dismiss());
         host.btnCommentHot.setOnClickListener(v -> switchCommentTab(true));
         host.btnCommentNew.setOnClickListener(v -> switchCommentTab(false));
+        dialog.findViewById(R.id.btnCommentPlatform).setOnClickListener(v -> showPlatformDropdown(v));
         updateCommentTabs();
         host.commentScroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
             @Override
@@ -76,8 +89,10 @@ final class MusicCommentController {
                 host.commentDialog = null;
                 host.commentList = null;
                 host.commentScroll = null;
+                host.tvCommentPlatform = null;
                 host.commentFooterView = null;
                 host.commentToken++;
+                host.commentMatchToken++;
             }
         });
         loadCommentPage(true);
@@ -89,6 +104,9 @@ final class MusicCommentController {
         if (track == null || track.isLocal() || TextUtils.isEmpty(track.id)) return;
         host.commentTrack = track;
         host.commentKey = track.source + ":" + track.id;
+        host.commentPlatform = track.source;
+        host.commentSongId = track.id;
+        host.commentMatchToken++;
         host.commentHot = true;
         host.commentAutoFallback = true;
         host.commentPage = 1;
@@ -100,6 +118,7 @@ final class MusicCommentController {
         if (host.tvCommentSub != null) {
             host.tvCommentSub.setText(track.artist + " · " + PlatformApi.displayName(track.source));
         }
+        updatePlatformLabel();
         updateCommentTabs();
         loadCommentPage(true);
     }
@@ -114,21 +133,159 @@ final class MusicCommentController {
         loadCommentPage(true);
     }
 
+    /** 纯文本「最热 | 最新」：选中态主题色加粗，未选中态次色，无胶囊底 */
     void updateCommentTabs() {
         if (host.btnCommentHot == null || host.btnCommentNew == null) return;
-        int primary = ThemeUtil.resolveColor(host, R.color.music_sheet_text_primary);
+        int accent = ThemeUtil.resolveColor(host, R.color.ui_accent);
         int secondary = ThemeUtil.resolveColor(host, R.color.music_sheet_text_secondary);
-        host.btnCommentHot.setBackground(GlassSurface.chip(host, host.commentHot));
-        host.btnCommentNew.setBackground(GlassSurface.chip(host, !host.commentHot));
-        host.btnCommentHot.setTextColor(host.commentHot ? primary : secondary);
-        host.btnCommentNew.setTextColor(host.commentHot ? secondary : primary);
+        host.btnCommentHot.setTextColor(host.commentHot ? accent : secondary);
+        host.btnCommentNew.setTextColor(host.commentHot ? secondary : accent);
+        host.btnCommentHot.setTypeface(null, host.commentHot ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        host.btnCommentNew.setTypeface(null, host.commentHot ? android.graphics.Typeface.NORMAL : android.graphics.Typeface.BOLD);
+    }
+
+    void updatePlatformLabel() {
+        if (host.tvCommentPlatform == null) return;
+        host.tvCommentPlatform.setText(PlatformApi.displayName(host.commentPlatform));
+    }
+
+    /** 左侧平台下拉框：列出全部支持评论的平台，选中后按歌名跨平台匹配曲目再拉评论 */
+    void showPlatformDropdown(View anchor) {
+        final String[] platforms = {PlatformApi.KG, PlatformApi.KW, PlatformApi.TX, PlatformApi.WY, PlatformApi.MG};
+        final String[] labels = new String[platforms.length];
+        int selected = -1;
+        for (int i = 0; i < platforms.length; i++) {
+            labels[i] = PlatformApi.displayName(platforms[i]);
+            if (platforms[i].equals(host.commentPlatform)) selected = i;
+        }
+        int screenWidth = host.getResources().getDisplayMetrics().widthPixels;
+        int width = Math.max(Math.round(screenWidth / 3.2f), host.dp(132));
+        int pad = host.dp(6);
+        int itemHeight = host.dp(44);
+        float corner = host.dp(14);
+
+        FrameLayout panel = new FrameLayout(host);
+        panel.setBackgroundResource(R.drawable.bg_dropdown_menu);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            panel.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), corner);
+                }
+            });
+            panel.setClipToOutline(true);
+        }
+        panel.setPadding(pad, pad, pad, pad);
+        LinearLayout menu = new LinearLayout(host);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        int accent = ThemeUtil.resolveColor(host, R.color.ui_accent);
+        int primary = ThemeUtil.resolveColor(host, R.color.ui_text_primary);
+        final PopupWindow[] popupRef = new PopupWindow[1];
+        for (int i = 0; i < labels.length; i++) {
+            final int index = i;
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(host.dp(14), 0, host.dp(14), 0);
+            row.setMinimumHeight(itemHeight);
+            row.setBackgroundResource(R.drawable.bg_dropdown_item);
+            row.setClickable(true);
+            TextView text = new TextView(host);
+            text.setText(labels[i]);
+            text.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    host.getResources().getDimensionPixelSize(R.dimen.ts_16));
+            text.setTextColor(i == selected ? accent : primary);
+            row.addView(text, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (i == selected) {
+                TextView check = new TextView(host);
+                check.setText("✓");
+                check.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                        host.getResources().getDimensionPixelSize(R.dimen.ts_16));
+                check.setTextColor(accent);
+                row.addView(check, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            row.setOnClickListener(v -> {
+                popupRef[0].dismiss();
+                selectCommentPlatform(platforms[index]);
+            });
+            menu.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        panel.addView(menu);
+        popupRef[0] = new PopupWindow(panel, width, ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popupRef[0].setOutsideTouchable(true);
+        popupRef[0].setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popupRef[0].setAnimationStyle(R.style.MineDropdownPopup);
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        popupRef[0].showAtLocation(anchor, Gravity.TOP | Gravity.START, loc[0], loc[1] + anchor.getHeight() + host.dp(4));
+    }
+
+    /** 切换评论平台：非当前平台先按歌名+歌手搜索匹配出对应平台歌曲 ID，再拉该平台评论 */
+    void selectCommentPlatform(final String platform) {
+        final MusicTrack track = host.commentTrack;
+        if (track == null || platform == null || platform.equals(host.commentPlatform)) return;
+        host.commentPlatform = platform;
+        host.commentMatchToken++;
+        final int token = host.commentMatchToken;
+        updatePlatformLabel();
+        if (host.tvCommentSub != null) {
+            host.tvCommentSub.setText(track.artist + " · " + PlatformApi.displayName(platform));
+        }
+        host.commentAutoFallback = true;
+        if (platform.equals(track.source)) {
+            host.commentSongId = track.id;
+            loadCommentPage(true);
+            return;
+        }
+        host.commentLoading = true;
+        host.commentToken++;
+        if (host.commentList != null) {
+            host.commentList.removeAllViews();
+            host.commentList.addView(buildCommentHint(host.getString(R.string.music_comment_loading)));
+        }
+        final String keyword = TextUtils.isEmpty(track.title) ? "" : track.title;
+        PlatformApi.search(platform, keyword, 1, new PlatformApi.SongCallback() {
+            @Override
+            public void onResult(List<MusicTrack> songs) {
+                if (token != host.commentMatchToken || host.commentDialog == null
+                        || !host.commentDialog.isShowing()) return;
+                MusicTrack matched = PlatformApi.pickSameSong(songs, track.title, track.artist);
+                if (matched == null && songs != null && !songs.isEmpty()) matched = songs.get(0);
+                if (matched == null || TextUtils.isEmpty(matched.id)) {
+                    host.commentLoading = false;
+                    if (host.commentList != null) {
+                        host.commentList.removeAllViews();
+                        host.commentList.addView(buildCommentHint(
+                                host.getString(R.string.music_comment_empty)));
+                    }
+                    return;
+                }
+                host.commentSongId = matched.id;
+                loadCommentPage(true);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (token != host.commentMatchToken || host.commentDialog == null
+                        || !host.commentDialog.isShowing()) return;
+                host.commentLoading = false;
+                if (host.commentList != null) {
+                    host.commentList.removeAllViews();
+                    host.commentList.addView(buildCommentRetry(
+                            host.getString(R.string.music_comment_failed, message == null ? "" : message)));
+                }
+            }
+        });
     }
 
     void loadCommentPage(final boolean reset) {
         if (host.commentDialog == null || !host.commentDialog.isShowing()) return;
         if (host.commentList == null) return;
         final MusicTrack track = host.commentTrack;
-        if (track == null || TextUtils.isEmpty(track.id)) return;
+        if (track == null || TextUtils.isEmpty(host.commentSongId)) return;
         if (!reset && (host.commentLoading || !host.commentHasMore)) return;
         if (reset) {
             host.commentLoading = false;
@@ -143,7 +300,9 @@ final class MusicCommentController {
         final int token = ++host.commentToken;
         final int page = host.commentPage;
         final boolean hot = host.commentHot;
-        MusicCommentApi.comments(track.source, track.id, page, hot,
+        final String platform = host.commentPlatform;
+        final String songId = host.commentSongId;
+        MusicCommentApi.comments(platform, songId, page, hot,
                 new MusicCommentApi.CommentCallback() {
                     @Override
                     public void onResult(MusicCommentApi.CommentPage result) {
@@ -154,7 +313,7 @@ final class MusicCommentController {
                         if (reset) host.commentList.removeAllViews();
                         if (result.total > 0 && host.tvCommentSub != null) {
                             host.tvCommentSub.setText(track.artist + " · "
-                                    + PlatformApi.displayName(track.source) + " · "
+                                    + PlatformApi.displayName(platform) + " · "
                                     + host.getString(R.string.music_comment_count, result.total));
                         }
                         if (result.comments.isEmpty()) {

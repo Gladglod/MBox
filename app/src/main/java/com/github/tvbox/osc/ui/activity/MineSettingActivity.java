@@ -1799,7 +1799,7 @@ public class MineSettingActivity extends BaseActivity {
         addInfoRow("应用名称", new TextProvider() {
             @Override
             public String get() {
-                return "TVBoxOS（手机竖屏版）";
+                return "MBox";
             }
         });
         addInfoRow("版本号", new TextProvider() {

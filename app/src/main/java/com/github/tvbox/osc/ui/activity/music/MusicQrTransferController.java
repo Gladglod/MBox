@@ -24,12 +24,14 @@ import com.bumptech.glide.Glide;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.music.MusicTrack;
 import com.github.tvbox.osc.music.air.AirTransferProtocol;
+import com.github.tvbox.osc.music.api.MusicPlaylist;
 import com.github.tvbox.osc.music.api.PlatformApi;
+import com.github.tvbox.osc.music.qr.MusicCoverPoster;
 import com.github.tvbox.osc.music.qr.MusicQrCodec;
 import com.github.tvbox.osc.music.qr.MusicQrMultiDecoder;
+import com.github.tvbox.osc.music.qr.MusicSongSharePoster;
 import com.github.tvbox.osc.music.qr.MusicQrTrackHydrator;
 import com.github.tvbox.osc.music.qr.MusicStealthDecoder;
-import com.github.tvbox.osc.music.qr.MusicStealthPoster;
 import com.github.tvbox.osc.music.qr.MusicStealthSpec;
 import com.github.tvbox.osc.ui.dialog.RenamePlaylistDialog;
 
@@ -73,6 +75,30 @@ final class MusicQrTransferController {
                 }
             };
     private volatile boolean decoding;
+    /** 分享方式面板中用户自选的背景封面（null 表示使用歌单默认封面） */
+    private Bitmap customCoverBitmap;
+    /** 分享方式面板在选封面返回后重建时携带的分享上下文 */
+    private ShareSpec pendingShareSpec;
+
+    /** 一次分享的完整上下文：标题/描述/来源/默认封面/曲目，或平台官方歌单引用 */
+    static final class ShareSpec {
+        final String title;
+        final String desc;
+        final String sourceLabel;
+        final String coverUrl;
+        final List<MusicTrack> tracks;
+        final MusicQrCodec.PlaylistRef ref;
+
+        ShareSpec(String title, String desc, String sourceLabel, String coverUrl,
+                  List<MusicTrack> tracks, MusicQrCodec.PlaylistRef ref) {
+            this.title = title;
+            this.desc = desc;
+            this.sourceLabel = sourceLabel;
+            this.coverUrl = coverUrl;
+            this.tracks = tracks == null ? new ArrayList<MusicTrack>() : tracks;
+            this.ref = ref;
+        }
+    }
 
     MusicQrTransferController(AudioPlayerActivity host) {
         this.host = host;
@@ -80,6 +106,14 @@ final class MusicQrTransferController {
 
     void release() {
         pendingBatches.clear();
+        recycleCustomCover();
+    }
+
+    private void recycleCustomCover() {
+        if (customCoverBitmap != null && !customCoverBitmap.isRecycled()) {
+            customCoverBitmap.recycle();
+        }
+        customCoverBitmap = null;
     }
 
     // ------------------------------------------------------------------ 导入抽屉与选图
@@ -246,24 +280,34 @@ final class MusicQrTransferController {
             }
         }
 
-        // 找首个完整且能通过魔数/CRC32 校验的批次
+        // 找首个完整且能通过魔数/CRC32 校验的批次（曲目清单或歌单引用）
         List<MusicTrack> completeTracks = null;
+        MusicQrCodec.PlaylistRef completeRef = null;
         String completeBatch = null;
         for (Map.Entry<String, MusicQrCodec.ShardAssembler> entry : pendingBatches.entrySet()) {
             MusicQrCodec.ShardAssembler assembler = entry.getValue();
             if (!assembler.isComplete()) continue;
             try {
-                List<MusicTrack> decoded = assembler.decodeTracks();
-                if (decoded != null && !decoded.isEmpty()) {
-                    completeTracks = decoded;
-                    completeBatch = entry.getKey();
-                    break;
+                if (assembler.isPlaylistRef()) {
+                    MusicQrCodec.PlaylistRef ref = assembler.decodePlaylistRef();
+                    if (ref != null && PlatformApi.isSupported(ref.platform)) {
+                        completeRef = ref;
+                        completeBatch = entry.getKey();
+                        break;
+                    }
+                } else {
+                    List<MusicTrack> decoded = assembler.decodeTracks();
+                    if (decoded != null && !decoded.isEmpty()) {
+                        completeTracks = decoded;
+                        completeBatch = entry.getKey();
+                        break;
+                    }
                 }
             } catch (RuntimeException ignored) {
                 // 凑齐但 CRC 不过：当作无效批次清掉
             }
         }
-        if (completeTracks != null) {
+        if (completeTracks != null || completeRef != null) {
             pendingBatches.remove(completeBatch);
             // 若一次多选了多张海报，其余也完整但本次未导入的批次一并清掉，避免下次误触发
             List<String> otherComplete = new ArrayList<>();
@@ -271,7 +315,8 @@ final class MusicQrTransferController {
                 if (entry.getValue().isComplete()) otherComplete.add(entry.getKey());
             }
             for (String key : otherComplete) pendingBatches.remove(key);
-            showImportTargetSheet(completeTracks);
+            if (completeRef != null) handlePlaylistRef(completeRef);
+            else showImportTargetSheet(completeTracks);
             return;
         }
 
@@ -304,6 +349,21 @@ final class MusicQrTransferController {
     }
 
     // ------------------------------------------------------------------ 导入目标与落库
+
+    /** 平台官方歌单引用：直接按 platform + id 拉起整张歌单详情并加入收藏歌单 */
+    private void handlePlaylistRef(MusicQrCodec.PlaylistRef ref) {
+        MusicPlaylist playlist = new MusicPlaylist(
+                ref.platform, ref.id,
+                TextUtils.isEmpty(ref.name) ? host.getString(R.string.music_qr_poster_title) : ref.name,
+                ref.cover == null ? "" : ref.cover,
+                ref.author == null ? "" : ref.author,
+                Math.max(0, ref.total), Math.max(0L, ref.playCount));
+        host.collectionController.openPlatformCollection(playlist);
+        if (!host.collectionController.isCollectedPlaylist(playlist)) {
+            host.collectionController.toggleCollectedPlaylist(playlist);
+        }
+        host.toast(host.getString(R.string.music_qr_import_ref_done, playlist.name));
+    }
 
     private void showImportTargetSheet(final List<MusicTrack> tracks) {
         final Dialog dialog = host.showBottomSheet(R.layout.music_import_target_sheet);
@@ -458,55 +518,163 @@ final class MusicQrTransferController {
 
     // ------------------------------------------------------------------ 分享二维码海报
 
+    /** 兼容旧调用：由标题 + 曲目构造分享上下文 */
     void shareTracks(String title, List<MusicTrack> tracks) {
-        if (tracks == null || tracks.isEmpty()) {
-            host.toast(host.getString(R.string.music_qr_share_empty));
-            return;
-        }
-        boolean hasPlatformTrack = false;
-        for (MusicTrack track : tracks) {
-            if (isShareableTrack(track)) {
-                hasPlatformTrack = true;
-                break;
-            }
-        }
-        if (!hasPlatformTrack) {
-            host.toast(host.getString(R.string.music_qr_share_empty));
-            return;
-        }
-        showShareModeSheet(title, tracks);
+        share(new ShareSpec(title, "", "", "", tracks, null));
     }
 
-    /** 分享方式选择：隐形艺术海报 / 屏幕对传（两者互不冲突、各自独立） */
-    private void showShareModeSheet(final String title, final List<MusicTrack> tracks) {
+    /** 分享入口：平台官方歌单选「歌单引用」，其余选逐首曲目清单 */
+    void share(ShareSpec spec) {
+        if (spec == null) return;
+        if (spec.ref == null) {
+            boolean hasPlatformTrack = false;
+            for (MusicTrack track : spec.tracks) {
+                if (isShareableTrack(track)) {
+                    hasPlatformTrack = true;
+                    break;
+                }
+            }
+            if (!hasPlatformTrack) {
+                host.toast(host.getString(R.string.music_qr_share_empty));
+                return;
+            }
+        }
+        recycleCustomCover();
+        pendingShareSpec = spec;
+        showShareModeSheet(spec);
+    }
+
+    /** 分享方式选择：可选自定义背景封面 + 隐形艺术海报 / 屏幕对传（两者互不冲突） */
+    private void showShareModeSheet(final ShareSpec spec) {
         final Dialog dialog = host.showBottomSheet(R.layout.music_qr_share_mode_sheet);
         dialog.findViewById(R.id.shareModeScrim).setOnClickListener(v -> dialog.dismiss());
         dialog.findViewById(R.id.btnShareModeCancel).setOnClickListener(v -> dialog.dismiss());
+        // 背景封面行：缩略图 + 更换封面 / 恢复默认
+        final ImageView coverThumb = dialog.findViewById(R.id.ivShareCoverThumb);
+        final TextView coverLabel = dialog.findViewById(R.id.tvShareCoverLabel);
+        final View resetBtn = dialog.findViewById(R.id.btnShareCoverReset);
+        Runnable refreshCoverUi = () -> {
+            if (coverThumb != null) {
+                if (customCoverBitmap != null && !customCoverBitmap.isRecycled()) {
+                    coverThumb.setImageBitmap(customCoverBitmap);
+                    coverLabel.setText(R.string.music_qr_share_cover_custom);
+                    resetBtn.setVisibility(View.VISIBLE);
+                } else {
+                    coverThumb.setImageResource(R.drawable.ic_music_qr);
+                    coverLabel.setText(R.string.music_qr_share_cover_default);
+                    resetBtn.setVisibility(View.GONE);
+                }
+            }
+        };
+        refreshCoverUi.run();
+        dialog.findViewById(R.id.btnSharePickCover).setOnClickListener(v -> {
+            dialog.dismiss();
+            launchCoverPicker();
+        });
+        resetBtn.setOnClickListener(v -> {
+            recycleCustomCover();
+            refreshCoverUi.run();
+        });
         dialog.findViewById(R.id.btnShareModePoster).setOnClickListener(v -> {
             dialog.dismiss();
-            shareTracksAsPoster(title, tracks);
+            shareSpecAsPoster(spec);
         });
         dialog.findViewById(R.id.btnShareModeAir).setOnClickListener(v -> {
             dialog.dismiss();
-            startAirSend(title, tracks);
+            startAirSend(spec);
         });
     }
 
+    private void launchCoverPicker() {
+        Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+        pick.setType("image/*");
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            host.startActivityForResult(
+                    Intent.createChooser(pick, host.getString(R.string.music_qr_share_pick_cover)),
+                    AudioPlayerActivity.REQUEST_COVER_PICK);
+        } catch (ActivityNotFoundException e) {
+            host.toast(host.getString(R.string.music_qr_share_pick_cover_failed));
+        }
+    }
+
+    /** 用户从相册选完背景封面后回调：缩到海报尺寸并回到分享方式面板 */
+    void handleCoverPickResult(Intent data) {
+        Uri uri = data == null ? null : data.getData();
+        if (uri == null) return;
+        new Thread(() -> {
+            Bitmap decoded = null;
+            try {
+                ContentResolver resolver = host.getContentResolver();
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                InputStream in = resolver.openInputStream(uri);
+                if (in == null) return;
+                try {
+                    BitmapFactory.decodeStream(in, null, bounds);
+                } finally {
+                    in.close();
+                }
+                int maxSide = Math.max(bounds.outWidth, bounds.outHeight);
+                int sample = 1;
+                while (maxSide / sample > 2048 && sample < 8) sample *= 2;
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inSampleSize = sample;
+                opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                in = resolver.openInputStream(uri);
+                if (in == null) return;
+                try {
+                    decoded = BitmapFactory.decodeStream(in, null, opts);
+                } finally {
+                    in.close();
+                }
+                if (decoded == null) return;
+                Bitmap finalBm = decoded;
+                host.runOnUiThread(() -> {
+                    if (host.isFinishing() || host.isDestroyed()) {
+                        if (!finalBm.isRecycled()) finalBm.recycle();
+                        return;
+                    }
+                    recycleCustomCover();
+                    customCoverBitmap = finalBm;
+                    if (pendingShareSpec != null) showShareModeSheet(pendingShareSpec);
+                });
+            } catch (Throwable e) {
+                Log.w(TAG, "load custom cover failed", e);
+                if (decoded != null && !decoded.isRecycled()) decoded.recycle();
+                host.runOnUiThread(() -> host.toast(host.getString(R.string.music_qr_share_pick_cover_failed)));
+            }
+        }, "music-qr-cover").start();
+    }
+
+    /** 编码分享内容：平台官方歌单只编一条引用，其余逐首编曲目清单 */
+    private MusicQrCodec.EncodeResult encodeShare(ShareSpec spec) {
+        if (spec.ref != null) {
+            return MusicQrCodec.encodePlaylistRef(
+                    spec.ref, MusicStealthSpec.TARGET_SHARD_CHARS, MusicStealthSpec.SPAN);
+        }
+        return MusicQrCodec.encode(spec.tracks, MusicStealthSpec.TARGET_SHARD_CHARS, MusicStealthSpec.SPAN);
+    }
+
     /** 屏幕对传发送端：只做分片编码（不渲染海报图片），随后拉起全屏频闪发送页 */
-    private void startAirSend(final String title, final List<MusicTrack> tracks) {
-        final String safeTitle = TextUtils.isEmpty(title)
-                ? host.getString(R.string.music_qr_poster_title) : title;
+    private void startAirSend(final ShareSpec spec) {
+        final String safeTitle = TextUtils.isEmpty(spec.title)
+                ? host.getString(R.string.music_qr_poster_title) : spec.title;
         host.toast(host.getString(R.string.music_air_send_preparing));
         new Thread(() -> {
             try {
-                MusicQrCodec.EncodeResult result = MusicQrCodec.encode(
-                        tracks, MusicStealthSpec.TARGET_SHARD_CHARS, MusicStealthSpec.SPAN);
+                MusicQrCodec.EncodeResult result = encodeShare(spec);
                 ArrayList<String> trackLines = new ArrayList<>();
-                for (MusicTrack t : tracks) {
-                    if (t == null || TextUtils.isEmpty(t.title) || t.title.equals(t.id)) continue;
-                    String line = TextUtils.isEmpty(t.artist) ? t.title : t.title + " / " + t.artist;
-                    trackLines.add(line);
-                    if (trackLines.size() >= 10) break;
+                if (spec.ref != null) {
+                    String desc = TextUtils.isEmpty(spec.desc) ? spec.sourceLabel : spec.desc;
+                    if (!TextUtils.isEmpty(desc)) trackLines.add(desc);
+                } else {
+                    for (MusicTrack t : spec.tracks) {
+                        if (t == null || TextUtils.isEmpty(t.title) || t.title.equals(t.id)) continue;
+                        String line = TextUtils.isEmpty(t.artist) ? t.title : t.title + " / " + t.artist;
+                        trackLines.add(line);
+                        if (trackLines.size() >= 10) break;
+                    }
                 }
                 Intent intent = new Intent(host, MusicAirSendActivity.class);
                 intent.putExtra(AirTransferProtocol.EXTRA_TITLE, safeTitle);
@@ -529,25 +697,26 @@ final class MusicQrTransferController {
         }, "music-air-prepare").start();
     }
 
-    private void shareTracksAsPoster(String title, List<MusicTrack> tracks) {
-        final String safeTitle = TextUtils.isEmpty(title)
-                ? host.getString(R.string.music_qr_poster_title) : title;
+    private void shareSpecAsPoster(final ShareSpec spec) {
+        final String safeTitle = TextUtils.isEmpty(spec.title)
+                ? host.getString(R.string.music_qr_poster_title) : spec.title;
+        final Bitmap chosenCover = (customCoverBitmap != null && !customCoverBitmap.isRecycled())
+                ? customCoverBitmap : null;
         host.toast(host.getString(R.string.music_qr_share_generating));
         new Thread(() -> {
             List<Bitmap> previews = new ArrayList<>();
             List<File> files = new ArrayList<>();
-            List<Bitmap> covers = null;
+            Bitmap defaultCover = null;
             try {
-                final MusicQrCodec.EncodeResult result = MusicQrCodec.encode(
-                        tracks, MusicStealthSpec.TARGET_SHARD_CHARS, MusicStealthSpec.SPAN);
+                final MusicQrCodec.EncodeResult result = encodeShare(spec);
                 final int total = result.shardCount();
-                covers = loadCoverBitmaps(tracks, 3);
-                List<String[]> trackMeta = new ArrayList<>();
-                for (MusicTrack track : tracks) {
-                    if (track == null || TextUtils.isEmpty(track.title) || track.title.equals(track.id)) continue;
-                    trackMeta.add(new String[]{track.title, track.artist == null ? "" : track.artist});
-                    if (trackMeta.size() >= 10) break; // 海报中部曲目列表取前 10 首
+                if (chosenCover == null) {
+                    defaultCover = loadPosterCover(spec);
                 }
+                final Bitmap cover = chosenCover != null ? chosenCover : defaultCover;
+                final int trackCount = spec.ref != null
+                        ? spec.ref.total : result.encodedTracks;
+
                 File dir = host.getExternalCacheDir();
                 if (dir == null) dir = host.getCacheDir();
                 File outDir = new File(dir, "qr_share");
@@ -562,11 +731,10 @@ final class MusicQrTransferController {
                     final int page = i + 1;
                     host.runOnUiThread(() -> host.toast(host.getString(
                             R.string.music_qr_share_generating_multi, page, total)));
-                    String badge = String.format(Locale.US, "%02d / %02d", i + 1, total);
-                    String posterSubtitle = host.getString(R.string.music_qr_stealth_poster_subtitle,
-                            result.encodedTracks, badge);
-                    Bitmap poster = MusicStealthPoster.render(
-                            safeTitle, posterSubtitle, badge, trackMeta, covers, footer, result.frames, i);
+                    String badge = total == 1 ? "" : String.format(Locale.US, "%02d / %02d", i + 1, total);
+                    Bitmap poster = MusicCoverPoster.render(
+                            safeTitle, spec.desc, spec.sourceLabel, trackCount,
+                            badge, footer, cover, result.frames, i);
                     try {
                         File file = new File(outDir, "mbox_qr_" + stamp + "_"
                                 + String.format(Locale.US, "%02d", i + 1) + ".png");
@@ -591,7 +759,10 @@ final class MusicQrTransferController {
                     }
                 }
                 String summaryText;
-                if (total == 1) {
+                if (spec.ref != null) {
+                    summaryText = host.getString(R.string.music_qr_stealth_summary_ref,
+                            safeTitle, spec.sourceLabel, Math.max(0, spec.ref.total));
+                } else if (total == 1) {
                     summaryText = host.getString(R.string.music_qr_stealth_summary_complete,
                             safeTitle, result.encodedTracks);
                 } else {
@@ -611,21 +782,111 @@ final class MusicQrTransferController {
                     showSharePreviewDialog(summary, previews, files);
                 });
             } catch (Throwable e) {
-                Log.e(TAG, "stealth poster failed", e);
+                Log.e(TAG, "cover stealth poster failed", e);
                 recyclePreviews(previews);
                 deleteFilesQuietly(files);
                 host.runOnUiThread(() -> host.toast(host.getString(R.string.music_qr_share_failed)));
             } finally {
-                if (covers != null) {
-                    for (Bitmap bm : covers) {
-                        if (bm != null && !bm.isRecycled()) bm.recycle();
-                    }
-                }
+                if (defaultCover != null && !defaultCover.isRecycled()) defaultCover.recycle();
             }
         }, "music-qr-poster").start();
     }
 
+    /** 后台同步拉取歌单默认封面（用户自定义封面优先，其次歌单封面 URL，最后首曲封面） */
+    private Bitmap loadPosterCover(ShareSpec spec) {
+        String url = spec.coverUrl;
+        if (TextUtils.isEmpty(url)) url = host.firstCoveredTrackCover(spec.tracks);
+        if (TextUtils.isEmpty(url)) return null;
+        try {
+            return Glide.with(host.getApplicationContext())
+                    .asBitmap()
+                    .load(url)
+                    .centerCrop()
+                    .submit(1024, 1280)
+                    .get(5, TimeUnit.SECONDS);
+        } catch (Throwable t) {
+            Log.w(TAG, "load poster cover failed: " + t.getMessage());
+            return null;
+        }
+    }
+
     /** 后台线程同步拉取前 maxCount 张不同封面（Glide 缓存与网络栈，超时/失败自动跳过，不阻塞海报生成） */
+    /** 播放页「分享歌曲」：生成单曲海报（封面 + 歌名/歌手/专辑/平台 + 二维码指向平台歌曲歌词页） */
+    void shareCurrentSong() {
+        final MusicTrack track = host.currentTrack();
+        if (track == null) return;
+        final String link = MusicSongSharePoster.songPageUrl(track);
+        if (TextUtils.isEmpty(link)) {
+            host.toast(host.getString(R.string.music_song_share_local));
+            return;
+        }
+        host.toast(host.getString(R.string.music_qr_share_generating));
+        new Thread(() -> {
+            Bitmap poster = null;
+            File file = null;
+            try {
+                Bitmap cover = null;
+                if (!TextUtils.isEmpty(track.cover)) {
+                    try {
+                        cover = Glide.with(host.getApplicationContext())
+                                .asBitmap()
+                                .load(track.cover)
+                                .centerCrop()
+                                .submit(560, 560)
+                                .get(5, TimeUnit.SECONDS);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                String title = TextUtils.isEmpty(track.title) ? "" : track.title;
+                String artist = TextUtils.isEmpty(track.artist) ? "" : track.artist;
+                String album = TextUtils.isEmpty(track.album) ? "" : track.album;
+                String platformLabel = PlatformApi.displayName(track.source);
+                String scanHint = host.getString(R.string.music_song_share_scan);
+                String footer = host.getString(R.string.music_song_share_footer);
+                poster = MusicSongSharePoster.render(title, artist, album, platformLabel,
+                        cover, link, scanHint, footer);
+                if (cover != null && !cover.isRecycled()) cover.recycle();
+
+                File dir = host.getExternalCacheDir();
+                if (dir == null) dir = host.getCacheDir();
+                File outDir = new File(dir, "qr_share");
+                if (!outDir.exists() && !outDir.mkdirs()) outDir = dir;
+                long stamp = System.currentTimeMillis();
+                cleanupOldShareFiles(outDir, stamp);
+                file = new File(outDir, "mbox_song_" + stamp + ".png");
+                FileOutputStream fos = new FileOutputStream(file);
+                try {
+                    poster.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                    fos.flush();
+                } finally {
+                    fos.close();
+                }
+            } catch (Throwable th) {
+                Log.w(TAG, "share current song failed: " + th.getMessage());
+                if (file != null) file.delete();
+                if (poster != null && !poster.isRecycled()) poster.recycle();
+                host.runOnUiThread(() -> host.toast(host.getString(R.string.music_song_share_failed)));
+                return;
+            }
+            final Bitmap finalPoster = poster;
+            final File finalFile = file;
+            host.runOnUiThread(() -> {
+                if (host.isFinishing() || host.isDestroyed()) {
+                    if (finalPoster != null && !finalPoster.isRecycled()) finalPoster.recycle();
+                    return;
+                }
+                String summary = host.getString(R.string.music_song_share_summary,
+                        track.title == null ? "" : track.title,
+                        track.artist == null ? "" : track.artist);
+                List<Bitmap> previews = new ArrayList<>();
+                List<File> files = new ArrayList<>();
+                previews.add(finalPoster);
+                files.add(finalFile);
+                showSharePreviewDialog(summary, previews, files);
+            });
+        }, "music-song-share").start();
+    }
+
     private List<Bitmap> loadCoverBitmaps(List<MusicTrack> tracks, int maxCount) {
         List<Bitmap> out = new ArrayList<>();
         Set<String> seenUrls = new LinkedHashSet<>();
@@ -744,7 +1005,8 @@ final class MusicQrTransferController {
         for (File f : arr) {
             if (f == null || !f.isFile()) continue;
             String name = f.getName();
-            if (!name.startsWith("mbox_qr_") || !name.endsWith(".png")) continue;
+            if ((!name.startsWith("mbox_qr_") && !name.startsWith("mbox_song_"))
+                    || !name.endsWith(".png")) continue;
             if (now - f.lastModified() > expire) {
                 //noinspection ResultOfMethodCallIgnored
                 f.delete();

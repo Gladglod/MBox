@@ -201,8 +201,10 @@
     <color name="ic_launcher_background">#FFE4F9E4</color>
     <!-- 播放页歌曲详情抽屉底色 -->
     <color name="music_track_sheet_bg">#EDECF2</color>
-    <!-- 音乐向上抽屉玻璃底：日间约 95% 不透明白玻璃，有通透质感又不透出背后文字 -->
-    <color name="music_sheet_glass_bg">#F2F6F9FB</color>
+    <!-- 音乐抽屉玻璃底：日间约 72% 不透明，透出播放页封面氛围色，与背景自然交融 -->
+    <color name="music_sheet_glass_bg">#B8F6F9FB</color>
+    <!-- 音乐抽屉边缘柔和高光：仅顶部/侧边一条，避免全幅叠白破坏通透感 -->
+    <color name="music_sheet_highlight">#33FFFFFF</color>
 
     <!--
       音乐模块向上抽屉专用配色：日间浅底深字，夜间深底浅字。

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  播放页左上角展开的左侧抽屉：自建歌单 + 收藏歌单列表，点击即播放。
+  全屏遮罩在下、圆角面板在上（宽约 82% 屏宽，代码设置），
+  这样圆角弧外侧也落在同一层遮罩内，不会透出未压暗的亮色而显得「补角」。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#66000000">
+
+    <View
+        android:id="@+id/playlistDrawerScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <LinearLayout
+        android:id="@+id/playlistDrawerPanel"
+        android:layout_width="300dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="@drawable/bg_music_left_drawer"
+        android:clickable="true"
+        android:elevation="@dimen/vs_8"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingLeft="16dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="16dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/music_playlist_drawer_title"
+                android:textColor="@color/music_sheet_text_primary"
+                android:textSize="@dimen/ts_24"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/btnPlaylistDrawerClose"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_music_sheet_glass_circle"
+                android:clickable="true"
+                android:contentDescription="@string/audio_close"
+                android:focusable="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_music_close"
+                android:tint="@color/music_sheet_text_primary" />
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="6dp"
+                    android:text="@string/music_playlist_drawer_self"
+                    android:textColor="?attr/uiAccent"
+                    android:textSize="@dimen/ts_18"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/playlistDrawerSelf"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tvPlaylistDrawerSelfEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/music_playlist_drawer_self_empty"
+                    android:textColor="@color/music_sheet_text_tertiary"
+                    android:textSize="@dimen/ts_14" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="6dp"
+                    android:text="@string/music_playlist_drawer_collect"
+                    android:textColor="?attr/uiAccent"
+                    android:textSize="@dimen/ts_18"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/playlistDrawerCollect"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tvPlaylistDrawerCollectEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/music_playlist_drawer_collect_empty"
+                    android:textColor="@color/music_sheet_text_tertiary"
+                    android:textSize="@dimen/ts_14" />
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

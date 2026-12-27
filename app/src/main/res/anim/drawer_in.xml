@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 左侧抽屉入场：从屏幕左缘滑入 + 淡入 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:anim/decelerate_interpolator">
+    <translate
+        android:fromXDelta="-85%p"
+        android:toXDelta="0"
+        android:duration="280" />
+    <alpha
+        android:fromAlpha="0.4"
+        android:toAlpha="1"
+        android:duration="240" />
+</set>

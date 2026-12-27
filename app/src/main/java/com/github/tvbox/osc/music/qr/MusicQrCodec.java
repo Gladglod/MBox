@@ -28,10 +28,14 @@ import java.util.zip.Inflater;
  *     <li>分片只按字符串长度切分 Base45，解码端拼回完整 Base45 后再统一解码，切点无需 3 字符对齐。</li>
  * </ul>
  *
- * <p>二进制信封（Base45 解码后）：magic 'M','Z' + version(1) + flags(bit0=是否 zlib 压缩) + payload。</p>
- * <p>未压缩流 = body + CRC32(body, 4B 大端)；body = varint(段数) + 连续同平台段列表。
+ * <p>二进制信封（Base45 解码后）：magic 'M','Z' + version(1) + flags(bit0=是否 zlib 压缩, bit1=是否为歌单引用) + payload。</p>
+ * <p>未压缩流 = body + CRC32(body, 4B 大端)。</p>
+ * <p>曲目清单 body（bit1=0）= varint(段数) + 连续同平台段列表。
  * 每段 = varint(平台码) + varint(编码类型) + varint(条数) + ID 序列：
  * 类型 0 = 无符号正整数 varint（仅限无前导零规范十进制串）；类型 1 = 32 位 hex 解成的 16 字节；类型 2 = varint 长度 + UTF-8。</p>
+ * <p>歌单引用 body（bit1=1）= varint(平台码) + varint(编码类型) + 单条 ID + varint 长度 + UTF-8 歌单名
+ * + varint 长度 + UTF-8 作者 + varint 长度 + UTF-8 封面 URL + varint 曲目数 + varint 播放量
+ * + varint 长度 + UTF-8 原始平台歌单链接。</p>
  */
 public final class MusicQrCodec {
     /**
@@ -47,6 +51,7 @@ public final class MusicQrCodec {
     private static final byte MAGIC_1 = 0x5A; // 'Z'
     private static final byte FORMAT_VERSION = 1;
     private static final int FLAG_COMPRESSED = 0x01;
+    private static final int FLAG_PLAYLIST_REF = 0x02;
 
     private static final String FRAME_PREFIX = "MZ1-";
     private static final int MAX_UNCOMPRESSED_BYTES = 512 * 1024;
@@ -97,6 +102,30 @@ public final class MusicQrCodec {
 
         public int shardCount() {
             return frames.size();
+        }
+    }
+
+    /** 平台官方歌单引用（只编码平台 + ID + 展示元信息 + 原始链接，接收端按平台接口拉起整张歌单） */
+    public static final class PlaylistRef {
+        public final String platform;
+        public final String id;
+        public final String name;
+        public final String author;
+        public final String cover;
+        public final int total;
+        public final long playCount;
+        public final String url;
+
+        public PlaylistRef(String platform, String id, String name, String author,
+                           String cover, int total, long playCount, String url) {
+            this.platform = platform;
+            this.id = id;
+            this.name = name;
+            this.author = author;
+            this.cover = cover;
+            this.total = total;
+            this.playCount = playCount;
+            this.url = url;
         }
     }
 
@@ -182,6 +211,51 @@ public final class MusicQrCodec {
                 encodedTracks, built.compressed, built.base45Length);
     }
 
+    /** 将平台官方歌单引用编码成二维码分片帧（通常仅 1 片；接收端按 platform+id 走平台接口拉整张歌单）。 */
+    public static EncodeResult encodePlaylistRef(PlaylistRef ref, int targetShardChars, int maxQrDim) {
+        if (ref == null || ref.platform == null || ref.id == null || ref.id.isEmpty()) {
+            throw new IllegalArgumentException("invalid playlist ref");
+        }
+        int pfCode = platformCode(ref.platform);
+        if (pfCode < 0) throw new IllegalArgumentException("unsupported platform: " + ref.platform);
+        byte[] idBytes = ref.id.getBytes(StandardCharsets.UTF_8);
+        if (idBytes.length > MAX_ID_UTF8_BYTES) throw new IllegalArgumentException("playlist id too long");
+
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        writeVarLong(body, pfCode);
+        if (isCanonicalNumericId(ref.id)) {
+            writeVarLong(body, KIND_NUMERIC);
+            writeVarLong(body, Long.parseLong(ref.id));
+        } else if (isHex32(ref.id)) {
+            writeVarLong(body, KIND_HEX16);
+            writeHex16(body, ref.id);
+        } else {
+            writeVarLong(body, KIND_UTF8);
+            writeVarLong(body, idBytes.length);
+            body.write(idBytes, 0, idBytes.length);
+        }
+        writeText(body, ref.name);
+        writeText(body, ref.author);
+        writeText(body, ref.cover);
+        writeVarLong(body, Math.max(0, ref.total));
+        writeVarLong(body, Math.max(0L, ref.playCount));
+        writeText(body, ref.url);
+
+        String batch = randomBatch(6);
+        int target = targetShardChars > 0 ? targetShardChars : TARGET_SHARD_CHARS;
+        Built built = packEnvelope(body.toByteArray(), FLAG_PLAYLIST_REF, target, maxQrDim, batch);
+        if (built == null) throw new IllegalArgumentException("cannot fit playlist ref into shards");
+        return new EncodeResult(Collections.unmodifiableList(built.frames), ref.total, ref.total,
+                built.compressed, built.base45Length);
+    }
+
+    private static void writeText(ByteArrayOutputStream out, String text) {
+        byte[] raw = text == null ? new byte[0] : text.getBytes(StandardCharsets.UTF_8);
+        if (raw.length > 0xFFFF) throw new IllegalArgumentException("text field too long");
+        writeVarLong(out, raw.length);
+        out.write(raw, 0, raw.length);
+    }
+
     private static final class Built {
         final List<String> frames;
         final boolean compressed;
@@ -227,8 +301,12 @@ public final class MusicQrCodec {
             }
         }
 
+        return packEnvelope(body.toByteArray(), 0, target, maxQrDim, batch);
+    }
+
+    /** 将 body 封成 CRC32 + 可选 zlib + magic/version/flags 信封，再 Base45 + 分片 + EC H 维度自检 */
+    private static Built packEnvelope(byte[] bodyBytes, int extraFlag, int target, int maxQrDim, String batch) {
         CRC32 crc = new CRC32();
-        byte[] bodyBytes = body.toByteArray();
         crc.update(bodyBytes);
         long crcValue = crc.getValue();
         ByteArrayOutputStream plain = new ByteArrayOutputStream(bodyBytes.length + 4);
@@ -249,7 +327,7 @@ public final class MusicQrCodec {
         envelope.write(MAGIC_0);
         envelope.write(MAGIC_1);
         envelope.write(FORMAT_VERSION);
-        envelope.write(useCompressed ? FLAG_COMPRESSED : 0);
+        envelope.write((useCompressed ? FLAG_COMPRESSED : 0) | extraFlag);
         envelope.write(payload, 0, payload.length);
 
         String b45 = base45Encode(envelope.toByteArray());
@@ -355,7 +433,8 @@ public final class MusicQrCodec {
         return decodeEnvelopeBase45(sb.toString());
     }
 
-    public static List<MusicTrack> decodeEnvelopeBase45(String base45) {
+    /** 解出信封 flags 与去除 CRC32 后的 body（纯 Java，供曲目清单/歌单引用两条解码路径共用） */
+    private static Unpacked unpackEnvelope(String base45) {
         if (base45 == null || base45.length() % 3 == 1) {
             throw new IllegalArgumentException("bad base45 length");
         }
@@ -368,7 +447,7 @@ public final class MusicQrCodec {
             throw new IllegalArgumentException("unsupported version: " + envelope[2]);
         }
         int flags = envelope[3] & 0xFF;
-        if ((flags & ~FLAG_COMPRESSED) != 0) {
+        if ((flags & ~(FLAG_COMPRESSED | FLAG_PLAYLIST_REF)) != 0) {
             throw new IllegalArgumentException("unknown flags");
         }
         byte[] uncompressed;
@@ -390,8 +469,66 @@ public final class MusicQrCodec {
         if (crc.getValue() != expected) {
             throw new IllegalArgumentException("crc mismatch");
         }
+        return new Unpacked(flags, uncompressed, bodyLen);
+    }
 
-        Cursor cur = new Cursor(uncompressed, bodyLen);
+    private static final class Unpacked {
+        final int flags;
+        final byte[] data;
+        final int bodyLen;
+        Unpacked(int flags, byte[] data, int bodyLen) {
+            this.flags = flags;
+            this.data = data;
+            this.bodyLen = bodyLen;
+        }
+        boolean isPlaylistRef() {
+            return (flags & FLAG_PLAYLIST_REF) != 0;
+        }
+    }
+
+    /** 解码平台官方歌单引用（只接受 bit1=1 的引用信封） */
+    public static PlaylistRef decodeEnvelopePlaylistRef(String base45) {
+        Unpacked u = unpackEnvelope(base45);
+        if (!u.isPlaylistRef()) throw new IllegalArgumentException("not a playlist ref payload");
+        Cursor cur = new Cursor(u.data, u.bodyLen);
+        long pfCode = cur.varLong();
+        if (pfCode < 0 || pfCode >= PLATFORMS.length) throw new IllegalArgumentException("bad platform code");
+        String platform = PLATFORMS[(int) pfCode];
+        long kind = cur.varLong();
+        if (kind < 0 || kind > 2) throw new IllegalArgumentException("bad id kind");
+        String id;
+        if (kind == KIND_NUMERIC) {
+            long value = cur.varLong();
+            if (value < 0) throw new IllegalArgumentException("negative numeric id");
+            id = Long.toString(value);
+        } else if (kind == KIND_HEX16) {
+            id = hexToString(cur.bytes(16));
+        } else {
+            long len = cur.varLong();
+            if (len < 1 || len > MAX_ID_UTF8_BYTES) throw new IllegalArgumentException("bad id byte length");
+            id = new String(cur.bytes((int) len), StandardCharsets.UTF_8);
+        }
+        String name = readText(cur);
+        String author = readText(cur);
+        String cover = readText(cur);
+        long total = cur.varLong();
+        long playCount = cur.varLong();
+        String url = readText(cur);
+        if (cur.pos != u.bodyLen) throw new IllegalArgumentException("trailing bytes in payload");
+        return new PlaylistRef(platform, id, name, author, cover,
+                total > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) total, playCount, url);
+    }
+
+    private static String readText(Cursor cur) {
+        long len = cur.varLong();
+        if (len < 0 || len > 0xFFFF) throw new IllegalArgumentException("bad text length");
+        return new String(cur.bytes((int) len), StandardCharsets.UTF_8);
+    }
+
+    public static List<MusicTrack> decodeEnvelopeBase45(String base45) {
+        Unpacked u = unpackEnvelope(base45);
+        if (u.isPlaylistRef()) throw new IllegalArgumentException("playlist ref payload, not a track list");
+        Cursor cur = new Cursor(u.data, u.bodyLen);
         long runCountLong = cur.varLong();
         if (runCountLong < 1 || runCountLong > MAX_TRACKS) {
             throw new IllegalArgumentException("bad run count");
@@ -435,7 +572,7 @@ public final class MusicQrCodec {
                 }
             }
         }
-        if (cur.pos != bodyLen) {
+        if (cur.pos != u.bodyLen) {
             throw new IllegalArgumentException("trailing bytes in payload");
         }
         return tracks;
@@ -496,11 +633,29 @@ public final class MusicQrCodec {
             return missing;
         }
 
-        public List<MusicTrack> decodeTracks() {
+        private String joinedBase45() {
             if (!isComplete()) throw new IllegalStateException("shards incomplete");
-            List<String> ordered = new ArrayList<>(total);
-            for (int i = 0; i < total; i++) ordered.add(parts.get(i));
-            return decodeBase45Parts(ordered);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < total; i++) sb.append(parts.get(i));
+            return sb.toString();
+        }
+
+        public List<MusicTrack> decodeTracks() {
+            return decodeEnvelopeBase45(joinedBase45());
+        }
+
+        /** 该批次是否为歌单引用（凑齐后探测 flags，不抛异常） */
+        public boolean isPlaylistRef() {
+            if (!isComplete()) return false;
+            try {
+                return unpackEnvelope(joinedBase45()).isPlaylistRef();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        public PlaylistRef decodePlaylistRef() {
+            return decodeEnvelopePlaylistRef(joinedBase45());
         }
     }
 

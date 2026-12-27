@@ -39,6 +39,81 @@
             android:textSize="@dimen/ts_24"
             android:textStyle="bold" />
 
+        <!-- 背景封面：默认用歌单封面，可从相册自选 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_music_sheet_group"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="12dp">
+
+            <ImageView
+                android:id="@+id/ivShareCoverThumb"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_music_qr" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginLeft="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/music_qr_share_cover_title"
+                    android:textColor="@color/music_sheet_text_primary"
+                    android:textSize="@dimen/ts_18"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvShareCoverLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/music_qr_share_cover_default"
+                    android:textColor="@color/music_sheet_text_secondary"
+                    android:textSize="@dimen/ts_14" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnShareCoverReset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_marginRight="8dp"
+                android:padding="6dp"
+                android:text="@string/music_qr_share_cover_reset"
+                android:textColor="@color/music_sheet_text_secondary"
+                android:textSize="@dimen/ts_14"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/btnSharePickCover"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_music_sheet_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingStart="14dp"
+                android:paddingLeft="14dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="14dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="8dp"
+                android:text="@string/music_qr_share_pick_cover"
+                android:textColor="@color/music_sheet_text_primary"
+                android:textSize="@dimen/ts_14" />
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/btnShareModePoster"
             android:layout_width="match_parent"

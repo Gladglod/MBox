@@ -39,11 +39,37 @@ final class MusicHomeController {
         host.singleTracks.clear();
     }
 
+    /** 乐库顶部「没有可用音源」提示的标记，用于独立刷新而不必整页重建 */
+    private static final Object LIBRARY_SOURCE_HINT_TAG = new Object();
+
     /** 音源就绪后才知道有哪些平台，乐库和宝藏歌单都要跟着重建 */
     void refreshPlatformSections() {
         buildLibraryPage();
         buildPlaylistSection();
         loadHomeFeed();
+    }
+
+    /**
+     * 刷新乐库顶部的「还没检测到可用音源」红字。
+     * 与 buildLibraryPage() 的整页重建解耦：initHome() 早于 loadSources()，
+     * 首帧必然无源而画上提示；主题切换复用引擎时会跳过整页重建，
+     * 若不在 onReady 独立刷新，这条红字在有音源后仍会残留误判。
+     */
+    void updateLibrarySourceHint() {
+        if (host.libraryContainer == null || host.libraryGroups.isEmpty()) return;
+        View existing = host.libraryContainer.findViewWithTag(LIBRARY_SOURCE_HINT_TAG);
+        if (host.hasPlayableSource()) {
+            if (existing != null) host.libraryContainer.removeView(existing);
+            return;
+        }
+        if (existing != null) return;
+        TextView hint = host.searchController.buildEmptyHint(
+                host.getString(R.string.music_library_hint_no_source));
+        hint.setGravity(Gravity.START);
+        hint.setTextColor(ThemeUtil.resolveColor(host, R.color.ui_danger));
+        hint.setPadding(host.dp(4), 0, host.dp(4), host.dp(10));
+        hint.setTag(LIBRARY_SOURCE_HINT_TAG);
+        host.libraryContainer.addView(hint, 0);
     }
 
     /** 五个平台各取一个榜单，随机汇总成首页三块内容共用的歌曲池 */
@@ -555,13 +581,7 @@ final class MusicHomeController {
             return;
         }
         // 榜单本身能看，但没有音源就点不动 —— 先在上头提示一句，别让人白点
-        if (!host.hasPlayableSource()) {
-            TextView hint = host.searchController.buildEmptyHint(host.getString(R.string.music_library_hint_no_source));
-            hint.setGravity(Gravity.START);
-            hint.setTextColor(ThemeUtil.resolveColor(host, R.color.ui_danger));
-            hint.setPadding(host.dp(4), 0, host.dp(4), host.dp(10));
-            host.libraryContainer.addView(hint);
-        }
+        updateLibrarySourceHint();
         for (final MusicLibrary.Group group : host.libraryGroups) {
             View card = host.getLayoutInflater().inflate(R.layout.item_music_library_group,
                     host.libraryContainer, false);

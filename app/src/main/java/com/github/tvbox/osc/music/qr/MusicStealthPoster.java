@@ -398,11 +398,11 @@ public final class MusicStealthPoster {
         p.setShader(null);
     }
 
-    private static int withAlpha(int color, int alpha) {
+    static int withAlpha(int color, int alpha) {
         return (color & 0x00FFFFFF) | (alpha << 24);
     }
 
-    private static int mixColor(int a, int b, float ratioB) {
+    static int mixColor(int a, int b, float ratioB) {
         float ra = (a >> 16) & 255, ga = (a >> 8) & 255, ba = a & 255;
         float rb = (b >> 16) & 255, gb = (b >> 8) & 255, bb = b & 255;
         int r = (int) (ra * (1 - ratioB) + rb * ratioB);
@@ -411,7 +411,7 @@ public final class MusicStealthPoster {
         return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
 
-    private static int lighten(int color, float ratioWhite) {
+    static int lighten(int color, float ratioWhite) {
         return mixColor(color, 0xFFFFFFFF, ratioWhite);
     }
 
@@ -519,7 +519,7 @@ public final class MusicStealthPoster {
         drawEllipsized(canvas, subtitle, textX, 230f, maxTextW, p);
     }
 
-    private static void drawEllipsized(Canvas canvas, String text, float x, float y, float maxW, Paint p) {
+    static void drawEllipsized(Canvas canvas, String text, float x, float y, float maxW, Paint p) {
         if (text == null) return;
         if (p.measureText(text) <= maxW) {
             canvas.drawText(text, x, y, p);
@@ -535,7 +535,7 @@ public final class MusicStealthPoster {
         canvas.drawText(text.substring(0, lo) + dots, x, y, p);
     }
 
-    private static void drawVinylAnchor(Canvas canvas, float cx, float cy, Paint p) {
+    static void drawVinylAnchor(Canvas canvas, float cx, float cy, Paint p) {
         // 柔和暖色外发光晕
         p.setShader(new RadialGradient(cx, cy, MusicStealthSpec.ANCHOR_GLOW_R,
                 0x80FFB347, 0x00FFB347, Shader.TileMode.CLAMP));
@@ -563,7 +563,7 @@ public final class MusicStealthPoster {
         canvas.drawCircle(cx, cy, 3.5f, p);
     }
 
-    private static void drawWaveBars(Canvas canvas, Paint p) {
+    static void drawWaveBars(Canvas canvas, Paint p) {
         float x = 110f;
         for (int i = 0; i < 26; i++) {
             float h = 16f + (float) (26 * Math.abs(Math.sin(i * 0.7)) + 10 * Math.abs(Math.cos(i * 1.3)));
